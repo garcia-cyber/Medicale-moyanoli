@@ -584,20 +584,21 @@ class PatientForm(forms.ModelForm):
         }
 
 
-
+  
 # ===================================================================
 #
 #
 class ClientExterneForm(forms.ModelForm):
     class Meta:
         model = ClientExterne
-        fields = ['noms', 'sexe','poids','age','telephone']
+        fields = ['noms', 'sexe','poids','age','telephone','medecin_demandeur']
         widgets = {
             'noms': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Nom complet du client'}),
             'telephone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Numéro de téléphone'}),
             'age': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Age du client'}),
             'sexe' : forms.Select(attrs={'class': 'form-control'}),
             'poids' : forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'poids'}), 
+            'medecin_demandeur': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'medecin demandeur'}),
         }
 
 

@@ -1,17 +1,290 @@
-<!DOCTYPE html>
 {% load static %}
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liste des Facturations</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+    <title>Facturation - Examens Externes</title>
+    
     {% include 'back-end/includes/css.html' %}
+    
     <style>
-        .badge-info { background-color: #17a2b8; color: #fff; margin-right: 4px; font-size: 0.75rem; }
-        .fin-val { display: block; font-size: 0.85rem; }
-        .text-reduction { color: #dc3545; }
-        .text-verse { color: #28a745; }
-        .btn-print { margin-top: 8px; font-size: 0.75rem; display: inline-block; }
+        :root {
+            --primary: #1f6feb;
+            --primary-soft: #eaf2ff;
+            --success: #1f8f5f;
+            --success-soft: #e9f8f1;
+            --warning: #f59e0b;
+            --warning-soft: #fff8e6;
+            --danger: #dc3545;
+            --danger-soft: #ffeef0;
+            --info: #0ea5e9;
+            --info-soft: #e0f2fe;
+            --border: #e5eaf2;
+            --text-main: #223047;
+            --text-muted: #6b7280;
+            --bg-page: #f6f8fb;
+            --card: #ffffff;
+        }
+
+        body {
+            background: var(--bg-page);
+            color: var(--text-main);
+        }
+
+        .page-header {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 0;
+        }
+
+        .card-clean {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(17, 24, 39, 0.05);
+            overflow: hidden;
+        }
+
+        .card-header-custom {
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            color: white;
+            padding: 20px 24px;
+            border-bottom: none;
+        }
+
+        .card-header-custom .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .table thead th {
+            background: #f9fbfe;
+            color: #4b5563;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 2px solid var(--border);
+            padding: 14px 16px;
+            white-space: nowrap;
+            font-weight: 700;
+        }
+
+        .table tbody td {
+            vertical-align: middle;
+            padding: 14px 16px;
+            border-color: #f0f3f8;
+        }
+
+        .badge-custom {
+            display: inline-block;
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: 1px solid #cfe0ff;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
+
+        .badge-success {
+            background: var(--success-soft);
+            color: var(--success);
+            border: 1px solid #c9eddc;
+        }
+
+        .badge-warning {
+            background: var(--warning-soft);
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .badge-danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border: 1px solid #fecdd3;
+        }
+
+        .badge-info {
+            background: var(--info-soft);
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .patient-name {
+            font-weight: 700;
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        .patient-id {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .medecin-name {
+            font-size: 0.9rem;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .financial-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 0.85rem;
+        }
+
+        .financial-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .financial-value {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .text-verse {
+            color: var(--success);
+        }
+
+        .text-reduction {
+            color: var(--danger);
+        }
+
+        .text-commission {
+            color: var(--warning);
+        }
+
+        .btn-action {
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-print {
+            background: var(--info-soft);
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .btn-print:hover {
+            background: #bae6fd;
+            color: #075985;
+        }
+
+        .btn-pay {
+            background: var(--success);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 12px rgba(31, 143, 95, 0.2);
+        }
+
+        .btn-pay:hover {
+            background: #166f4a;
+            color: white;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .status-solde {
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .status-reste {
+            background: var(--warning-soft);
+            color: #92400e;
+        }
+
+        .search-box {
+            height: 44px;
+            border-radius: 12px;
+            border: 1px solid #dce3ee;
+            padding-left: 16px;
+        }
+
+        .search-btn {
+            height: 44px;
+            border-radius: 12px;
+            padding: 0 20px;
+        }
+
+        .toolbar-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .btn-add {
+            background: var(--primary);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            padding: 10px 18px;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(31, 111, 235, 0.18);
+        }
+
+        .btn-add:hover {
+            background: #1657c4;
+            color: white;
+        }
+
+        .total-commission-box {
+            background: var(--warning-soft);
+            border: 2px solid #fcd34d;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .total-commission-label {
+            font-size: 0.85rem;
+            color: #92400e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .total-commission-amount {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #92400e;
+        }
     </style>
 </head>
 <body>
@@ -21,59 +294,150 @@
         
         <div class="page-wrapper">
             <div class="content container-fluid">
-                <h3 class="page-title">Gestion des encaissements</h3>
-                
-                <div class="card">
-                    <div class="card-body">
+                <div class="page-header">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h3 class="page-title">
+                                <i class="fa fa-file-invoice-dollar mr-2" style="color: var(--primary);"></i>
+                                Facturation - Examens Externes
+                            </h3>
+                            <ul class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="#">Facturation</a></li>
+                                <li class="breadcrumb-item active">Examens Externes</li>
+                            </ul>
+                        </div>
+                        <div class="col-auto">
+                            <a href="#" class="btn btn-add">
+                                <i class="fa fa-plus-circle mr-2"></i> Nouvelle demande
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total des commissions -->
+                {% if total_commissions > 0 %}
+                <div class="total-commission-box">
+                    <div class="total-commission-label">
+                        <i class="fa fa-percent mr-2"></i> Total Commissions (20%)
+                    </div>
+                    <div class="total-commission-amount">
+                        {{ total_commissions|floatformat:2 }} USD
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="card card-clean">
+                    <div class="card-header-custom">
+                        <h5 class="card-title">
+                            <i class="fa fa-list"></i>
+                            Liste des demandes
+                        </h5>
+                    </div>
+                    
+                    <div class="card-body p-0">
+                        <div class="toolbar-card">
+                            <div class="row align-items-center">
+                                <div class="col-lg-6">
+                                    <form method="GET" class="input-group">
+                                        <input type="text" name="q" class="form-control search-box" placeholder="Rechercher un patient, un médecin...">
+                                        <div class="input-group-append">
+                                            <button class="btn btn-primary search-btn" type="submit">
+                                                <i class="fa fa-search"></i>
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="table-responsive">
-                            <table class="table table-hover">
+                            <table class="table table-hover mb-0">
                                 <thead>
                                     <tr>
-                                        <th>Patient</th>
+                                        <th style="width: 180px;">Patient</th>
+                                        <th style="width: 200px;">Médecin</th>
                                         <th>Examens</th>
-                                        <th>Détails Financiers</th>
-                                        <th>État Financier</th>
-                                        <th>Actions</th>
+                                        <th style="width: 220px;">Détails Financiers</th>
+                                        <th style="width: 180px;">État</th>
+                                        <th style="width: 200px;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {% for d in demandes %}
                                     <tr>
-                                        <td><strong>{{ d.client.noms }}</strong><br><small>#{{ d.id }}</small></td>
+                                        <td>
+                                            <div class="patient-name">{{ d.client.noms }}</div>
+                                            <div class="patient-id">Ref: #{{ d.id }}</div>
+                                        </td>
+                                        <td>
+                                            {% if d.client.medecin_demandeur %}
+                                                <div class="medecin-name">
+                                                    <i class="fa fa-user-md mr-2 text-primary"></i>
+                                                    {{ d.client.medecin_demandeur }}
+                                                </div>
+                                            {% else %}
+                                                <span class="text-muted">—</span>
+                                            {% endif %}
+                                        </td>
                                         <td>
                                             {% for p in d.prestations.all %}
-                                                <span class="badge badge-info">{{ p.libelle }}</span>
+                                                <span class="badge-custom">{{ p.libelle }}</span>
                                             {% endfor %}
                                         </td>
                                         <td>
-                                            <span class="fin-val">Total: <strong>{{ d.total_a_payer }} $</strong></span>
-                                            <span class="fin-val text-reduction">Réduc: {{ d.total_reduit|floatformat:2 }} $</span>
-                                            <span class="fin-val text-verse">Versé: {{ d.total_verse|floatformat:2 }} $</span>
+                                            <div class="financial-row">
+                                                <span class="financial-label">Total:</span>
+                                                <span class="financial-value">{{ d.total_a_payer|floatformat:2 }} $</span>
+                                            </div>
+                                            <div class="financial-row">
+                                                <span class="financial-label">Versé (80%):</span>
+                                                <span class="financial-value text-verse">{{ d.total_verse|floatformat:2 }} $</span>
+                                            </div>
+                                            <div class="financial-row">
+                                                <span class="financial-label">Commission (20%):</span>
+                                                <span class="financial-value text-commission">{{ d.total_commission|floatformat:2 }} $</span>
+                                            </div>
+                                            <div class="financial-row">
+                                                <span class="financial-label">Réduction:</span>
+                                                <span class="financial-value text-reduction">{{ d.total_reduit|floatformat:2 }} $</span>
+                                            </div>
                                         </td>
                                         <td>
                                             {% if d.reste_usd <= 0 %}
-                                                <span class="badge badge-success">Soldé</span>
-                                            {% else %}
-                                                <span class="badge badge-warning">
-                                                    {{ d.reste_usd|floatformat:2 }} $ 
-                                                    <br>
-                                                    (<small>{% widthratio d.reste_usd 1 taux %} CDF</small>)
+                                                <span class="status-badge status-solde">
+                                                    <i class="fa fa-check-circle"></i>
+                                                    Soldé
                                                 </span>
+                                            {% else %}
+                                                <div class="status-badge status-reste">
+                                                    <i class="fa fa-clock"></i>
+                                                    {{ d.reste_usd|floatformat:2 }} $
+                                                </div>
+                                                <small class="text-muted">
+                                                    ({% widthratio d.reste_usd 1 taux %} FC)
+                                                </small>
                                             {% endif %}
-                                            
-                                            <br>
-                                            <a href="{% url 'imprimer_rapport_complet' d.id %}" target="_blank" class="btn btn-sm btn-info btn-print">
-                                                <i class="fa fa-print"></i> Imprimer Reçu
-                                            </a>
                                         </td>
                                         <td>
-                                            {% if d.reste_usd > 0 %}
-                                                <a href="{% url 'encaisser_examen' d.id %}" class="btn btn-sm btn-success">
-                                                    <i class="fa fa-money-bill"></i> Payer
+                                            <div class="d-flex flex-column gap-2">
+                                                {% if d.reste_usd > 0 %}
+                                                    <a href="{% url 'encaisser_examen_externe' d.id %}" class="btn btn-sm btn-pay">
+                                                        <i class="fa fa-money-bill mr-2"></i> Encaisser
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-muted text-center">Finalisé</span>
+                                                {% endif %}
+                                                <a href="{% url 'imprimer_rapport_complet' d.id %}" target="_blank" class="btn btn-sm btn-print mt-2">
+                                                    <i class="fa fa-print mr-2"></i> Imprimer
                                                 </a>
-                                            {% else %}
-                                                <span class="text-muted">Finalisé</span>
-                                            {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center p-5">
+                                            <i class="fa fa-folder-open-o fa-3x mb-3 text-muted"></i>
+                                            <p class="text-muted mb-0">Aucune demande trouvée.</p>
                                         </td>
                                     </tr>
                                     {% endfor %}
@@ -85,6 +449,7 @@
             </div>
         </div>
     </div>
+    
     {% include 'back-end/includes/js.html' %}
 </body>
 </html>

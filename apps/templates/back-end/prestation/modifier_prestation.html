@@ -1,0 +1,284 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+    <title>Modifier la prestation - KITOKO Médicale</title>
+    
+    {% include 'back-end/includes/css.html' %}
+    
+    <style>
+        :root {
+            --primary: #1f6feb;
+            --primary-soft: #eaf2ff;
+            --success: #1f8f5f;
+            --success-soft: #e9f8f1;
+            --info-soft: #eef7ff;
+            --warning-soft: #fff8e6;
+            --border: #e5eaf2;
+            --text-main: #223047;
+            --text-muted: #6b7280;
+            --bg-page: #f6f8fb;
+            --card: #ffffff;
+        }
+
+        body {
+            background: var(--bg-page);
+            color: var(--text-main);
+        }
+
+        .page-header {
+            background: transparent;
+            padding: 0;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: .35rem;
+        }
+
+        .card-clean {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(17, 24, 39, 0.05);
+            overflow: hidden;
+        }
+
+        .label-medical {
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 7px;
+            font-size: .9rem;
+        }
+
+        .form-control {
+            border-radius: 12px;
+            border: 1px solid #dce3ee;
+            min-height: 44px;
+        }
+
+        .form-control:focus {
+            border-color: #9dc2ff;
+            box-shadow: 0 0 0 .2rem rgba(31,111,235,.08);
+        }
+
+        .help-strip {
+            background: #f8fbff;
+            border: 1px solid #e2ecff;
+            color: #49607d;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: .88rem;
+        }
+
+        .section-box {
+            border: 1px solid #e8edf4;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+            background: #fff;
+        }
+
+        .section-title {
+            font-size: .93rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 18px;
+            border-radius: 8px;
+            background: var(--primary);
+            display: inline-block;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .submit-section .btn {
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-weight: 700;
+        }
+
+        .custom-control-label {
+            font-weight: 500;
+            color: var(--text-main);
+        }
+    </style>
+</head>
+<body>
+<div class="main-wrapper">
+
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+        <div class="content container-fluid">
+
+            <div class="page-header mb-4">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h3 class="page-title">
+                            <i class="fa fa-edit mr-2" style="color: var(--primary);"></i>
+                            Modifier la prestation
+                        </h3>
+                        <ul class="breadcrumb bg-transparent p-0 mb-0">
+                            <li class="breadcrumb-item"><a href="{% url 'gestion_prestations' %}">Prestations</a></li>
+                            <li class="breadcrumb-item active">Modification</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert" style="border-radius: 12px;">
+                        <strong>{% if message.tags == 'success' %}Succès !{% else %}Information{% endif %}</strong> {{ message }}
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="card card-clean">
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="section-box">
+                            <div class="section-title">Informations générales</div>
+                            <div class="form-row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="label-medical">Libellé <span class="text-danger">*</span></label>
+                                        {{ form.libelle }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="label-medical">Code <span class="text-danger">*</span></label>
+                                        {{ form.code }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="label-medical">Catégorie <span class="text-danger">*</span></label>
+                                        {{ form.categorie }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group pt-4">
+                                        <div class="custom-control custom-switch">
+                                            {{ form.actif }}
+                                            <label class="custom-control-label" for="{{ form.actif.id_for_label }}">Actif</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section-box bloc-valeur-normale-edit">
+                            <div class="section-title">Paramètres laboratoire</div>
+                            <div class="help-strip mb-3">À renseigner uniquement pour les prestations de laboratoire.</div>
+                            <div class="form-group mb-0">
+                                <label class="label-medical">Valeur normale / référence</label>
+                                {{ form.valeur_normale }}
+                            </div>
+                        </div>
+
+                        <div class="section-box bloc-dialyse-edit">
+                            <div class="section-title">Paramètres dialyse</div>
+                            <div class="help-strip mb-3">Renseigne les paramètres standards de la séance de dialyse.</div>
+                            <div class="form-row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label class="label-medical">Durée (min)</label>
+                                        {{ form.duree_typique_minutes }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label class="label-medical">Débit sang (ml/min)</label>
+                                        {{ form.debit_sang_reference_ml_min }}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label class="label-medical">Débit dialysat (ml/min)</label>
+                                        {{ form.debit_dialysat_reference_ml_min }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section-box">
+                            <div class="section-title">Tarification</div>
+                            <div class="form-row">
+                                <div class="col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="label-medical">Prix en USD <span class="text-danger">*</span></label>
+                                        {{ form.prix }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="submit-section text-center mt-4">
+                            <a href="{% url 'gestion_prestations' %}" class="btn btn-secondary mr-2">
+                                <i class="fa fa-times mr-2"></i> Annuler
+                            </a>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fa fa-save mr-2"></i> Enregistrer les modifications
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'back-end/includes/js.html' %}
+
+<script>
+$(document).ready(function(){
+    const $selectEdit = $('#id_categorie');
+    const $blocValeurEdit = $('.bloc-valeur-normale-edit');
+    const $blocDialyseEdit = $('.bloc-dialyse-edit');
+
+    function gererAffichageEdit() {
+        const cat = $selectEdit.val();
+        if (cat === 'LABO') {
+            $blocValeurEdit.show();
+            $blocDialyseEdit.hide();
+        } else if (cat === 'DIALYSE') {
+            $blocValeurEdit.hide();
+            $blocDialyseEdit.show();
+        } else {
+            $blocValeurEdit.hide();
+            $blocDialyseEdit.hide();
+        }
+    }
+
+    $selectEdit.on('change', gererAffichageEdit);
+    gererAffichageEdit();
+});
+</script>
+</body>
+</html>

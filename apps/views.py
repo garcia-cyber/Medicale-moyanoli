@@ -352,7 +352,40 @@ def gestion_prestations(request):
         'fonctionKey': fonctionKey,
         'categories_list': categories_list,
     }
-    return render(request, 'back-end/prestation/list_prestation.html', context)# 13
+    return render(request, 'back-end/prestation/list_prestation.html', context)
+#
+# =================================================================================================================
+# Mofdification de la prestation
+# =================================================================================================================
+@login_required
+def modifier_prestation(request, **kwargs):
+    # Récupérer l'ID peu importe le nom du paramètre
+    id = kwargs.get('id') or kwargs.get('pk')
+    
+    prestation = Prestation.objects.get(id=id)
+    
+    if request.method == 'POST':
+        form = PrestationForm(request.POST, instance=prestation)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "La prestation a été modifiée avec succès.")
+            return redirect('gestion_prestations')
+    else:
+        form = PrestationForm(instance=prestation)
+    
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
+    
+    categories_list = Prestation._meta.get_field('categorie').choices
+    
+    context = {
+        'form': form,
+        'prestation': prestation,
+        'fonctionKey': fonctionKey,
+        'categories_list': categories_list,
+    }
+    return render(request, 'back-end/prestation/modifier_prestation.html', context)
+# 13
 # ==================================================================================================
 #  VUE CONFIGURATION TAUX (Modification unique) ---
 # ==================================================================================================
@@ -376,24 +409,7 @@ def modifier_taux(request):
 
     return render(request, 'back-end/prestation/config_taux.html', {'form': form, 'config': config ,'fonctionKey':fonctionKey})
 
-# 14
-# ==================================================================================================
-#  MODIFICATION PRESTATION
-# ==================================================================================================
-@login_required
-def modifier_prestation(request, pk):
-    prestation = get_object_or_404(Prestation, pk=pk)
-    
-    if request.method == 'POST':
-        # L'instance permet de mettre à jour l'objet existant au lieu d'en créer un nouveau
-        form = PrestationForm(request.POST, instance=prestation)
-        if form.is_valid():
-            form.save()
-            messages.success(request, f"La prestation '{prestation.libelle}' a été mise à jour.")
-        else:
-            messages.error(request, "Erreur lors de la mise à jour. Vérifiez les données.")
-            
-    return redirect('gestion_prestations')
+
 
 # 15
 # ==================================================================================================
@@ -5123,33 +5139,46 @@ def historique_examen_externe_technicien(request):
 @login_required
 def encaisser_examen_externe(request, demande_id):
     demande = get_object_or_404(DemandeExamenExterne, id=demande_id)
-    # Récupération du taux et conversion en Decimal pour la précision financière
     taux = Decimal(str(ConfigurationHopital.get_taux()))
     
-    # Gestion du rôle utilisateur
     role = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
     
-    # Calcul du reste à payer
+    # CALCUL DU RESTE À PAYER
+    # On récupère tous les paiements déjà effectués
     stats = demande.paiements.aggregate(
-        total_verse=Sum('montant_verse'),
+        total_verse=Sum('montant_verse'),  # 80% enregistrés pour l'hôpital
+        total_commission=Sum('montant_commission'),  # 20% commission
         total_reduit=Sum('montant_reduction')
     )
-    reste_a_payer = demande.total_a_payer - ((stats['total_verse'] or 0) + (stats['total_reduit'] or 0))
+    
+    # Le total payé par le patient = montant_verse (80%) + montant_commission (20%)
+    total_paye_par_patient = (stats['total_verse'] or 0) + (stats['total_commission'] or 0)
+    
+    # Reste à payer = total des examens - (ce que le patient a déjà payé + réductions)
+    reste_a_payer = demande.total_a_payer - (total_paye_par_patient + (stats['total_reduit'] or 0))
+    
+    # Reste à payer pour l'hôpital (seulement les 80% restants)
+    reste_a_payer_hopital = demande.total_a_payer - ((stats['total_verse'] or 0) + (stats['total_reduit'] or 0))
 
     if request.method == 'POST':
         devise = request.POST.get('devise') 
         montant_saisi = Decimal(request.POST.get('montant_verse', 0))
         reduction = Decimal(request.POST.get('montant_reduction', 0))
         
-        # Conversion du montant versé en USD si la devise est en CDF
+        # Conversion en USD si CDF
         montant_verse_usd = (montant_saisi / taux) if devise == 'CDF' else montant_saisi
         
-        # VÉRIFICATION : Le total ne doit pas dépasser le reste à payer (avec petite tolérance)
+        # Calcul des 80% et 20%
+        montant_hopital = montant_verse_usd * Decimal('0.80')
+        montant_commission = montant_verse_usd * Decimal('0.20')
+        
+        # VÉRIFICATION : Le total versé par le patient ne doit pas dépasser le reste à payer
         if (montant_verse_usd + reduction) > (reste_a_payer + Decimal('0.01')):
             return render(request, 'back-end/client/encaisser_examen.html', {
                 'demande': demande, 
                 'reste_a_payer': reste_a_payer, 
+                'reste_a_payer_hopital': reste_a_payer_hopital,  # Pour affichage
                 'taux': taux,
                 'fonctionKey': fonctionKey,
                 'prestations': demande.prestations.all(),
@@ -5160,17 +5189,19 @@ def encaisser_examen_externe(request, demande_id):
         Paiement.objects.create(
             demande_examen_externe=demande,
             service='EXAMEN_EXTERNE',
-            montant_verse=montant_verse_usd,
+            montant_verse=montant_hopital,  # 80% pour l'hôpital
             montant_reduction=reduction,
+            montant_commission=montant_commission,  # 20% commission
             caissier=request.user,
             devise=devise
         )
         return redirect('liste_facturation')
 
-    # Rendu initial de la page
+    # Rendu initial
     return render(request, 'back-end/client/encaisser_examen.html', {
         'demande': demande,
-        'reste_a_payer': reste_a_payer,
+        'reste_a_payer': reste_a_payer,  # Ce que le patient doit encore payer
+        'reste_a_payer_hopital': reste_a_payer_hopital,  # Ce que l'hôpital doit encore recevoir
         'taux': taux, 
         'fonctionKey': fonctionKey,
         'prestations': demande.prestations.all()
@@ -5198,23 +5229,32 @@ def liste_facturation(request):
         total_reduit=Coalesce(
             Sum('paiements__montant_reduction', output_field=decimal_field), 
             Value(0.0, output_field=decimal_field)
+        ),
+        total_commission=Coalesce(
+            Sum('paiements__montant_commission', output_field=decimal_field), 
+            Value(0.0, output_field=decimal_field)
         )
     ).annotate(
         reste_usd=ExpressionWrapper(
             F('total_a_payer') - (F('total_verse') + F('total_reduit')),
             output_field=decimal_field
         )
-    ).prefetch_related('prestations').order_by('-date_demande')
+    ).prefetch_related('prestations', 'client').order_by('-date_demande')
+    # J'ai ajouté 'client' pour optimiser l'accès à client.medecin_demandeur
 
+    # CALCUL DU TOTAL DES COMMISSIONS
+    total_commissions = sum(float(d.total_commission) for d in demandes)
+
+    # Récupération du rôle utilisateur
     role = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
     
     return render(request, 'back-end/client/liste_facturation.html', {
         'demandes': demandes,
+        'total_commissions': total_commissions,
         'taux': taux,
         'fonctionKey': fonctionKey
     })
-
 
 #
 # ===============================================================================================
@@ -5223,14 +5263,35 @@ def liste_facturation(request):
 @login_required
 def imprimer_rapport_complet(request, demande_id):
     demande = get_object_or_404(DemandeExamenExterne, id=demande_id)
+    
     # Récupération des paiements et résultats liés à cette demande
     paiements = demande.paiements.all()
     resultats = demande.resultats_examens.all()
+    
+    # Calcul des totaux avec Decimal pour la précision
+    from decimal import Decimal
+    
+    total_verse = sum(p.montant_verse for p in paiements)  # Decimal
+    total_commission = sum(p.montant_commission for p in paiements)  # Decimal
+    total_reduction = sum(p.montant_reduction for p in paiements)  # Decimal
+    total_paye = total_verse + total_commission  # Decimal
+    
+    # CALCUL DU RESTE À PAYER (tout en Decimal)
+    reste_a_payer = demande.total_a_payer - total_paye - total_reduction
+    
+    # Taux de change
+    taux = ConfigurationHopital.get_taux()
     
     return render(request, 'back-end/client/imprimer_rapport.html', {
         'demande': demande,
         'paiements': paiements,
         'resultats': resultats,
+        'total_verse': total_verse,
+        'total_commission': total_commission,
+        'total_reduction': total_reduction,
+        'total_paye': total_paye,
+        'reste_a_payer': reste_a_payer,
+        'taux': taux,
     })
 
 

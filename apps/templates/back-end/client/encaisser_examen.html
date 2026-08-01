@@ -1,16 +1,310 @@
-<!DOCTYPE html>
 {% load static %}
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
     <title>Encaissement - {{ demande.client.noms }}</title>
+    
     {% include 'back-end/includes/css.html' %}
+    
     <style>
-        .payment-card { border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: none; }
-        .info-box { background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #007bff; }
-        .badge-info { background-color: #17a2b8; color: #fff; margin-right: 5px; }
-        .live-preview { font-weight: bold; color: #28a745; }
+        :root {
+            --primary: #1f6feb;
+            --primary-soft: #eaf2ff;
+            --success: #1f8f5f;
+            --success-soft: #e9f8f1;
+            --warning: #f59e0b;
+            --warning-soft: #fff8e6;
+            --danger: #dc3545;
+            --danger-soft: #ffeef0;
+            --border: #e5eaf2;
+            --text-main: #223047;
+            --text-muted: #6b7280;
+            --bg-page: #f6f8fb;
+            --card: #ffffff;
+        }
+
+        body {
+            background: var(--bg-page);
+            color: var(--text-main);
+        }
+
+        .page-header {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 0;
+        }
+
+        .card-clean {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(17, 24, 39, 0.05);
+            overflow: hidden;
+        }
+
+        .card-header-custom {
+            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+            color: white;
+            padding: 20px 24px;
+            border-bottom: none;
+        }
+
+        .card-header-custom .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .patient-info {
+            background: var(--primary-soft);
+            border: 1px solid #cfe0ff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .patient-info h5 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eef2f7;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: var(--text-main);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .financial-summary {
+            background: var(--warning-soft);
+            border: 1px solid #f1e0a5;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .financial-summary h5 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #8b6b11;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reste-box {
+            background: white;
+            border: 2px solid var(--danger);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .reste-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .reste-amount {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--danger);
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 0.9rem;
+        }
+
+        .detail-label {
+            color: var(--text-muted);
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .form-section {
+            background: #f8fbff;
+            border: 1px solid #e2ecff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 18px;
+            border-radius: 8px;
+            background: var(--primary);
+            display: inline-block;
+        }
+
+        .form-control {
+            border-radius: 12px;
+            border: 1px solid #dce3ee;
+            min-height: 44px;
+        }
+
+        .form-control:focus {
+            border-color: #9dc2ff;
+            box-shadow: 0 0 0 0.2rem rgba(31,111,235,0.08);
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .preview-box {
+            background: white;
+            border: 1px solid #d1fae5;
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 12px;
+        }
+
+        .preview-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 0.9rem;
+        }
+
+        .preview-label {
+            color: var(--text-muted);
+        }
+
+        .preview-value {
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        .preview-value.warning {
+            color: var(--warning);
+        }
+
+        .preview-value.danger {
+            color: var(--danger);
+        }
+
+        .commission-notice {
+            background: var(--info-soft);
+            border: 1px solid #bae6fd;
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 0.85rem;
+            color: #0369a1;
+            margin-top: 12px;
+        }
+
+        .btn {
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-weight: 700;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border: none;
+            box-shadow: 0 6px 16px rgba(31, 111, 235, 0.18);
+        }
+
+        .btn-primary:hover {
+            background: #1657c4;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            border: none;
+        }
+
+        .alert-custom {
+            border-radius: 12px;
+            border: none;
+            padding: 14px 18px;
+            margin-bottom: 20px;
+        }
+
+        .alert-danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border: 1px solid #fecdd3;
+        }
+
+        .badge-custom {
+            display: inline-block;
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: 1px solid #cfe0ff;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
     </style>
 </head>
 <body>
@@ -21,60 +315,155 @@
         <div class="page-wrapper">
             <div class="content container-fluid">
                 <div class="page-header">
-                    <h3 class="page-title">Encaissement Examen Externe</h3>
+                    <h3 class="page-title">
+                        <i class="fa fa-hand-holding-usd mr-2" style="color: var(--primary);"></i>
+                        Encaissement - Examen Externe
+                    </h3>
+                    <ul class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'liste_facturation' %}">Facturation</a></li>
+                        <li class="breadcrumb-item active">Encaissement</li>
+                    </ul>
                 </div>
 
+                {% if error %}
+                    <div class="alert alert-custom alert-danger">
+                        <i class="fa fa-exclamation-circle mr-2"></i>
+                        <strong>Erreur :</strong> {{ error }}
+                    </div>
+                {% endif %}
+
                 <div class="row">
-                    <div class="col-md-6">
-                        <div class="card payment-card">
-                            <div class="card-body">
-                                <div class="info-box mb-4">
-                                    <h5 class="text-primary">Détails de la demande</h5>
-                                    <p class="mb-1"><strong>Patient :</strong> {{ demande.client.noms }}</p>
-                                    <p class="mb-1"><strong>Examens :</strong> 
-                                        {% for p in prestations %}
-                                            <span class="badge badge-info">{{ p.libelle }}</span>
-                                        {% endfor %}
-                                    </p>
-                                    <p class="mb-1"><strong>Total à payer :</strong> {{ demande.total_a_payer }} USD</p>
-                                    <p class="mb-0"><strong>Reste à payer :</strong> <span id="resteSpan" data-value="{{ reste_a_payer }}">{{ reste_a_payer|floatformat:2 }}</span> USD</p>
+                    <div class="col-lg-8 mx-auto">
+                        <div class="card card-clean">
+                            <div class="card-header-custom">
+                                <h5 class="card-title">
+                                    <i class="fa fa-file-invoice"></i>
+                                    Détails de la demande
+                                </h5>
+                            </div>
+                            
+                            <div class="card-body p-4">
+                                <!-- Info Patient -->
+                                <div class="patient-info">
+                                    <h5>
+                                        <i class="fa fa-user-circle"></i>
+                                        Informations Patient
+                                    </h5>
+                                    <div class="info-row">
+                                        <span class="info-label">Patient</span>
+                                        <span class="info-value">{{ demande.client.noms }}</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="info-label">Total examens</span>
+                                        <span class="info-value">{{ demande.total_a_payer|floatformat:2 }} USD</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="info-label">Examens prescrits</span>
+                                        <span class="info-value">
+                                            {% for p in prestations %}
+                                                <span class="badge-custom">{{ p.libelle }}</span>
+                                            {% endfor %}
+                                        </span>
+                                    </div>
                                 </div>
 
-                                {% if error %}
-                                    <div class="alert alert-danger">{{ error }}</div>
-                                {% endif %}
+                                <!-- Résumé Financier -->
+                                <div class="financial-summary">
+                                    <h5>
+                                        <i class="fa fa-calculator"></i>
+                                        État des paiements
+                                    </h5>
+                                    
+                                    <div class="reste-box">
+                                        <div class="reste-label">Reste à payer</div>
+                                        <div class="reste-amount">{{ reste_a_payer|floatformat:2 }} USD</div>
+                                    </div>
 
+                                    <div class="detail-row">
+                                        <span class="detail-label">Déjà payé (hôpital 80%)</span>
+                                        <span class="detail-value">{{ total_paye_hopital|floatformat:2 }} USD</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Commissions (20%)</span>
+                                        <span class="detail-value">{{ total_commissions|floatformat:2 }} USD</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Réductions accordées</span>
+                                        <span class="detail-value">{{ total_reductions|floatformat:2 }} USD</span>
+                                    </div>
+                                </div>
+
+                                <!-- Formulaire de paiement -->
                                 <form method="POST" id="paymentForm">
                                     {% csrf_token %}
                                     
-                                    <div class="form-group">
-                                        <label>Taux du jour</label>
-                                        <input type="text" class="form-control" value="1 USD = {{ taux }} CDF" disabled>
+                                    <div class="form-section">
+                                        <div class="section-title">
+                                            <i class="fa fa-credit-card"></i>
+                                            Informations de paiement
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="form-label">Taux du jour</label>
+                                                    <input type="text" class="form-control" value="1 USD = {{ taux|floatformat:0 }} CDF" disabled>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="form-label">Devise de paiement</label>
+                                                    <select name="devise" id="devise" class="form-control" onchange="updatePreview()">
+                                                        <option value="USD">USD - Dollar Américain</option>
+                                                        <option value="CDF">CDF - Franc Congolais</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="form-label">Montant versé par le patient</label>
+                                            <input type="number" step="0.01" name="montant_verse" id="montant_verse" class="form-control" required placeholder="Ex: 50.00" oninput="updatePreview()">
+                                            <small class="text-muted">Le patient paie ce montant en totalité</small>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label class="form-label">Réduction (en USD)</label>
+                                            <input type="number" step="0.01" name="montant_reduction" id="montant_reduction" class="form-control" value="0.00" oninput="updatePreview()">
+                                        </div>
+
+                                        <!-- Preview Box -->
+                                        <div class="preview-box">
+                                            <div class="preview-row">
+                                                <span class="preview-label">Montant en USD</span>
+                                                <span class="preview-value" id="previewUSD">0.00 $</span>
+                                            </div>
+                                            <div class="preview-row">
+                                                <span class="preview-label">Pour l'hôpital (80%)</span>
+                                                <span class="preview-value" id="previewHopital">0.00 $</span>
+                                            </div>
+                                            <div class="preview-row">
+                                                <span class="preview-label">Commission (20%)</span>
+                                                <span class="preview-value warning" id="previewCommission">0.00 $</span>
+                                            </div>
+                                            <div class="preview-row" style="border-top: 2px dashed #e5eaf2; margin-top: 10px; padding-top: 10px;">
+                                                <span class="preview-label">Total avec réduction</span>
+                                                <span class="preview-value" id="previewTotal">0.00 $</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="commission-notice">
+                                            <i class="fa fa-info-circle mr-2"></i>
+                                            <strong>Note :</strong> 20% du montant est automatiquement réservé comme commission pour le référent.
+                                        </div>
                                     </div>
 
-                                    <div class="form-group">
-                                        <label>Devise de paiement</label>
-                                        <select name="devise" id="devise" class="form-control" onchange="updatePreview()">
-                                            <option value="USD">USD</option>
-                                            <option value="CDF">CDF</option>
-                                        </select>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label>Montant versé</label>
-                                        <input type="number" step="0.01" name="montant_verse" id="montant_verse" class="form-control" required placeholder="Ex: 50.00" oninput="updatePreview()">
-                                        <small class="text-muted">Équivalent en USD : <span id="previewUSD" class="live-preview">0.00</span> $</small>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label>Réduction (en USD)</label>
-                                        <input type="number" step="0.01" name="montant_reduction" id="montant_reduction" class="form-control" value="0.00" oninput="updatePreview()">
-                                    </div>
-
-                                    <div class="text-right mt-4">
-                                        <a href="{% url 'liste_facturation' %}" class="btn btn-secondary">Annuler</a>
-                                        <button type="submit" class="btn btn-success px-4">
-                                            <i class="fa fa-money-bill-wave"></i> Encaisser
+                                    <div class="d-flex justify-content-between mt-4">
+                                        <a href="{% url 'liste_facturation' %}" class="btn btn-secondary">
+                                            <i class="fa fa-times mr-2"></i> Annuler
+                                        </a>
+                                        <button type="submit" class="btn btn-primary px-4">
+                                            <i class="fa fa-check-circle mr-2"></i> Valider le paiement
                                         </button>
                                     </div>
                                 </form>
@@ -90,21 +479,34 @@
     
     <script>
         const taux = {{ taux|stringformat:"f" }};
-        const reste = parseFloat(document.getElementById('resteSpan').dataset.value);
+        const reste = parseFloat({{ reste_a_payer|floatformat:2 }});
 
         function updatePreview() {
             let montantSaisi = parseFloat(document.getElementById('montant_verse').value) || 0;
             let devise = document.getElementById('devise').value;
             let reduction = parseFloat(document.getElementById('montant_reduction').value) || 0;
             
+            // Conversion en USD
             let enUSD = (devise === 'CDF') ? (montantSaisi / taux) : montantSaisi;
-            document.getElementById('previewUSD').innerText = enUSD.toFixed(2);
             
-            // Visual feedback
-            if ((enUSD + reduction) > (reste + 0.01)) {
-                document.getElementById('previewUSD').style.color = 'red';
+            // Calcul des 80% et 20%
+            let pourHopital = enUSD * 0.80;
+            let pourCommission = enUSD * 0.20;
+            let totalAvecReduction = enUSD + reduction;
+            
+            // Affichage
+            document.getElementById('previewUSD').innerText = enUSD.toFixed(2) + ' $';
+            document.getElementById('previewHopital').innerText = pourHopital.toFixed(2) + ' $';
+            document.getElementById('previewCommission').innerText = pourCommission.toFixed(2) + ' $';
+            document.getElementById('previewTotal').innerText = totalAvecReduction.toFixed(2) + ' $';
+            
+            // Feedback visuel
+            if (totalAvecReduction > (reste + 0.01)) {
+                document.getElementById('previewTotal').classList.add('danger');
+                document.getElementById('previewTotal').classList.remove('success');
             } else {
-                document.getElementById('previewUSD').style.color = '#28a745';
+                document.getElementById('previewTotal').classList.remove('danger');
+                document.getElementById('previewTotal').classList.add('success');
             }
         }
 
@@ -115,7 +517,7 @@
             let enUSD = (devise === 'CDF') ? (montantSaisi / taux) : montantSaisi;
             
             if ((enUSD + reduction) > (reste + 0.01)) {
-                alert("Erreur : Le montant total dépasse le reste à payer !");
+                alert("⚠️ Erreur : Le montant total (versement + réduction) dépasse le reste à payer !");
                 e.preventDefault();
             }
         });

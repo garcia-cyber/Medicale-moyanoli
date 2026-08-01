@@ -116,8 +116,18 @@
                     <li class="menu-title"> <span>RECEPTION</span> </li>
                     <li><a href="{% url 'enregistrement_patient' %}"><i class="la la-user-plus"></i> <span>Enregistrement Patient</span></a></li>
                     <li class="{% if request.resolver_match.url_name == 'enregistrer_patient_entreprise' %}active{% endif %}">
+                        
     <a href="{% url 'enregistrer_patient_entreprise' %}"><i class="fa fa-briefcase"></i> <span>Patient d'Entreprise</span></a>
 </li>
+
+<li class="submenu">
+                        <a href="#"><i class="la la-cog"></i> <span> Configuration </span> <span class="menu-arrow"></span></a>
+                        <ul style="display: none;">
+                            <li><a href="{% url 'gestion_prestations' %}">Prestations</a></li>
+                            <li><a href="{% url 'modifier_taux' %}">Taux de change</a></li>
+                            <li><a href="{% url 'gestion_services' %}">Services</a></li>
+                        </ul>
+                    </li>
                     <li>
     <a href="{% url 'liste_patients_avec_carte' %}">
         <i class="fa fa-star"></i> <span>Patients Fidèles</span>
@@ -174,6 +184,12 @@
         <i class="fa fa-list"></i> <span>Liste des demandes</span>
     </a>
 </li>
+<li class="nav-item">
+    <a href="{% url 'liste_facturation' %}" class="nav-link">
+        <i class="fa fa-file-invoice mr-2"></i>
+        <span>Facturation</span>
+    </a>
+</li>
 
                     <li class="menu-title"> 
                         <span>Gestion Médicale</span>
@@ -227,6 +243,36 @@
         <i class="fa fa-history"></i> <span>Historique Opérations</span>
     </a>
 </li>
+
+<li class="menu-title"><span>Gestion Pharmacie</span></li>
+
+                <li>
+                    <a href="{% url 'gestion_pharmacie' %}">
+                        <i class="fa fa-cubes"></i> <span>État du Stock</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{% url 'ajouter_lot' %}">
+                        <i class="fa fa-plus-circle"></i> <span>Réception Fournisseur</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{% url 'ajouter_produit' %}">
+                        <i class="fa fa-pills"></i> <span>Créer un Médicament</span>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    
+                    <a href="{% url 'enregistrer_vente' %}" class="nav-link">
+                        
+                        <i class="fa fa-shopping-cart"></i> <span>Enregistrer Vente</span>
+                    
+                    </a>
+                
+                </li>
 
 <li>
     <a href="{% url 'dashboard_ventes' %}">

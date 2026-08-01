@@ -435,7 +435,7 @@
                                                 <i class="fa fa-ellipsis-v"></i>
                                             </a>
                                             <div class="dropdown-menu dropdown-menu-right">
-                                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#edit_prestation_{{ item.id }}">
+                                                <a class="dropdown-item" href="{% url 'modifier_prestation' item.id%}">
                                                     <i class="fa fa-pencil m-r-5 text-warning"></i> Modifier
                                                 </a>
                                             </div>

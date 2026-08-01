@@ -693,7 +693,7 @@ class Paiement(models.Model):
     entreprise = models.ForeignKey('Entreprise', on_delete=models.CASCADE, null=True, blank=True, related_name='paiements')
     hospitalisation = models.ForeignKey('Hospitalisation', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
     compte_rendu = models.OneToOneField('CompteRenduAccouchement', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiement')
-
+    montant_commission = models.DecimalField(max_digits=10, decimal_places=2, default=0 , null = True , blank= True)
     prescription_dialyse = models.ForeignKey(
         'PrescriptionDialyse',
         on_delete=models.SET_NULL,
@@ -1654,6 +1654,7 @@ class ClientExterne(models.Model):
     poids = models.CharField(max_length = 15 , blank=True, null=True)
     age = models.CharField(max_length = 15 , blank=True, null=True)
     telephone = models.CharField(max_length=20, blank=True, null=True)
+    medecin_demandeur = models.CharField(max_length= 40 , null = True , blank= True )
     date_enregistrement = models.DateTimeField(auto_now_add=True)
     
     def __str__(self):
