@@ -945,3 +945,45 @@ class IncidentDialyseForm(forms.ModelForm):
                 }
             ),
         }
+
+# =======================================================================================================
+#
+class CaisseEpargneForm(forms.ModelForm):
+    class Meta:
+        model = CaisseEpargne
+        fields = ['paiement', 'objet', 'description', 'montant_epargne', 'devise']
+        widgets = {
+            'paiement': forms.Select(attrs={
+                'class': 'form-control',
+                'id': 'id_paiement'
+            }),
+            'objet': forms.Select(attrs={
+                'class': 'form-control',
+                'id': 'id_objet'
+            }),
+            'description': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'id': 'id_description'
+            }),
+            'montant_epargne': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'step': '0.01',
+                'min': '0.01',
+                'id': 'id_montant',
+                'placeholder': 'Ex: 40.00'
+            }),
+            'devise': forms.Select(attrs={
+                'class': 'form-control',
+                'id': 'id_devise'
+            }),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['paiement'].required = False
+        self.fields['paiement'].label = "Paiement lié (optionnel)"
+        self.fields['objet'].label = "Objectif"
+        self.fields['description'].required = False
+        self.fields['montant_epargne'].label = "Montant à épargner"
+        self.fields['devise'].label = "Devise"

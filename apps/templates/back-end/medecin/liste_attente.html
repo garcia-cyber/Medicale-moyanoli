@@ -61,9 +61,16 @@
                                         </td>
                                         <td class="text-center align-middle">
                                             {% if c.ordonnance_set.exists %}
-                                                <div class="status-locked"><i class="fa fa-lock"></i> Verrouillé</div>
-                                                <a href="{% url 'imprimer_consultation' c.id %}" target="_blank" class="btn btn-success btn-sm mt-2"><i class="fa fa-print"></i> Tout imprimer</a>
+                                                {# ✅ DÉJÀ TRAITÉ → Affiche "Traiter" + "Imprimer" #}
+                                                <a href="{% url 'modifier_ordonnance' c.ordonnance_set.first.id %}" class="btn btn-primary btn-sm mb-1">
+                                                    <i class="fa fa-pencil-alt"></i> Traiter
+                                                </a>
+                                                <br>
+                                                <a href="{% url 'imprimer_consultation' c.id %}" target="_blank" class="btn btn-success btn-sm">
+                                                    <i class="fa fa-print"></i> Imprimer
+                                                </a>
                                             {% else %}
+                                                {# ✅ PAS ENCORE TRAITÉ → Affiche seulement "Traiter" #}
                                                 <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal{{ c.id }}">
                                                     <i class="fa fa-pencil-alt"></i> Traiter
                                                 </button>
@@ -80,6 +87,7 @@
         </div>
     </div>
 
+    <!-- Modals pour traitement -->
     {% for c in consultations_en_attente %}
     {% if not c.ordonnance_set.exists %}
     <div class="modal fade" id="modal{{ c.id }}" tabindex="-1" role="dialog" aria-hidden="true">

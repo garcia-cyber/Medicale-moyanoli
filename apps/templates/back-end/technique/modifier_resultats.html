@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ titre_page }} - Console Technique</title>
+    {% include 'back-end/includes/css.html' %}
+    <style>
+        .clinical-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #495057;
+            text-transform: uppercase;
+            background-color: #e9ecef;
+            padding: 6px 12px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        .clinical-text {
+            padding: 10px 15px;
+            background-color: #fff;
+            border-left: 3px solid #007bff;
+            border-radius: 0 4px 4px 0;
+            font-size: 14px;
+            color: #333;
+            min-height: 40px;
+        }
+        /* Style exclusif pour l'affichage des normes biologiques du Laboratoire */
+        .lab-reference-block {
+            background-color: #f0fdf4;
+            border-left: 3px solid #16a34a;
+            padding: 10px 14px;
+            border-radius: 0 4px 4px 0;
+            font-size: 13px;
+            color: #14532d;
+        }
+        /* Style pour modification */
+        .modification-badge {
+            background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%);
+            color: #212529;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+        .old-result-block {
+            background-color: #fff3cd;
+            border: 1px dashed #ffc107;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        .old-result-block strong {
+            display: block;
+            margin-bottom: 5px;
+            color: #856404;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+            
+                <!-- Header -->
+                <div class="page-header">
+                    <div class="row">
+                        <div class="col">
+                            <h3 class="page-title">{{ titre_page }}</h3>
+                            <ul class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="{% url 'liste_examens_techniques' %}">Console Technique</a></li>
+                                <li class="breadcrumb-item active">{{ titre_page }}</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 📋 FICHE PATIENT SOMMAIRE -->
+                <div class="card mb-4 bg-light">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <p class="mb-1"><strong>Patient :</strong> {{ patient.noms }}</p>
+                                <p class="mb-0 text-muted">ID: #{{ patient.id }} | {{ patient.get_sexe_display }} | {{ patient.age }} ans</p>
+                                <p class="mb-0 text-muted"><small>Type: {{ patient.get_type_patient_display }}</small></p>
+                            </div>
+                            <div class="col-md-4">
+                                <p class="mb-1"><strong>Médecin Prescripteur :</strong> 
+                                    {% if consultation.medecin %}
+                                        Dr. {{ consultation.medecin.username|default:"Non spécifié" }}
+                                    {% else %}
+                                        <span class="text-muted">Médecin Généraliste</span>
+                                    {% endif %}
+                                </p>
+                                <p class="mb-0 text-muted">Consultation du : {{ consultation.date_creation|date:"d/m/Y à H:i" }}</p>
+                                <p class="mb-0 text-muted"><small>Consultation #{{ consultation.id }}</small></p>
+                            </div>
+                            <div class="col-md-4 text-right">
+                                {% if paiement %}
+                                <span class="badge badge-success p-2">Reçu de paiement : #{{ paiement.id }}</span>
+                                {% else %}
+                                <span class="badge badge-info p-2">Dossier technique</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- 📑 PANNEAU GAUCHE : DOSSIER CLINIQUE (Renseignements médicaux reçus) -->
+                    <div class="col-md-5">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-info text-white">
+                                <h5 class="card-title mb-0" style="color: white;"><i class="fa fa-folder-open"></i> Renseignements Cliniques Prescrits</h5>
+                            </div>
+                            <div class="card-body" style="background-color: #f8f9fa; max-height: 650px; overflow-y: auto;">
+                                
+                                <div class="clinical-title"><i class="fa fa-comment-medical"></i> Motif de Consultation</div>
+                                <div class="clinical-text shadow-sm">{{ consultation.motif_consultation|linebreaksbr|default:"Non spécifié" }}</div>
+
+                                <div class="clinical-title"><i class="fa fa-history"></i> Antécédent</div>
+                                <div class="clinical-text shadow-sm">{{ consultation.antecedent|linebreaksbr|default:"Non spécifié" }}</div>
+
+                                <div class="clinical-title"><i class="fa fa-book-medical"></i> Histoire de la maladie</div>
+                                <div class="clinical-text shadow-sm">{{ consultation.histoire_maladie|linebreaksbr|default:"Non spécifiée" }}</div>
+
+                                <div class="clinical-title"><i class="fa fa-stethoscope"></i> Examen Physique</div>
+                                <div class="clinical-text shadow-sm">{{ consultation.examen_physique|linebreaksbr|default:"Non spécifié" }}</div>
+
+                                {% if consultation.complement_d_anamnese %}
+                                <div class="clinical-title"><i class="fa fa-plus-circle"></i> Complément d'Anamnèse</div>
+                                <div class="clinical-text shadow-sm">{{ consultation.complement_d_anamnese }}</div>
+                                {% endif %}
+
+                                <div class="clinical-title text-danger" style="background-color: #f8d7da; color: #721c24;"><i class="fa fa-diagnoses"></i> Hypothèse Diagnostique</div>
+                                <div class="clinical-text shadow-sm" style="border-left-color: #dc3545; font-weight: bold; color: #dc3545;">
+                                    {{ consultation.hypothese_diagnostique|linebreaksbr|default:"Aucune hypothèse" }}
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 📝 PANNEAU DROIT : FORMULAIRE DE SAISIE/MODIFICATION LABO -->
+                    <div class="col-md-7">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="card-title mb-0" style="color: white;">
+                                    <i class="fa fa-flask"></i> 
+                                    {% if examens_a_modifier %}
+                                        Examens Biologiques - Mode Modification
+                                    {% else %}
+                                        Examens Biologiques à analyser
+                                    {% endif %}
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <form method="POST">
+                                    {% csrf_token %}
+                                    
+                                    {# ✅ Affichage pour MODIFICATION (tous examens) #}
+                                    {% if examens_a_modifier %}
+                                        <div class="modification-badge">
+                                            <i class="fa fa-edit mr-1"></i> Mode Modification - Tous les examens (même terminés)
+                                        </div>
+                                    
+                                        {% for exam in examens_a_modifier %}
+                                            <div class="form-group border-bottom pb-4 mb-4">
+                                                <label class="font-weight-bold text-dark" style="font-size: 15px;">
+                                                    <i class="fa fa-chevron-right text-success mr-2"></i> {{ exam.prestation.libelle }}
+                                                    {% if exam.statut == 'TERMINE' %}
+                                                        <span class="badge badge-success badge-sm ml-2">✓ Déjà terminé</span>
+                                                    {% else %}
+                                                        <span class="badge badge-warning badge-sm ml-2">⏳ En attente</span>
+                                                    {% endif %}
+                                                </label>
+                                                
+                                                <!-- 🔬 Bloc Valeur Normale / de Référence (Strictement Labo) -->
+                                                {% if exam.prestation.valeur_normale %}
+                                                    <div class="lab-reference-block mb-3 shadow-sm">
+                                                        <strong><i class="fa fa-info-circle"></i> Valeurs normales de référence :</strong>
+                                                        <div class="mt-1 text-monospace small" style="white-space: pre-line;">{{ exam.prestation.valeur_normale }}</div>
+                                                    </div>
+                                                {% endif %}
+
+                                                <!-- 📜 Affichage de l'ancien résultat -->
+                                                {% if exam.resultat %}
+                                                <div class="old-result-block">
+                                                    <strong><i class="fa fa-history mr-1"></i> Résultat actuel :</strong>
+                                                    <div style="white-space: pre-line;">{{ exam.resultat }}</div>
+                                                </div>
+                                                {% endif %}
+
+                                                <p class="text-muted small mb-2">
+                                                    {% if exam.resultat %}
+                                                        <i class="fa fa-edit mr-1"></i> Modifier le résultat :
+                                                    {% else %}
+                                                        <i class="fa fa-pen mr-1"></i> Saisir le résultat :
+                                                    {% endif %}
+                                                </p>
+                                                
+                                                <!-- Zone de saisie du résultat -->
+                                                <textarea 
+                                                    name="resultat_{{ exam.id }}" 
+                                                    rows="5" 
+                                                    class="form-control" 
+                                                    placeholder="Saisir les résultats pour : {{ exam.prestation.libelle }}..."
+                                                >{{ exam.resultat|default:"" }}</textarea>
+                                                
+                                                <!-- Zone de conclusion -->
+                                                <div class="form-group mt-3">
+                                                    <label class="font-weight-bold text-dark small">
+                                                        <i class="fa fa-comment-dots mr-1"></i> Conclusion / Interprétation
+                                                    </label>
+                                                    <textarea 
+                                                        name="conclusion_{{ exam.id }}" 
+                                                        rows="3" 
+                                                        class="form-control" 
+                                                        placeholder="Entrez votre conclusion ou interprétation..."
+                                                    >{{ exam.conclusion|default:"" }}</textarea>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    
+                                    {# ✅ Affichage pour SAISIE INITIALE (seulement EN_ATTENTE) #}
+                                    {% elif examens_a_saisir %}
+                                        {% for exam in examens_a_saisir %}
+                                            <div class="form-group border-bottom pb-4 mb-4">
+                                                <label class="font-weight-bold text-dark" style="font-size: 15px;">
+                                                    <i class="fa fa-chevron-right text-success mr-2"></i> {{ exam.prestation.libelle }}
+                                                </label>
+                                                
+                                                <!-- 🔬 Bloc Valeur Normale / de Référence (Strictement Labo) -->
+                                                {% if exam.prestation.valeur_normale %}
+                                                    <div class="lab-reference-block mb-3 shadow-sm">
+                                                        <strong><i class="fa fa-info-circle"></i> Valeurs normales de référence :</strong>
+                                                        <div class="mt-1 text-monospace small" style="white-space: pre-line;">{{ exam.prestation.valeur_normale }}</div>
+                                                    </div>
+                                                {% endif %}
+
+                                                <p class="text-muted small mb-2">Saisissez les analyses ou mesures chiffrées obtenues :</p>
+                                                
+                                                <!-- Zone de saisie du résultat -->
+                                                <textarea 
+                                                    name="resultat_{{ exam.id }}" 
+                                                    rows="4" 
+                                                    class="form-control" 
+                                                    placeholder="Saisir les résultats pour : {{ exam.prestation.libelle }}..."
+                                                    required></textarea>
+                                            </div>
+                                        {% endfor %}
+                                    
+                                    {% else %}
+                                        <div class="alert alert-warning">
+                                            <i class="fa fa-exclamation-triangle mr-2"></i>
+                                            Aucun examen à traiter pour ce patient.
+                                        </div>
+                                    {% endif %}
+
+                                    <!-- Boutons d'actions -->
+                                    <div class="form-group mb-0 text-right">
+                                        <a href="{% url 'liste_examens_techniques' %}" class="btn btn-secondary mr-2">
+                                            <i class="fa fa-times"></i> Annuler
+                                        </a>
+                                        {% if examens_a_modifier %}
+                                            <button type="submit" class="btn btn-warning shadow-sm">
+                                                <i class="fa fa-save"></i> Enregistrer les modifications
+                                            </button>
+                                        {% else %}
+                                            <button type="submit" class="btn btn-success shadow-sm">
+                                                <i class="fa fa-save"></i> Confirmer et Clôturer les Analyses
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+</body>
+</html>

@@ -932,24 +932,23 @@ def historique_signes_vitaux(request, patient_id):
 def liste_consultation_medecin(request):
     """
     Vue pour la liste de consultation du médecin.
-    Récupère les signes vitaux non consultés,
-    avec possibilité de filtrer selon la présence d'une session.
+    Affiche TOUS les patients (consultés et non consultés)
+    - Non consultés : bouton "Consulter" (vert, en haut)
+    - Consultés : bouton "Modifier" (orange)
     """
 
     # 1. Récupération du paramètre de filtrage (GET)
     filtre = request.GET.get('filtre', 'tous')  
     # valeurs possibles : 'tous', 'avec_session', 'sans_session'
 
-    # 2. Base QuerySet : signes vitaux non consultés
-    patients_prets = SigneVital.objects.filter(
-        est_consulte=False
-    ).select_related(
+    # 2. ✅ Base QuerySet : TOUS les signes vitaux (pas seulement non consultés)
+    patients_prets = SigneVital.objects.all().select_related(
         'patient', 
         'infirmier', 
         'session'
     ).prefetch_related(
         'session__items__prestation'
-    ).order_by('date_prelevement')
+    ).order_by('est_consulte', '-date_prelevement')  # ✅ Non consultés en premier
 
     # 3. Application du filtre
     if filtre == 'avec_session':
@@ -976,16 +975,163 @@ def liste_consultation_medecin(request):
 # ==================================================================================================
 @login_required
 def marquer_consulte(request, sv_id):
+    """
+    Marque un signe vital comme consulté (première consultation)
+    et redirige vers la consultation médicale.
+    """
     # 1. On récupère le prélèvement spécifique
     signe = get_object_or_404(SigneVital, id=sv_id)
     
-    # 2. On marque comme consulté pour qu'il disparaisse DIRECTEMENT de la liste d'attente
+    # 2. On marque comme consulté (ne disparaît pas, change juste de statut)
     signe.est_consulte = True
     signe.save()
     
     # 3. Redirection vers l'espace de travail du médecin
-    return redirect('consultation_medicale', triage_id=sv_id)
+    return redirect('consultation_medicale', triage_id=signe.id)
 
+#
+# ==================================================================================================
+# MODIFICATION DE LA CONSULTATION
+# ==================================================================================================
+@login_required
+def modifier_consultation(request, sv_id):
+    """
+    Permet de modifier une consultation déjà effectuée.
+    """
+    # 1. On récupère le prélèvement
+    signe = get_object_or_404(SigneVital, id=sv_id)
+    
+    # 2. Redirection vers la consultation médicale (mode modification)
+    return redirect('consultation_medicale', triage_id=signe.id)
+
+# =======================================================================================================
+# modification de la consultation par le medecin
+# =======================================================================================================
+@login_required
+def modifier_consultation_medecin(request, consultation_id):
+    """Modifier une consultation existante (examens + prescriptions)"""
+    consultation = get_object_or_404(
+        Consultation.objects.select_related('triage__patient', 'medecin'),
+        pk=consultation_id
+    )
+    
+    # Vérifier les permissions
+    role_obj = Fonction.objects.filter(userKey=request.user).first()
+    fonction_key = role_obj.fonctionKey.roleName if role_obj else None
+    
+    # Seuls admin, medecin ou chef peuvent modifier
+    if fonction_key not in ['admin', 'medecin', 'chef']:
+        messages.error(request, "❌ Vous n'avez pas la permission de modifier cette consultation.")
+        return redirect('liste_consultations')
+    
+    # Récupérer les examens et prescriptions existants
+    examens_existants = DemandeExamen.objects.filter(
+        consultation=consultation
+    ).select_related('prestation')
+    
+    prescription_urgence = Ordonnance.objects.filter(
+        consultation=consultation,
+        type_ordonnance='URGENCE'
+    ).first()
+    
+    lignes_medocs = LigneMedicament.objects.filter(
+        ordonnance=prescription_urgence
+    ) if prescription_urgence else []
+    
+    if request.method == 'POST':
+        try:
+            with transaction.atomic():
+                # A. Mise à jour des données cliniques
+                consultation.motif_consultation = request.POST.get('motif_consultation', '')
+                consultation.antecedent = request.POST.get('antecedent', '')
+                consultation.histoire_maladie = request.POST.get('histoire_maladie', '')
+                consultation.complement_d_anamnese = request.POST.get('complement_d_anamnese', '')
+                consultation.examen_physique = request.POST.get('examen_physique', '')
+                consultation.hypothese_diagnostique = request.POST.get('hypothese_diagnostique', '')
+                consultation.save()
+                
+                # B. Gestion des Examens
+                examens_ids = request.POST.getlist('examens_ids')
+                
+                # Supprimer les examens qui ne sont plus dans la sélection
+                for examen in examens_existants:
+                    if str(examen.prestation.id) not in examens_ids:
+                        examen.delete()
+                
+                # Ajouter les nouveaux examens
+                for e_id in examens_ids:
+                    prestation = get_object_or_404(Prestation, id=e_id)
+                    
+                    # Vérifier si l'examen existe déjà
+                    examen_existant = examens_existants.filter(prestation=prestation).first()
+                    
+                    if not examen_existant:
+                        # Nouvel examen
+                        qty_value = request.POST.get(f'qty_{e_id}', 1)
+                        DemandeExamen.objects.create(
+                            consultation=consultation,
+                            prestation=prestation,
+                            quantite=qty_value,
+                            statut='EN_ATTENTE'
+                        )
+                    else:
+                        # Modifier la quantité si changée
+                        qty_value = request.POST.get(f'qty_{e_id}', examen_existant.quantite)
+                        if qty_value != examen_existant.quantite:
+                            examen_existant.quantite = qty_value
+                            examen_existant.save()
+                
+                # C. Gestion de l'Ordonnance d'Urgence
+                noms_medocs = request.POST.getlist('nom_medicament')
+                posologies = request.POST.getlist('posologie')
+                durees = request.POST.getlist('duree')
+                
+                # Créer ou récupérer l'ordonnance
+                ordonnance, _ = Ordonnance.objects.get_or_create(
+                    consultation=consultation,
+                    type_ordonnance='URGENCE'
+                )
+                
+                # Supprimer toutes les lignes existantes
+                LigneMedicament.objects.filter(ordonnance=ordonnance).delete()
+                
+                # Recréer les lignes avec les nouvelles données
+                for i, nom in enumerate(noms_medocs):
+                    if nom and nom.strip():
+                        poso = posologies[i] if i < len(posologies) else ""
+                        dur = durees[i] if i < len(durees) else ""
+                        
+                        LigneMedicament.objects.create(
+                            ordonnance=ordonnance,
+                            nom_medicament=nom,
+                            posologie=poso,
+                            duree=dur,
+                            statut='EN_COURS'
+                        )
+                
+                messages.success(
+                    request,
+                    f"✅ Consultation de {consultation.triage.patient.noms} modifiée avec succès !"
+                )
+                return redirect('liste_consultations')
+                
+        except Exception as e:
+            messages.error(request, f"❌ Erreur lors de la modification : {str(e)}")
+    
+    # Récupérer les examens disponibles
+    examens_disponibles = Prestation.objects.filter(
+        categorie__in=['LABO', 'ECHO', 'RADIO']
+    ).order_by('categorie', 'libelle')
+    
+    context = {
+        'consultation': consultation,
+        'examens_existants': examens_existants,  # ✅ Liste complète des DemandesExamen
+        'lignes_medocs': lignes_medocs,  # ✅ Liste complète des LigneMedicament
+        'examens_disponibles': examens_disponibles,
+        'fonctionKey': fonction_key
+    }
+    
+    return render(request, 'back-end/medecin/modifier_consultation_medecin.html', context)
 # 30
 # ==================================================================================================
 # MEDECIN   CONSULTATION PATIENT
@@ -1306,53 +1452,64 @@ def encaisser_examens_prescrits(request, consultation_id):
 # ==================================================================================================
 @login_required
 def liste_attente_caisse(request):
-    # 1. On récupère les consultations qui ont des examens
-    # J'ai remis la structure de base complète
-    consultations_a_payer = Consultation.objects.filter(
-        examens__isnull=False
-    ).distinct().order_by('-date_creation')
-
-    # 2. Annotation du total dû et du total payé
-    # J'utilise 'paiements' avec un 's' comme indiqué dans ton erreur FieldError
-    consultations_a_payer = consultations_a_payer.annotate(
-        total_a_payer=Coalesce(
-            Sum(F('examens__prestation__prix') * F('examens__quantite')),
-            Value(0.00, output_field=DecimalField())
-        ),
-        total_deja_paye=Coalesce(
-            Sum('paiements__montant_verse') + Sum('paiements__montant_reduction'),
-            Value(0.00, output_field=DecimalField())
+    from django.db.models import Sum, F, Value, DecimalField, Q
+    from django.db.models.functions import Coalesce
+    
+    # 1. Récupère TOUTES les consultations
+    toutes_consultations = Consultation.objects.all().order_by('-date_creation')
+    
+    # 2. Filtrage manuel en Python
+    consultations_a_payer = []
+    
+    for consultation in toutes_consultations:
+        # Calcule le total des examens non payés
+        examens_non_payes = consultation.examens.filter(
+            statut__in=['EN_ATTENTE', 'TERMINE']
         )
-    )
-
-    # 3. Calcul du reste à payer
-    consultations_a_payer = consultations_a_payer.annotate(
-        reste_a_payer=F('total_a_payer') - F('total_deja_paye')
-    )
-
-    # 4. Filtrage : Seulement ceux qui ont un reste > 0
-    consultations_a_payer = consultations_a_payer.filter(reste_a_payer__gt=0)
-
-    # 5. Gestion de la recherche
-    query = request.GET.get('q')
+        
+        if examens_non_payes.exists():
+            # Calcule le total à payer
+            total_a_payer = sum(
+                (examen.prestation.prix or 0) * (examen.quantite or 1) 
+                for examen in examens_non_payes
+            )
+            
+            # Calcule le total déjà payé
+            tous_paiements = consultation.paiements.all()
+            total_deja_paye = sum(
+                (p.montant_verse or 0) + (p.montant_reduction or 0)
+                for p in tous_paiements
+            )
+            
+            reste_a_payer = total_a_payer - total_deja_paye
+            
+            if reste_a_payer > 0:
+                # Ajoute les attributs dynamiques
+                consultation.total_a_payer = total_a_payer
+                consultation.total_deja_paye = total_deja_paye
+                consultation.reste_a_payer = reste_a_payer
+                consultations_a_payer.append(consultation)
+    
+    # 3. Gestion de la recherche
+    query = request.GET.get('q', '')  # ✅ Valeur par défaut ''
     if query:
-        consultations_a_payer = consultations_a_payer.filter(
-            Q(triage__patient__noms__icontains=query) |
-            Q(triage__patient__code_patient__icontains=query)
-        )
-
-    # 6. Gestion des rôles
+        consultations_a_payer = [
+            c for c in consultations_a_payer
+            if (query.lower() in (c.triage.patient.noms or '').lower() or
+                query.lower() in (c.triage.patient.code_patient or ''))
+        ]
+    
+    # 4. Gestion des rôles
     role = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role.fonctionKey.roleName if (role and role.fonctionKey) else None
 
     context = {
         'consultations': consultations_a_payer,
         'fonctionKey': fonctionKey,
-        'query': query
+        'query': query  # ✅ Toujours présent dans le contexte
     }
     
     return render(request, 'back-end/caisse/liste_attente.html', context)
-
 # 36
 # ==================================================================================================
 # LISTE DES EXAMENS A FAIRE 
@@ -1388,7 +1545,7 @@ def liste_examens_techniques(request):
                     patient=patient,
                     consultation=cons,
                     service__in=['LABO', 'ECHO', 'RADIO', 'EXAMENS'],
-                    montant_verse__gt=0   # ✅ condition : il a versé quelque chose
+                    montant_verse__gt=0
                 ).exists()
                 if not paiement_examen:
                     continue  # Aucun paiement → examen non affiché
@@ -1401,7 +1558,9 @@ def liste_examens_techniques(request):
                 examens_filtrés.append({
                     'id_examen': exam.id,
                     'libelle': exam.prestation.libelle,
-                    'est_deja_fait': (exam.statut == 'TERMINE')
+                    'est_deja_fait': (exam.statut == 'TERMINE'),
+                    'statut': exam.statut,  # ✅ Ajout du statut brut pour affichage
+                    'peut_modifier': True   # ✅ Toujours vrai : bouton "Modifier" toujours actif
                 })
 
         # 4. Ajout du patient si examens filtrés
@@ -1442,7 +1601,6 @@ def liste_examens_techniques(request):
     }
 
     return render(request, 'back-end/technique/liste_examens_payes.html', context)
-
 
 
 # 37
@@ -1512,6 +1670,82 @@ def saisir_resultats_examens(request, consultation_id):
         'fonctionKey': fonctionKey
     }
     return render(request, 'back-end/technique/saisir_resultats.html', context)
+
+#
+# ==============================================================================================================
+# MODIFICATION DES EXAMENS PAR TECHNICIEN 
+# ==============================================================================================================
+@login_required
+def modifier_resultats_examens(request, consultation_id):
+    # 1. Vérification du rôle du technicien
+    role_user = Fonction.objects.filter(userKey=request.user).first()
+    if not role_user or not role_user.fonctionKey:
+        messages.error(request, "Accès refusé.")
+        return redirect('dashboard')
+
+    nom_role = role_user.fonctionKey.roleName.lower()
+    fonctionKey = role_user.fonctionKey.roleName
+
+    # 2. Récupération de la consultation
+    consultation = get_object_or_404(Consultation, id=consultation_id)
+    
+    # 3. ✅ Extraction de TOUS les examens (pas seulement EN_ATTENTE)
+    tous_les_examens = consultation.examens.all().select_related('prestation')
+    
+    examens_a_modifier = []
+    for exam in tous_les_examens:
+        cat = exam.prestation.categorie
+        # Logique de spécialisation retrouvée
+        if ('labo' in nom_role or 'laborantin' in nom_role) and cat == 'LABO':
+            examens_a_modifier.append(exam)
+        elif ('echo' in nom_role or 'echographe' in nom_role) and cat == 'ECHO':
+            examens_a_modifier.append(exam)
+        elif ('radio' in nom_role or 'radiologue' in nom_role) and cat == 'RADIO':
+            examens_a_modifier.append(exam)
+
+    # Sécurité : Si aucun examen pour ce rôle
+    if not examens_a_modifier:
+        messages.error(request, "Aucun examen à modifier pour votre spécialité.")
+        return redirect('liste_examens_techniques')
+
+    # 4. Traitement de la soumission du formulaire (POST)
+    if request.method == 'POST':
+        examens_modifies_count = 0
+        
+        for exam in examens_a_modifier:
+            cle_resultat = f"resultat_{exam.id}"
+            texte_resultat = request.POST.get(cle_resultat, "").strip()
+            
+            # ✅ Mise à jour même si déjà TERMINE
+            if texte_resultat:
+                exam.resultat = texte_resultat
+                exam.statut = 'TERMINE'
+                exam.technicien = request.user
+                exam.date_modification = timezone.now()  # ✅ Trace la modification
+                
+                # ✅ Vérifie si le champ 'conclusion' existe avant de l'utiliser
+                texte_conclusion = request.POST.get(f"conclusion_{exam.id}", "").strip()
+                if texte_conclusion and hasattr(exam, 'conclusion'):
+                    exam.conclusion = texte_conclusion
+                    
+                exam.save()
+                examens_modifies_count += 1
+                
+        if examens_modifies_count > 0:
+            messages.success(request, f"Les résultats de ({examens_modifies_count}) examen(s) pour {consultation.triage.patient.noms} ont été modifiés.")
+        else:
+            messages.warning(request, "Aucune modification n'a été enregistrée.")
+            
+        return redirect('liste_examens_techniques')
+
+    context = {
+        'consultation': consultation,
+        'patient': consultation.triage.patient,
+        'examens_a_modifier': examens_a_modifier,
+        'fonctionKey': fonctionKey,
+        'titre_page': "Modifier les résultats"
+    }
+    return render(request, 'back-end/technique/modifier_resultats.html', context)
 
 # 38
 # ==================================================================================================
@@ -1799,17 +2033,33 @@ def dashboard_finance_depense(request):
     role = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role.fonctionKey.roleName if role else None
 
-    # 2. Filtrage temporel (Aujourd'hui, Cette semaine, Ce mois)
+    # 2. Gestion du temps
     maintenant = timezone.now()
+    annee_en_cours = maintenant.year  # 2026
+    
+    # Début des périodes
     debut_aujourdhui = maintenant.replace(hour=0, minute=0, second=0, microsecond=0)
     debut_semaine = debut_aujourdhui - timezone.timedelta(days=maintenant.weekday())
     debut_mois = maintenant.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    debut_annee = maintenant.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # Fin du mois en cours (pour filtrer)
+    if maintenant.month == 12:
+        fin_mois = maintenant.replace(year=maintenant.year+1, month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    else:
+        fin_mois = maintenant.replace(month=maintenant.month+1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    # Nom du mois en cours
+    noms_mois = [
+        'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+        'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+    ]
+    mois_en_cours_nom = noms_mois[maintenant.month - 1]  # "Août"
+
+    zero_decimal = Decimal('0.00')
 
     # --- ENTRÉES (PAIEMENTS) ---
     paiements_tous = Paiement.objects.all().order_by('-date_paiement')
-
-    # Utilisation de Decimal('0.00') et output_field pour éviter le mélange de types
-    zero_decimal = Decimal('0.00')
 
     # Statistiques temporelles des entrées
     recettes_stats = Paiement.objects.aggregate(
@@ -1817,8 +2067,10 @@ def dashboard_finance_depense(request):
         auj_cdf=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_aujourdhui, devise='CDF')), zero_decimal, output_field=DecimalField()),
         sem_usd=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_semaine, devise='USD')), zero_decimal, output_field=DecimalField()),
         sem_cdf=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_semaine, devise='CDF')), zero_decimal, output_field=DecimalField()),
-        mois_usd=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_mois, devise='USD')), zero_decimal, output_field=DecimalField()),
-        mois_cdf=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_mois, devise='CDF')), zero_decimal, output_field=DecimalField()),
+        mois_usd=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_mois, date_paiement__lt=fin_mois, devise='USD')), zero_decimal, output_field=DecimalField()),
+        mois_cdf=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_mois, date_paiement__lt=fin_mois, devise='CDF')), zero_decimal, output_field=DecimalField()),
+        annee_usd=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_annee, devise='USD')), zero_decimal, output_field=DecimalField()),
+        annee_cdf=Coalesce(Sum('montant_verse', filter=Q(date_paiement__gte=debut_annee, devise='CDF')), zero_decimal, output_field=DecimalField()),
     )
 
     # Totaux globaux des entrées
@@ -1833,22 +2085,137 @@ def dashboard_finance_depense(request):
         cdf=Coalesce(Sum('montant', filter=Q(devise='CDF')), zero_decimal, output_field=DecimalField())
     )
 
-    # --- CALCUL DU SOLDE NET EN COFFRE ---
-    restant_usd = total_entrees['usd'] - total_depenses['usd']
-    restant_cdf = total_entrees['cdf'] - total_depenses['cdf']
+    # --- DÉPENSES PAR PÉRIODE ---
+    depenses_stats = Depense.objects.aggregate(
+        auj_usd=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_aujourdhui, devise='USD')), zero_decimal, output_field=DecimalField()),
+        auj_cdf=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_aujourdhui, devise='CDF')), zero_decimal, output_field=DecimalField()),
+        sem_usd=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_semaine, devise='USD')), zero_decimal, output_field=DecimalField()),
+        sem_cdf=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_semaine, devise='CDF')), zero_decimal, output_field=DecimalField()),
+        mois_usd=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_mois, date_depense__lt=fin_mois, devise='USD')), zero_decimal, output_field=DecimalField()),
+        mois_cdf=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_mois, date_depense__lt=fin_mois, devise='CDF')), zero_decimal, output_field=DecimalField()),
+        annee_usd=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_annee, devise='USD')), zero_decimal, output_field=DecimalField()),
+        annee_cdf=Coalesce(Sum('montant', filter=Q(date_depense__gte=debut_annee, devise='CDF')), zero_decimal, output_field=DecimalField()),
+    )
+
+    # --- SOLDE NET EN COFFRE (AVEC ÉPARGNES) ---
+    total_epargnes_actives = CaisseEpargne.objects.filter(
+        est_actif=True
+    ).aggregate(
+        usd=Coalesce(Sum('montant_epargne', filter=Q(devise='USD')), zero_decimal, output_field=DecimalField()),
+        cdf=Coalesce(Sum('montant_epargne', filter=Q(devise='CDF')), zero_decimal, output_field=DecimalField())
+    )
+
+    # Solde = Entrées - Dépenses - Épargnes
+    restant_usd = total_entrees['usd'] - total_depenses['usd'] - total_epargnes_actives['usd']
+    restant_cdf = total_entrees['cdf'] - total_depenses['cdf'] - total_epargnes_actives['cdf']
 
     # --- VENTILATION PAR SERVICE ---
-    services_liste = ['FICHE', 'LABO', 'ECHOGRAPHIE', 'RADIO']
+    services_liste = ['FICHE', 'LABO', 'ECHOGRAPHIE', 'RADIO', 'CONSULTATION', 'PHARMACIE']
     services_stats = []
     for s in services_liste:
-        s_usd = Paiement.objects.filter(service=s, devise='USD').aggregate(t=Coalesce(Sum('montant_verse'), zero_decimal, output_field=DecimalField()))['t']
-        s_cdf = Paiement.objects.filter(service=s, devise='CDF').aggregate(t=Coalesce(Sum('montant_verse'), zero_decimal, output_field=DecimalField()))['t']
+        s_usd = Paiement.objects.filter(service=s, devise='USD').aggregate(
+            t=Coalesce(Sum('montant_verse'), zero_decimal, output_field=DecimalField())
+        )['t']
+        s_cdf = Paiement.objects.filter(service=s, devise='CDF').aggregate(
+            t=Coalesce(Sum('montant_verse'), zero_decimal, output_field=DecimalField())
+        )['t']
         services_stats.append({'nom': s, 'usd': s_usd, 'cdf': s_cdf})
+
+    # --- STATISTIQUES PAR MOIS DE L'ANNÉE EN COURS ---
+    mois_stats = []
+    for i in range(1, 13):  # 1 à 12
+        debut_mois_i = maintenant.replace(month=i, day=1, hour=0, minute=0, second=0, microsecond=0)
+        if i == 12:
+            fin_mois_i = maintenant.replace(year=maintenant.year+1, month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+        else:
+            fin_mois_i = maintenant.replace(month=i+1, day=1, hour=0, minute=0, second=0, microsecond=0)
+        
+        mois_usd = Paiement.objects.filter(
+            date_paiement__gte=debut_mois_i,
+            date_paiement__lt=fin_mois_i,
+            devise='USD'
+        ).aggregate(
+            t=Coalesce(Sum('montant_verse'), zero_decimal, output_field=DecimalField())
+        )['t']
+        
+        mois_cdf = Paiement.objects.filter(
+            date_paiement__gte=debut_mois_i,
+            date_paiement__lt=fin_mois_i,
+            devise='CDF'
+        ).aggregate(
+            t=Coalesce(Sum('montant_verse'), zero_decimal, output_field=DecimalField())
+        )['t']
+        
+        depense_mois_usd = Depense.objects.filter(
+            date_depense__gte=debut_mois_i,
+            date_depense__lt=fin_mois_i,
+            devise='USD'
+        ).aggregate(
+            t=Coalesce(Sum('montant'), zero_decimal, output_field=DecimalField())
+        )['t']
+        
+        depense_mois_cdf = Depense.objects.filter(
+            date_depense__gte=debut_mois_i,
+            date_depense__lt=fin_mois_i,
+            devise='CDF'
+        ).aggregate(
+            t=Coalesce(Sum('montant'), zero_decimal, output_field=DecimalField())
+        )['t']
+        
+        epargne_mois_usd = CaisseEpargne.objects.filter(
+            date_epargne__gte=debut_mois_i,
+            date_epargne__lt=fin_mois_i,
+            devise='USD',
+            est_actif=True
+        ).aggregate(
+            t=Coalesce(Sum('montant_epargne'), zero_decimal, output_field=DecimalField())
+        )['t']
+        
+        epargne_mois_cdf = CaisseEpargne.objects.filter(
+            date_epargne__gte=debut_mois_i,
+            date_epargne__lt=fin_mois_i,
+            devise='CDF',
+            est_actif=True
+        ).aggregate(
+            t=Coalesce(Sum('montant_epargne'), zero_decimal, output_field=DecimalField())
+        )['t']
+        
+        mois_stats.append({
+            'nom': noms_mois[i-1],
+            'numero': i,
+            'entrees_usd': mois_usd,
+            'entrees_cdf': mois_cdf,
+            'depenses_usd': depense_mois_usd,
+            'depenses_cdf': depense_mois_cdf,
+            'epargnes_usd': epargne_mois_usd,
+            'epargnes_cdf': epargne_mois_cdf,
+            'solde_usd': mois_usd - depense_mois_usd - epargne_mois_usd,
+            'solde_cdf': mois_cdf - depense_mois_cdf - epargne_mois_cdf,
+        })
+
+    # --- PAIEMENTS FILTRÉS PAR PÉRIODE (pour impression) ---
+    paiements_aujourdhui = Paiement.objects.filter(date_paiement__gte=debut_aujourdhui).order_by('-date_paiement')
+    paiements_semaine = Paiement.objects.filter(date_paiement__gte=debut_semaine).order_by('-date_paiement')
+    paiements_mois = Paiement.objects.filter(date_paiement__gte=debut_mois, date_paiement__lt=fin_mois).order_by('-date_paiement')
+    paiements_annee = Paiement.objects.filter(date_paiement__gte=debut_annee).order_by('-date_paiement')
+
+    # --- DÉPENSES FILTRÉES PAR PÉRIODE (pour impression) ---
+    depenses_aujourdhui = Depense.objects.filter(date_depense__gte=debut_aujourdhui).order_by('-date_depense')
+    depenses_semaine = Depense.objects.filter(date_depense__gte=debut_semaine).order_by('-date_depense')
+    depenses_mois = Depense.objects.filter(date_depense__gte=debut_mois, date_depense__lt=fin_mois).order_by('-date_depense')
+    depenses_annee = Depense.objects.filter(date_depense__gte=debut_annee).order_by('-date_depense')
 
     context = {
         'titre_page': "Journal Général de Caisse",
         'fonctionKey': fonctionKey,
-        'paiements': paiements_tous,
+        
+        # Temps
+        'annee_en_cours': annee_en_cours,
+        'mois_en_cours_nom': mois_en_cours_nom,
+        'mois_en_cours_numero': maintenant.month,
+        'date_aujourdhui': maintenant.strftime('%d/%m/%Y'),
+        'debut_semaine_str': debut_semaine.strftime('%d/%m/%Y'),
+        'debut_mois_str': debut_mois.strftime('%d/%m/%Y'),
         
         # Variables Recettes Temporelles
         'aujourdhui_usd': recettes_stats['auj_usd'],
@@ -1857,19 +2224,47 @@ def dashboard_finance_depense(request):
         'semaine_cdf': recettes_stats['sem_cdf'],
         'mois_usd': recettes_stats['mois_usd'],
         'mois_cdf': recettes_stats['mois_cdf'],
+        'annee_usd': recettes_stats['annee_usd'],
+        'annee_cdf': recettes_stats['annee_cdf'],
+        
+        # Dépenses par période
+        'depense_aujourdhui_usd': depenses_stats['auj_usd'],
+        'depense_aujourdhui_cdf': depenses_stats['auj_cdf'],
+        'depense_semaine_usd': depenses_stats['sem_usd'],
+        'depense_semaine_cdf': depenses_stats['sem_cdf'],
+        'depense_mois_usd': depenses_stats['mois_usd'],
+        'depense_mois_cdf': depenses_stats['mois_cdf'],
+        'depense_annee_usd': depenses_stats['annee_usd'],
+        'depense_annee_cdf': depenses_stats['annee_cdf'],
         
         # Variables Bilan Coffre-Fort
         'total_usd': total_entrees['usd'],
         'total_cdf': total_entrees['cdf'],
         'depense_totale_usd': total_depenses['usd'],
         'depense_totale_cdf': total_depenses['cdf'],
+        'epargne_totale_usd': total_epargnes_actives['usd'],
+        'epargne_totale_cdf': total_epargnes_actives['cdf'],
         'restant_usd': restant_usd,
         'restant_cdf': restant_cdf,
         
         'services_stats': services_stats,
+        'mois_stats': mois_stats,
+        
+        # Listes pour impression
+        'paiements': paiements_tous,
+        'paiements_aujourdhui': paiements_aujourdhui,
+        'paiements_semaine': paiements_semaine,
+        'paiements_mois': paiements_mois,
+        'paiements_annee': paiements_annee,
+        
+        'depenses': Paiement.objects.all(),  # Pour affichage général
+        'depenses_aujourdhui': depenses_aujourdhui,
+        'depenses_semaine': depenses_semaine,
+        'depenses_mois': depenses_mois,
+        'depenses_annee': depenses_annee,
     }
+    
     return render(request, 'back-end/finance/journal_caisse.html', context)
-
 # ==================================================================================================
 # 43 : RESULTAT DU LABO RADIO ET ECHO PAR LE MEDECIN
 # ==================================================================================================
@@ -2485,9 +2880,16 @@ def dossier_medical_complet(request, patient_id):
 # ============================================================================================
 @login_required
 def detail_hospitalisation(request, pk):
+    """
+    Détail d'une hospitalisation :
+    - Ordonnances associées au patient
+    - Kardex (médicaments, posologie, voie, administrations)
+    - Suivis infirmiers (SuiviQuotidien) et médicaux (SuiviJournalier), avec pagination
+    - Sorties de pharmacie pour ce patient (pour calcul et future facturation)
+    """
     # 1. Récupération de l'hospitalisation avec relations optimisées
     hosp = get_object_or_404(
-        Hospitalisation.objects.select_related('patient', 'lit__chambre__type_chambre'), 
+        Hospitalisation.objects.select_related('patient', 'lit__chambre__type_chambre'),
         pk=pk
     )
 
@@ -2495,7 +2897,7 @@ def detail_hospitalisation(request, pk):
     # On commence à la date d'entrée et on va jusqu'à DEMAIN
     date_debut = hosp.date_entree.date()
     demain = timezone.now().date() + timedelta(days=1)
-    
+
     jours = []
     curr = date_debut
     while curr <= demain:
@@ -2503,46 +2905,204 @@ def detail_hospitalisation(request, pk):
         curr += timedelta(days=1)
     # -----------------------------
 
-    # 2. Récupération des ordonnances
+    # 2. Récupération des ordonnances du patient
     ordonnances = Ordonnance.objects.filter(
         consultation__triage__patient=hosp.patient
     ).prefetch_related('medicaments').order_by('-date_prescrite')
-    
+
     # 3. Préparation du Kardex
-    kardex_items = Kardex.objects.filter(hospitalisation=hosp).prefetch_related('administrations').order_by('-id')
-    
+    kardex_items = Kardex.objects.filter(
+        hospitalisation=hosp
+    ).prefetch_related('administrations').order_by('-id')
+
     kardex_data = []
     for item in kardex_items:
         admins = {a.date_admin: a for a in item.administrations.all()}
-        
         row = {
             'id': item.id,
             'medicament': item.medicament,
             'posologie': item.posologie,
+            'voie': getattr(item, 'voie', ''),  # ex: orale, IV
             'est_actif': item.est_actif,
-            'cellules': [{'date': jour, 'admin': admins.get(jour)} for jour in jours]
+            'cellules': [
+                {
+                    'date': jour,
+                    'admin': admins.get(jour),  # peut être None
+                }
+                for jour in jours
+            ],
         }
         kardex_data.append(row)
-    
-    # 4. Gestion des suivis journaliers avec pagination
-    suivis_list = hosp.suivis_journaliers.all().order_by('-date_suivi')
-    paginator = Paginator(suivis_list, 5) 
+
+    # 4. Suivis infirmier (SuiviQuotidien)
+    suivis_infirmier = hosp.suivis_journaliers.all()  # related_name de SuiviQuotidien
+
+    # 4bis. Suivis médecin (SuiviJournalier)
+    suivis_medecin = hosp.suivis_journalier_medecin.all()  # related_name de SuiviJournalier
+
+    # 4ter. Fusion des deux dans une liste homogène pour le template
+    historiques = []
+
+    for s in suivis_infirmier:
+        historiques.append({
+            'date_suivi': s.date_suivi,
+            'ta': s.ta,
+            'pouls': s.pouls,
+            'temp': s.temp,
+            'etat_general': s.etat_general,
+            'soins_effectues': s.soins_effectues,
+            'auteur': s.infirmier,
+        })
+
+    for s in suivis_medecin:
+        historiques.append({
+            'date_suivi': s.date_suivi,
+            'ta': None,
+            'pouls': None,
+            'temp': None,
+            'etat_general': s.commentaire,  # évolution clinique
+            'soins_effectues': '',
+            'auteur': s.auteur,
+        })
+
+    # Trier par date décroissante
+    historiques_sorted = sorted(historiques, key=lambda x: x['date_suivi'], reverse=True)
+
+    # Pagination
+    paginator = Paginator(historiques_sorted, 5)  # 5 suivis par page
     page_number = request.GET.get('page')
     suivis = paginator.get_page(page_number)
-    
-    # 5. Gestion des rôles
-    role = Fonction.objects.filter(userKey=request.user).first()
-    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
 
-    # 6. Rendu final
+    # 5. Gestion des rôles (fonctionKey)
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName.lower() if role and role.fonctionKey else None
+
+    # 6. Sorties de pharmacie pour cette hospitalisation
+    #    (pour affichage et futur calcul de facture)
+    sorties = hosp.sorties_pharmacie.select_related('lot__produit').order_by('-date_sortie')
+
+    # Agrégat par médicament (optionnel, pour un récap)
+    recap_sorties = (
+        hosp.sorties_pharmacie
+        .values('lot__produit__nom', 'lot__produit__dosage')
+        .annotate(total_quantite=Sum('quantite_vendue'))
+        .order_by('lot__produit__nom')
+    )
+
+    # 7. Lots disponibles (stock > 0) pour le modal "Sortie de pharmacie"
+    lots_dispos = LotPharmacie.objects.filter(
+        quantite_actuelle__gt=0
+    ).select_related('produit').order_by('produit__nom', 'date_peremption')
+
+    # 8. Rendu final
     return render(request, 'back-end/hospitalisation/detail.html', {
         'hosp': hosp,
         'ordonnances': ordonnances,
         'kardex_data': kardex_data,
-        'suivis': suivis, 
+        'suivis': suivis,          # liste de dicts paginée (infirmier + médecin)
         'fonctionKey': fonctionKey,
         'jours': jours,
+        'sorties': sorties,        # toutes les sorties pour cette hospitalisation
+        'recap_sorties': recap_sorties,  # récap par médicament
+        'lots_dispos': lots_dispos,      # pour le modal de sortie de pharmacie
     })
+
+
+# ===========================================================================================
+# suivi hospitalisation medecin rapport jounaliere 
+# ==========================================================================================
+
+@login_required
+def ajouter_suivi_medecin(request, hosp_id):
+    """
+    Vue dédiée au médecin pour ajouter une évolution clinique
+    (sans saisie de signes vitaux).
+    """
+    hosp = get_object_or_404(Hospitalisation, id=hosp_id)
+
+    # Sécurité : seul médecin ou admin
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName.lower() if role and role.fonctionKey else ""
+
+    if fonctionKey not in ['medecin', 'admin']:
+        messages.error(request, "Vous n'êtes pas autorisé à saisir une évolution clinique.")
+        return redirect('detail_hospitalisation', pk=hosp.id)
+
+    if request.method == 'POST':
+        etat_general = request.POST.get('etat_general_medecin', '').strip()
+
+        if not etat_general:
+            messages.error(request, "Veuillez saisir l'évolution clinique.")
+            return redirect('detail_hospitalisation', pk=hosp.id)
+
+        # Création du suivi médical : uniquement commentaire
+        SuiviJournalier.objects.create(
+            hospitalisation=hosp,
+            date_suivi=timezone.now(),
+            commentaire=etat_general,
+            auteur=request.user,
+        )
+
+        messages.success(request, "Évolution clinique enregistrée avec succès.")
+        return redirect('detail_hospitalisation', pk=hosp.id)
+
+    # Si GET, on redirige simplement vers le détail
+    return redirect('detail_hospitalisation', pk=hosp.id)
+# ===========================================================================================
+# SORTIE DE MEDICAMENT PAR INFIRMIER PATIENT HOSPITALISE 
+# ==========================================================================================
+@login_required
+def ajouter_sortie_pour_hospitalisation(request, hosp_id):
+    """
+    Permet à l'infirmier (ou admin) de sortir des médicaments du stock
+    pour un patient hospitalisé. Le stock est décrémente immédiatement.
+    La facturation sera faite plus tard via le paiement.
+    """
+    hosp = get_object_or_404(Hospitalisation, id=hosp_id)
+
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName.lower() if role and role.fonctionKey else ""
+
+    if fonctionKey not in ['infirmier', 'admin']:
+        messages.error(request, "Vous n'êtes pas autorisé à effectuer une sortie de pharmacie.")
+        return redirect('detail_hospitalisation', pk=hosp.id)
+
+    if request.method == 'POST':
+        lot_id = request.POST.get('lot')
+        quantite = request.POST.get('quantite')
+
+        if not lot_id or not quantite:
+            messages.error(request, "Veuillez renseigner le lot et la quantité.")
+            return redirect('detail_hospitalisation', pk=hosp.id)
+
+        try:
+            quantite = int(quantite)
+            if quantite <= 0:
+                raise ValueError()
+        except ValueError:
+            messages.error(request, "La quantité doit être un nombre entier positif.")
+            return redirect('detail_hospitalisation', pk=hosp.id)
+
+        lot = get_object_or_404(LotPharmacie, id=lot_id)
+
+        # Optionnel : vérifier que le lot a assez de stock avant de créer l'objet
+        if lot.quantite_actuelle < quantite:
+            messages.error(request, f"Stock insuffisant pour ce lot. Disponible : {lot.quantite_actuelle}")
+            return redirect('detail_hospitalisation', pk=hosp.id)
+
+        with transaction.atomic():
+            SortiePharmacie.objects.create(
+                lot=lot,
+                quantite_vendue=quantite,
+                hospitalisation=hosp,
+                vendu_par=request.user,
+                # paiement laissé à None pour l'instant
+            )
+
+        messages.success(request, "Sortie de pharmacie enregistrée avec succès.")
+        return redirect('detail_hospitalisation', pk=hosp.id)
+
+    return redirect('detail_hospitalisation', pk=hosp.id)
 
 
 # ===========================================================================================
@@ -6682,3 +7242,200 @@ def prescription_dialyse_medecin_detail(request, pk):
     }
 
     return render(request, "back-end/dialyse/prescription_medecin_detail.html", context)
+
+
+#
+# ==============================================================================================================
+#  CAISSE EPARGNE 
+# ===============================================================================================================
+@login_required
+def ajouter_epargne(request):
+    """Vue pour mettre de l'argent dans la caisse d'épargne"""
+
+    role_obj = (
+            Fonction.objects
+            .filter(userKey=request.user)
+            .select_related("fonctionKey")
+            .first()
+        )
+    fonction_key = role_obj.fonctionKey.roleName if role_obj and role_obj.fonctionKey else "Utilisateur"
+    
+    # Calcul automatique des soldes pour affichage
+    solde_usd = CaisseEpargne.get_solde_disponible('USD')
+    solde_cdf = CaisseEpargne.get_solde_disponible('CDF')
+    
+    # Récupérer les derniers paiements pour le select
+    derniers_paiements = Paiement.objects.all().order_by('-date_paiement')[:50]
+    
+    if request.method == 'POST':
+        form = CaisseEpargneForm(request.POST)
+        form.instance.caissier = request.user  # Définir automatiquement le caissier
+        
+        if form.is_valid():
+            try:
+                epargne = form.save()
+                messages.success(
+                    request,
+                    f"✅ Épargne créée avec succès !\n"
+                    f"📦 {epargne.montant_epargne} {epargne.devise} épargné pour : {epargne.get_objet_display()}\n"
+                    f"💰 Nouveau solde disponible : {CaisseEpargne.get_solde_disponible(epargne.devise):.2f} {epargne.devise}"
+                )
+                return redirect('liste_epargnes')  # ou 'dashboard_caisse'
+            except Exception as e:
+                messages.error(request, f"❌ Erreur : {str(e)}")
+        else:
+            messages.error(request, "❌ Veuillez corriger les erreurs ci-dessous.")
+    else:
+        form = CaisseEpargneForm()
+    
+    context = {
+        'form': form,
+        'solde_usd': solde_usd,
+        'solde_cdf': solde_cdf,
+        'derniers_paiements': derniers_paiements,
+        'title': '💰 Mettre de l\'argent en caisse',
+        'fonctionKey': fonction_key ,
+    }
+    
+    return render(request, 'back-end/caisse/ajouter_epargne.html', context)
+
+# ====================================================================================================================
+# LISTE EPARGNE
+# ====================================================================================================================
+@login_required
+def liste_epargnes(request):
+    """Liste de toutes les épargnes"""
+    epargnes = CaisseEpargne.objects.all().select_related('caissier', 'paiement').order_by('-date_epargne')
+    
+    # Stats par devise
+    total_epargne_usd = CaisseEpargne.objects.filter(
+        devise='USD', est_actif=True
+    ).aggregate(total=Sum('montant_epargne'))['total'] or Decimal('0.00')
+    
+    total_epargne_cdf = CaisseEpargne.objects.filter(
+        devise='CDF', est_actif=True
+    ).aggregate(total=Sum('montant_epargne'))['total'] or Decimal('0.00')
+
+    role_obj = (
+            Fonction.objects
+            .filter(userKey=request.user)
+            .select_related("fonctionKey")
+            .first()
+        )
+    fonction_key = role_obj.fonctionKey.roleName if role_obj and role_obj.fonctionKey else "Utilisateur"
+    
+    context = {
+        'epargnes': epargnes,
+        'total_epargne_usd': total_epargne_usd,
+        'total_epargne_cdf': total_epargne_cdf,
+        'solde_usd': CaisseEpargne.get_solde_disponible('USD'),
+        'solde_cdf': CaisseEpargne.get_solde_disponible('CDF'),
+        'fonctionKey' : fonction_key
+    }
+    
+    return render(request, 'back-end/caisse/liste_epargnes.html', context)
+
+#
+# ========================================================================================================================
+# DASHBOARD CAISSE
+# ========================================================================================================================
+@login_required
+def dashboard_caisse(request):
+    """Dashboard complet avec tous les soldes"""
+    
+    # USD
+    total_entrees_usd = Paiement.objects.filter(devise='USD').aggregate(
+        total=Sum('montant_verse')
+    )['total'] or Decimal('0.00')
+    
+    total_depenses_reelles_usd = Depense.objects.filter(devise='USD').aggregate(
+        total=Sum('montant')
+    )['total'] or Decimal('0.00')
+    
+    total_epargnes_actives_usd = CaisseEpargne.objects.filter(
+        devise='USD', est_actif=True
+    ).aggregate(total=Sum('montant_epargne'))['total'] or Decimal('0.00')
+    
+    # DÉPENSE TOTALE = Dépenses réelles + Épargnes actives
+    total_depenses_totale_usd = total_depenses_reelles_usd + total_epargnes_actives_usd
+    
+    # SOLDE DISPONIBLE = Entrées - Dépenses réelles - Épargnes actives
+    solde_usd = total_entrees_usd - total_depenses_reelles_usd - total_epargnes_actives_usd
+    
+    # CDF
+    total_entrees_cdf = Paiement.objects.filter(devise='CDF').aggregate(
+        total=Sum('montant_verse')
+    )['total'] or Decimal('0.00')
+    
+    total_depenses_reelles_cdf = Depense.objects.filter(devise='CDF').aggregate(
+        total=Sum('montant')
+    )['total'] or Decimal('0.00')
+    
+    total_epargnes_actives_cdf = CaisseEpargne.objects.filter(
+        devise='CDF', est_actif=True
+    ).aggregate(total=Sum('montant_epargne'))['total'] or Decimal('0.00')
+    
+    # DÉPENSE TOTALE = Dépenses réelles + Épargnes actives
+    total_depenses_totale_cdf = total_depenses_reelles_cdf + total_epargnes_actives_cdf
+    
+    # SOLDE DISPONIBLE = Entrées - Dépenses réelles - Épargnes actives
+    solde_cdf = total_entrees_cdf - total_depenses_reelles_cdf - total_epargnes_actives_cdf
+
+    role_obj = (
+        Fonction.objects
+        .filter(userKey=request.user)
+        .select_related("fonctionKey")
+        .first()
+    )
+    fonction_key = role_obj.fonctionKey.roleName if role_obj and role_obj.fonctionKey else "Utilisateur"
+    
+    context = {
+        # USD
+        'total_entrees_usd': total_entrees_usd,
+        'total_depenses_reelles_usd': total_depenses_reelles_usd,
+        'total_epargnes_actives_usd': total_epargnes_actives_usd,
+        'total_depenses_totale_usd': total_depenses_totale_usd,
+        'solde_usd': solde_usd,
+        
+        # CDF
+        'total_entrees_cdf': total_entrees_cdf,
+        'total_depenses_reelles_cdf': total_depenses_reelles_cdf,
+        'total_epargnes_actives_cdf': total_epargnes_actives_cdf,
+        'total_depenses_totale_cdf': total_depenses_totale_cdf,
+        'solde_cdf': solde_cdf,
+        
+        # Autres
+        'dernieres_epargnes': CaisseEpargne.objects.all()[:10],
+        'fonctionKey': fonction_key,
+    }
+    
+    return render(request, 'back-end/caisse/dashboard_caisse.html', context)
+
+#
+# ==========================================================================================================
+# DEACTIVATION  EPARGNE
+# ==========================================================================================================
+@login_required
+def desactiver_epargne(request, pk):
+    """Désactiver une épargne (libère l'argent)"""
+    epargne = get_object_or_404(CaisseEpargne, pk=pk)
+    epargne.est_actif = False
+    epargne.save()
+    
+    messages.success(
+        request,
+        f"✅ Épargne désactivée ! {epargne.montant_epargne} {epargne.devise} remis en circulation.\n"
+        f"💰 Nouveau solde : {CaisseEpargne.get_solde_disponible(epargne.devise):.2f} {epargne.devise}"
+    )
+    
+    role_obj = (
+        Fonction.objects
+        .filter(userKey=request.user)
+        .select_related("fonctionKey")
+        .first()
+    )
+    fonction_key = role_obj.fonctionKey.roleName if role_obj and role_obj.fonctionKey else "Utilisateur"
+    
+    # ✅ CORRECTION : Utiliser reverse avec query parameters
+    from django.urls import reverse
+    return redirect(f"{reverse('liste_epargnes')}?fonctionKey={fonction_key}")

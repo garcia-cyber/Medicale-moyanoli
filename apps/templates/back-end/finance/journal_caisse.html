@@ -3,8 +3,199 @@
 <html lang="fr">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ titre_page }} - KITOKO</title>
     {% include 'back-end/includes/css.html' %}
+    <style>
+        /* Styles pour l'impression */
+        @media print {
+            .no-print, .sidebar, .header, .btn, .breadcrumb { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; }
+            .main-wrapper { margin: 0 !important; padding: 0 !important; }
+            .page-wrapper { padding: 0 !important; }
+            .content { padding: 20px !important; }
+            .card { border: 1px solid #ddd !important; box-shadow: none !important; }
+            .page-header { border-bottom: 2px solid #333 !important; padding-bottom: 10px !important; }
+        }
+        .print-only { display: none; }
+        
+        /* Design professionnel Hôpital/Banque */
+        body {
+            background-color: #f5f7fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .dash-widget {
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+        .dash-widget:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12) !important;
+        }
+        .dash-widget-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: white;
+            float: left;
+            margin-right: 15px;
+        }
+        
+        .card {
+            border-radius: 8px;
+            border: 1px solid #e1e5eb;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .card-header {
+            border-radius: 8px 8px 0 0 !important;
+            font-weight: 600;
+            border-bottom: 2px solid rgba(0,0,0,0.05);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .table th {
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: #586789;
+            border-bottom: 2px solid #ebedf2;
+        }
+        .table td {
+            vertical-align: middle;
+            font-size: 0.9rem;
+        }
+        .badge {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+        .btn-rounded {
+            border-radius: 6px;
+            padding: 10px 18px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .page-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 25px 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            color: white;
+            border: none;
+        }
+        .page-title {
+            color: white !important;
+            font-weight: 700;
+            font-size: 1.5rem;
+            margin-bottom: 0;
+        }
+        .breadcrumb {
+            background: rgba(255,255,255,0.15);
+            border-radius: 6px;
+            padding: 10px 18px;
+            margin-top: 10px;
+        }
+        .breadcrumb-item a {
+            color: rgba(255,255,255,0.95);
+            text-decoration: none;
+        }
+        .breadcrumb-item a:hover {
+            color: white;
+        }
+        .breadcrumb-item.active {
+            color: white;
+            font-weight: 500;
+        }
+        .breadcrumb-item + .breadcrumb-item::before {
+            color: rgba(255,255,255,0.6);
+        }
+        
+        /* Couleurs institutionnelles */
+        .bg-hospital-blue {
+            background-color: #0066cc !important;
+        }
+        .bg-hospital-green {
+            background-color: #28a745 !important;
+        }
+        .bg-hospital-red {
+            background-color: #dc3545 !important;
+        }
+        .bg-banking-gold {
+            background-color: #ffc107 !important;
+        }
+        
+        .text-hospital-blue {
+            color: #0066cc !important;
+        }
+        .text-hospital-green {
+            color: #28a745 !important;
+        }
+        .text-banking-gold {
+            color: #b8860b !important;
+        }
+        
+        /* Stat cards */
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid #e1e5eb;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-card .icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+        }
+        
+        /* Table styles */
+        .table thead {
+            background-color: #f8f9fa;
+        }
+        .table-hover tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        /* Amount display */
+        .amount-positive {
+            color: #28a745;
+            font-weight: 600;
+        }
+        .amount-negative {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        .amount-neutral {
+            color: #6c757d;
+            font-weight: 600;
+        }
+        
+        /* Section titles */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #343a40;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e1e5eb;
+        }
+    </style>
 </head>
 <body>
     <div class="main-wrapper">
@@ -14,30 +205,62 @@
         <div class="page-wrapper">
             <div class="content container-fluid">
             
-                <!-- Header -->
-                <div class="page-header">
+                <!-- Header professionnel -->
+                <div class="page-header no-print">
                     <div class="row align-items-center">
                         <div class="col">
-                            <h3 class="page-title"><i class="fa fa-wallet"></i> {{ titre_page }}</h3>
+                            <h3 class="page-title">
+                                <i class="fa fa-university"></i> {{ titre_page }}
+                            </h3>
                             <ul class="breadcrumb">
-                                <li class="breadcrumb-item"><a href="#">Gestion Financière</a></li>
+                                <li class="breadcrumb-item">
+                                    <a href="#"><i class="fa fa-building"></i> Gestion Financière</a>
+                                </li>
                                 <li class="breadcrumb-item active">Journal général</li>
                             </ul>
                         </div>
-                        <!-- Bouton d'accès au décaissement -->
+                        
+                        <!-- Boutons d'action -->
                         <div class="col-auto float-right ml-auto">
-                            <a href="{% url 'creer_depense' %}" class="btn btn-danger btn-rounded font-weight-bold">
-                                <i class="fa fa-minus-circle"></i> Saisir une Dépense
+                            <div class="btn-group no-print" role="group">
+                                <button onclick="imprimerRapport('aujourdhui')" class="btn btn-light btn-rounded shadow-sm" title="Rapport quotidien">
+                                    <i class="fa fa-print text-primary"></i> 
+                                    <span class="d-none d-lg-inline ml-1">Jour</span>
+                                </button>
+                                <button onclick="imprimerRapport('semaine')" class="btn btn-light btn-rounded shadow-sm" title="Rapport hebdomadaire">
+                                    <i class="fa fa-print text-success"></i> 
+                                    <span class="d-none d-lg-inline ml-1">Semaine</span>
+                                </button>
+                                <button onclick="imprimerRapport('mois')" class="btn btn-light btn-rounded shadow-sm" title="Rapport mensuel">
+                                    <i class="fa fa-print text-info"></i> 
+                                    <span class="d-none d-lg-inline ml-1">{{ mois_en_cours_nom }}</span>
+                                </button>
+                                <button onclick="imprimerRapport('annee')" class="btn btn-light btn-rounded shadow-sm" title="Rapport annuel">
+                                    <i class="fa fa-print text-warning"></i> 
+                                    <span class="d-none d-lg-inline ml-1">{{ annee_en_cours }}</span>
+                                </button>
+                            </div>
+                            <a href="{% url 'creer_depense' %}" class="btn btn-danger btn-rounded ml-2 shadow-sm">
+                                <i class="fa fa-minus-circle"></i> 
+                                <span class="d-none d-lg-inline ml-1">Nouvelle Dépense</span>
                             </a>
                         </div>
                     </div>
                 </div>
 
+                <!-- Section pour impression -->
+                <div class="print-only mb-4">
+                    <h2 class="text-center">{{ titre_page }} - KITOKO</h2>
+                    <p class="text-center">Imprimé le : {{ date_aujourdhui }}</p>
+                    <p class="text-center" id="periode-impression"></p>
+                    <hr style="border: 2px solid #333;">
+                </div>
+
                 <!-- Messages Flash Django -->
                 {% if messages %}
                     {% for message in messages %}
-                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-                            {{ message }}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show no-print shadow-sm" role="alert">
+                            <i class="fa fa-info-circle"></i> {{ message }}
                             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
                             </button>
@@ -46,78 +269,154 @@
                 {% endif %}
 
                 <!-- 📊 STATISTIQUES DES RECETTES -->
-                <h4 class="mb-3 text-secondary"><i class="fa fa-chart-line"></i> Statistiques des Recettes</h4>
-                <div class="row mb-2">
-                    <div class="col-12 col-sm-6 col-md-4 mb-3">
-                        <div class="card dash-widget shadow-sm h-100" style="border-left: 4px solid #28a745; margin-bottom: 0;">
-                            <div class="card-body">
-                                <span class="dash-widget-icon bg-success"><i class="fa fa-calendar-day"></i></span>
-                                <div class="dash-widget-info">
-                                    <h4 class="text-success font-weight-bold mb-1">{{ aujourdhui_usd|floatformat:2 }} USD</h4>
-                                    <h4 class="text-info font-weight-bold mb-2">{{ aujourdhui_cdf|floatformat:2 }} CDF</h4>
-                                    <span class="widget-title text-muted small font-weight-bold">Aujourd'hui</span>
-                                </div>
+                <h4 class="section-title no-print">
+                    <i class="fa fa-chart-line text-hospital-blue"></i> 
+                    Statistiques des Recettes
+                </h4>
+                <div class="row mb-4">
+                    <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <div class="stat-card dash-widget" style="border-left-color: #28a745;">
+                            <span class="dash-widget-icon bg-success">
+                                <i class="fa fa-calendar-day"></i>
+                            </span>
+                            <div class="dash-widget-info">
+                                <h5 class="text-muted mb-1" style="font-size: 0.85rem;">Aujourd'hui</h5>
+                                <h4 class="amount-positive mb-1">{{ aujourdhui_usd|floatformat:2 }} USD</h4>
+                                <h5 class="amount-neutral mb-0">{{ aujourdhui_cdf|floatformat:2 }} CDF</h5>
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-12 col-sm-6 col-md-4 mb-3">
-                        <div class="card dash-widget shadow-sm" style="border-left: 4px solid #17a2b8; margin-bottom: 0;">
-                            <div class="card-body">
-                                <span class="dash-widget-icon bg-info"><i class="fa fa-calendar-week"></i></span>
-                                <div class="dash-widget-info">
-                                    <h4 class="text-success font-weight-bold mb-1">{{ semaine_usd|floatformat:2 }} USD</h4>
-                                    <h4 class="text-info font-weight-bold mb-2">{{ semaine_cdf|floatformat:2 }} CDF</h4>
-                                    <span class="widget-title text-muted small font-weight-bold">7 derniers jours</span>
-                                </div>
+                    <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <div class="stat-card dash-widget" style="border-left-color: #17a2b8;">
+                            <span class="dash-widget-icon bg-info">
+                                <i class="fa fa-calendar-week"></i>
+                            </span>
+                            <div class="dash-widget-info">
+                                <h5 class="text-muted mb-1" style="font-size: 0.85rem;">Cette Semaine</h5>
+                                <h4 class="amount-positive mb-1">{{ semaine_usd|floatformat:2 }} USD</h4>
+                                <h5 class="amount-neutral mb-0">{{ semaine_cdf|floatformat:2 }} CDF</h5>
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-12 col-md-4 mb-3">
-                        <div class="card dash-widget shadow-sm" style="border-left: 4px solid #007bff; margin-bottom: 0;">
-                            <div class="card-body">
-                                <span class="dash-widget-icon bg-primary"><i class="fa fa-calendar-alt"></i></span>
-                                <div class="dash-widget-info">
-                                    <h4 class="text-success font-weight-bold mb-1">{{ mois_usd|floatformat:2 }} USD</h4>
-                                    <h4 class="text-info font-weight-bold mb-2">{{ mois_cdf|floatformat:2 }} CDF</h4>
-                                    <span class="widget-title text-muted small font-weight-bold">Mois en cours</span>
-                                </div>
+                    <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <div class="stat-card dash-widget" style="border-left-color: #0066cc;">
+                            <span class="dash-widget-icon bg-primary">
+                                <i class="fa fa-calendar-alt"></i>
+                            </span>
+                            <div class="dash-widget-info">
+                                <h5 class="text-muted mb-1" style="font-size: 0.85rem;">{{ mois_en_cours_nom }}</h5>
+                                <h4 class="amount-positive mb-1">{{ mois_usd|floatformat:2 }} USD</h4>
+                                <h5 class="amount-neutral mb-0">{{ mois_cdf|floatformat:2 }} CDF</h5>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-3 mb-3">
+                        <div class="stat-card dash-widget" style="border-left-color: #6c757d;">
+                            <span class="dash-widget-icon bg-dark">
+                                <i class="fa fa-calendar"></i>
+                            </span>
+                            <div class="dash-widget-info">
+                                <h5 class="text-muted mb-1" style="font-size: 0.85rem;">Année {{ annee_en_cours }}</h5>
+                                <h4 class="amount-positive mb-1">{{ annee_usd|floatformat:2 }} USD</h4>
+                                <h5 class="amount-neutral mb-0">{{ annee_cdf|floatformat:2 }} CDF</h5>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 🏦 BILAN COMPTABLE GLOBAL (Calcul du restant réel en caisse) -->
-                <div class="card shadow-sm mb-4 border">
-                    <div class="card-header bg-dark text-white">
-                        <h5 class="card-title mb-0"><i class="fa fa-vault text-warning"></i> Coffre-fort : Bilan global de la caisse</h5>
+                <!-- 📅 STATISTIQUES PAR MOIS -->
+                <div class="card shadow-sm mb-4 no-print">
+                    <div class="card-header text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fa fa-calendar-alt"></i> 
+                            Statistiques par Mois - {{ annee_en_cours }}
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-hover mb-0 text-center">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="text-left">Mois</th>
+                                        <th>Entrées USD</th>
+                                        <th>Entrées CDF</th>
+                                        <th>Dépenses USD</th>
+                                        <th>Dépenses CDF</th>
+                                        <th>Épargnes USD</th>
+                                        <th>Épargnes CDF</th>
+                                        <th>Solde USD</th>
+                                        <th>Solde CDF</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for mois in mois_stats %}
+                                    <tr class="{% if mois.numero == mois_en_cours_numero %}table-warning{% endif %}">
+                                        <td class="text-left font-weight-bold">
+                                            {% if mois.numero == mois_en_cours_numero %}
+                                                <span class="badge badge-primary">📍 {{ mois.nom }}</span>
+                                            {% else %}
+                                                {{ mois.nom }}
+                                            {% endif %}
+                                        </td>
+                                        <td class="amount-positive">{{ mois.entrees_usd|floatformat:2 }}</td>
+                                        <td class="amount-positive">{{ mois.entrees_cdf|floatformat:2 }}</td>
+                                        <td class="amount-negative">{{ mois.depenses_usd|floatformat:2 }}</td>
+                                        <td class="amount-negative">{{ mois.depenses_cdf|floatformat:2 }}</td>
+                                        <td class="text-warning font-weight-bold">{{ mois.epargnes_usd|floatformat:2 }}</td>
+                                        <td class="text-warning font-weight-bold">{{ mois.epargnes_cdf|floatformat:2 }}</td>
+                                        <td class="font-weight-bold text-hospital-blue">{{ mois.solde_usd|floatformat:2 }}</td>
+                                        <td class="font-weight-bold text-hospital-blue">{{ mois.solde_cdf|floatformat:2 }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🏦 BILAN COMPTABLE GLOBAL -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fa fa-university"></i> 
+                            Bilan Global de la Caisse
+                        </h5>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped mb-0 text-center text-nowrap">
-                                <thead class="bg-light text-secondary">
+                                <thead class="bg-light">
                                     <tr>
                                         <th class="text-left font-weight-bold">Devise</th>
                                         <th class="font-weight-bold text-success">Total des Entrées (+)</th>
                                         <th class="font-weight-bold text-danger">Total des Dépenses (-)</th>
+                                        <th class="font-weight-bold text-warning">Total Épargnes (-)</th>
                                         <th class="bg-secondary text-white font-weight-bold">Net physique restant (=)</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td class="text-left font-weight-bold text-dark">Dollar Américain (USD)</td>
-                                        <td class="text-success font-weight-bold">{{ total_usd|floatformat:2 }} USD</td>
-                                        <td class="text-danger font-weight-bold">{{ depense_totale_usd|floatformat:2 }} USD</td>
-                                        <td class="bg-light font-weight-bold text-success h5 mb-0">
+                                        <td class="text-left font-weight-bold text-dark">
+                                            <i class="fa fa-dollar-sign text-success"></i> Dollar Américain (USD)
+                                        </td>
+                                        <td class="amount-positive h5">{{ total_usd|floatformat:2 }} USD</td>
+                                        <td class="amount-negative h5">{{ depense_totale_usd|floatformat:2 }} USD</td>
+                                        <td class="text-warning font-weight-bold h5">{{ epargne_totale_usd|floatformat:2 }} USD</td>
+                                        <td class="bg-light font-weight-bold text-success h4 mb-0">
                                             {{ restant_usd|floatformat:2 }} USD
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td class="text-left font-weight-bold text-dark">Franc Congolais (CDF)</td>
-                                        <td class="text-info font-weight-bold">{{ total_cdf|floatformat:2 }} CDF</td>
-                                        <td class="text-danger font-weight-bold">{{ depense_totale_cdf|floatformat:2 }} CDF</td>
-                                        <td class="bg-light font-weight-bold text-info h5 mb-0">
+                                        <td class="text-left font-weight-bold text-dark">
+                                            <i class="fa fa-money-bill text-info"></i> Franc Congolais (CDF)
+                                        </td>
+                                        <td class="amount-positive h5">{{ total_cdf|floatformat:2 }} CDF</td>
+                                        <td class="amount-negative h5">{{ depense_totale_cdf|floatformat:2 }} CDF</td>
+                                        <td class="text-warning font-weight-bold h5">{{ epargne_totale_cdf|floatformat:2 }} CDF</td>
+                                        <td class="bg-light font-weight-bold text-info h4 mb-0">
                                             {{ restant_cdf|floatformat:2 }} CDF
                                         </td>
                                     </tr>
@@ -129,10 +428,13 @@
 
                 <div class="row">
                     <!-- 📊 VENTILATION PAR SERVICE -->
-                    <div class="col-12 col-lg-4 mb-4">
-                        <div class="card shadow-sm h-100 mb-0">
-                            <div class="card-header bg-dark">
-                                <h5 class="card-title mb-0 text-white"><i class="fa fa-chart-pie"></i> Recettes par Service</h5>
+                    <div class="col-12 col-lg-4 mb-4 no-print">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-header text-white">
+                                <h5 class="card-title mb-0">
+                                    <i class="fa fa-chart-pie"></i> 
+                                    Ventilation par Service
+                                </h5>
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
@@ -147,9 +449,9 @@
                                         <tbody>
                                             {% for s in services_stats %}
                                             <tr>
-                                                <td class="font-weight-bold text-secondary">{{ s.nom }}</td>
-                                                <td class="text-success font-weight-bold">{{ s.usd|floatformat:2 }} $</td>
-                                                <td class="text-info font-weight-bold">{{ s.cdf|floatformat:2 }} FC</td>
+                                                <td class="font-weight-bold text-dark">{{ s.nom }}</td>
+                                                <td class="amount-positive">{{ s.usd|floatformat:2 }} $</td>
+                                                <td class="amount-positive">{{ s.cdf|floatformat:2 }} FC</td>
                                             </tr>
                                             {% endfor %}
                                         </tbody>
@@ -161,14 +463,17 @@
 
                     <!-- 📜 JOURNAL DES ENTRÉES -->
                     <div class="col-12 col-lg-8 mb-4">
-                        <div class="card card-table shadow-sm mb-0">
-                            <div class="card-header bg-primary">
-                                <h4 class="card-title mb-0 text-white"><i class="fa fa-list"></i> Historique des paiements encaissés</h4>
+                        <div class="card card-table shadow-sm h-100">
+                            <div class="card-header text-white">
+                                <h4 class="card-title mb-0">
+                                    <i class="fa fa-list-alt"></i> 
+                                    Journal des Paiements Encaissés
+                                </h4>
                             </div>
                             <div class="card-body">
                                 <div class="table-responsive">
                                     <table class="table table-hover table-center mb-0 datatable text-nowrap">
-                                        <thead>
+                                        <thead class="bg-light">
                                             <tr>
                                                 <th>Réf / Date</th>
                                                 <th>Patient</th>
@@ -182,36 +487,55 @@
                                             {% for p in paiements %}
                                             <tr>
                                                 <td>
-                                                    <span class="font-weight-bold text-primary">#{{ p.id }}</span><br>
+                                                    <span class="font-weight-bold text-hospital-blue">#{{ p.id }}</span><br>
                                                     <small class="text-muted">{{ p.date_paiement|date:"d/m/Y à H:i" }}</small>
                                                 </td>
-                                                <td><span class="font-weight-bold text-dark">{{ p.patient.noms }}</span></td>
+                                                <td>
+                                                    <span class="font-weight-bold text-dark">
+                                                        {{ p.patient.noms|default:"-" }}
+                                                    </span>
+                                                </td>
                                                 <td>
                                                     {% if p.service == 'FICHE' %}
-                                                        <span class="badge badge-pill badge-secondary">Fiche</span>
+                                                        <span class="badge badge-secondary">Fiche</span>
                                                     {% elif p.service == 'LABO' %}
-                                                        <span class="badge badge-pill badge-success">Labo</span>
+                                                        <span class="badge badge-success">Labo</span>
                                                     {% elif p.service == 'ECHOGRAPHIE' %}
-                                                        <span class="badge badge-pill badge-info">Échographie</span>
+                                                        <span class="badge badge-info">Écho</span>
                                                     {% elif p.service == 'RADIO' %}
-                                                        <span class="badge badge-pill badge-warning">Radio</span>
+                                                        <span class="badge badge-warning">Radio</span>
+                                                    {% elif p.service == 'CONSULTATION' %}
+                                                        <span class="badge badge-primary">Consult</span>
+                                                    {% elif p.service == 'PHARMACIE' %}
+                                                        <span class="badge badge-danger">Pharmacie</span>
+                                                    {% else %}
+                                                        <span class="badge badge-light border">{{ p.service }}</span>
                                                     {% endif %}
                                                 </td>
-                                                <td class="font-weight-bold {% if p.devise == 'USD' %}text-success{% else %}text-info{% endif %}">
+                                                <td class="font-weight-bold {% if p.devise == 'USD' %}amount-positive{% else %}amount-positive{% endif %}">
                                                     {{ p.montant_verse|floatformat:2 }} {{ p.devise }}
                                                 </td>
                                                 <td>
                                                     {% if p.reste_a_payer > 0 %}
-                                                        <span class="text-danger font-weight-bold">{{ p.reste_a_payer|floatformat:2 }} {{ p.devise }}</span>
+                                                        <span class="amount-negative">
+                                                            {{ p.reste_a_payer|floatformat:2 }} {{ p.devise }}
+                                                        </span>
                                                     {% else %}
-                                                        <span class="text-muted font-italic" style="font-size: 11px;">Soldé</span>
+                                                        <span class="text-success font-weight-bold h5">✓ Soldé</span>
                                                     {% endif %}
                                                 </td>
-                                                <td><small class="badge badge-light"><i class="fa fa-user"></i> {{ p.caissier.username }}</small></td>
+                                                <td>
+                                                    <small class="badge badge-light border">
+                                                        <i class="fa fa-user text-primary"></i> {{ p.caissier.username }}
+                                                    </small>
+                                                </td>
                                             </tr>
                                             {% empty %}
                                             <tr>
-                                                <td colspan="6" class="text-center text-muted p-4">Aucune transaction enregistrée dans le journal.</td>
+                                                <td colspan="6" class="text-center text-muted p-4">
+                                                    <i class="fa fa-inbox fa-3x mb-2 text-muted"></i>
+                                                    <p class="mb-0">Aucune transaction enregistrée dans le journal.</p>
+                                                </td>
                                             </tr>
                                             {% endfor %}
                                         </tbody>
@@ -227,5 +551,44 @@
     </div>
 
     {% include 'back-end/includes/js.html' %}
+    
+    <script>
+    function imprimerRapport(periode) {
+        // Masquer les éléments non imprimables
+        document.querySelectorAll('.no-print').forEach(el => el.style.display = 'none');
+        
+        // Afficher l'en-tête d'impression
+        document.querySelector('.print-only').style.display = 'block';
+        
+        // Définir le titre de la période
+        let titrePeriode = '';
+        
+        switch(periode) {
+            case 'aujourdhui':
+                titrePeriode = 'Rapport Quotidien - {{ date_aujourdhui }}';
+                break;
+            case 'semaine':
+                titrePeriode = 'Rapport Hebdomadaire - Depuis {{ debut_semaine_str }}';
+                break;
+            case 'mois':
+                titrePeriode = 'Rapport Mensuel - {{ mois_en_cours_nom }} {{ annee_en_cours }}';
+                break;
+            case 'annee':
+                titrePeriode = 'Rapport Annuel - {{ annee_en_cours }}';
+                break;
+        }
+        
+        document.getElementById('periode-impression').innerText = titrePeriode;
+        
+        // Lancer l'impression
+        window.print();
+        
+        // Réafficher les éléments après impression
+        setTimeout(() => {
+            document.querySelectorAll('.no-print').forEach(el => el.style.display = '');
+            document.querySelector('.print-only').style.display = 'none';
+        }, 1000);
+    }
+    </script>
 </body>
 </html>

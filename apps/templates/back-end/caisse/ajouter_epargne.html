@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+        <title>{{ title }} - Caisse Épargne</title>
+        {% include 'back-end/includes/css.html' %}
+    </head>
+    <body>
+        <div class="main-wrapper">
+            {% include 'back-end/includes/header.html' %}
+            {% include 'back-end/includes/sidebar.html' %}
+            
+            <div class="page-wrapper">
+                <div class="content container-fluid">
+                    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+                        <h3 class="page-title">{{ title }}</h3>
+                        <a href="{% url 'dashboard_caisse' %}" class="btn btn-primary">
+                            <i class="fa fa-chart-line"></i> Dashboard Caisse
+                        </a>
+                    </div>
+
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+                                {{ message|linebreaksbr }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <form method="POST" id="formEpargne">
+                        {% csrf_token %}
+                        <div class="row">
+                            <!-- Colonne Gauche : Informations -->
+                            <div class="col-lg-7">
+                                <div class="card shadow-sm border-0">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0"><i class="fa fa-info-circle"></i> Informations</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="card bg-light border-0">
+                                                    <div class="card-body text-center">
+                                                        <h6 class="text-muted">💵 USD</h6>
+                                                        <h3 class="text-primary">{{ solde_usd|floatformat:2 }} USD</h3>
+                                                        <small class="text-muted">Solde disponible</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="card bg-light border-0">
+                                                    <div class="card-body text-center">
+                                                        <h6 class="text-muted">💵 CDF</h6>
+                                                        <h3 class="text-success">{{ solde_cdf|floatformat:2 }} CDF</h3>
+                                                        <small class="text-muted">Solde disponible</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="alert alert-info mt-3">
+                                            <i class="fa fa-lightbulb"></i>
+                                            <strong>Conseil :</strong> Le solde disponible est calculé automatiquement :
+                                            <br>
+                                            <code>Total Paiements - Total Dépenses - Total Épargnes</code>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Carte Détails de l'épargne -->
+                                <div class="card shadow-sm border-0 mt-3">
+                                    <div class="card-header bg-info text-white">
+                                        <h5 class="mb-0"><i class="fa fa-piggy-bank"></i> Détails de l'épargne</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="form-group">
+                                            <label for="{{ form.paiement.id_for_label }}">
+                                                {{ form.paiement.label }}
+                                            </label>
+                                            {{ form.paiement }}
+                                            <small class="text-muted">Lier à un paiement spécifique (optionnel)</small>
+                                            {% if form.paiement.errors %}
+                                                <div class="text-danger">{{ form.paiement.errors }}</div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="form-group mt-3">
+                                            <label for="{{ form.objet.id_for_label }}">
+                                                {{ form.objet.label }}
+                                            </label>
+                                            {{ form.objet }}
+                                            {% if form.objet.errors %}
+                                                <div class="text-danger">{{ form.objet.errors }}</div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="form-group mt-3">
+                                            <label for="{{ form.description.id_for_label }}">
+                                                {{ form.description.label }}
+                                            </label>
+                                            {{ form.description }}
+                                            <small class="text-muted">Description de l'objectif d'épargne</small>
+                                            {% if form.description.errors %}
+                                                <div class="text-danger">{{ form.description.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Colonne Droite : Formulaire de paiement -->
+                            <div class="col-lg-5">
+                                <div class="card shadow-sm border-success">
+                                    <div class="card-header bg-success text-white">
+                                        <h5 class="mb-0"><i class="fa fa-hand-holding-usd"></i> Mettre en caisse</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <input type="hidden" id="solde_usd" value="{{ solde_usd }}">
+                                        <input type="hidden" id="solde_cdf" value="{{ solde_cdf }}">
+                                        <input type="hidden" id="taux_du_jour" value="{{ taux|default:1 }}">
+
+                                        <div class="form-group">
+                                            <label>Devise <span class="text-danger">*</span></label>
+                                            <select name="devise" id="select_devise" class="form-control" onchange="calculerSolde()">
+                                                <option value="USD">USD</option>
+                                                <option value="CDF">CDF</option>
+                                            </select>
+                                            {% if form.devise.errors %}
+                                                <div class="text-danger">{{ form.devise.errors }}</div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="form-group mt-3">
+                                            <label>Montant à épargner <span class="text-danger">*</span></label>
+                                            <input type="number" 
+                                                   id="mt_input" 
+                                                   name="montant_epargne" 
+                                                   class="form-control" 
+                                                   step="0.01" 
+                                                   min="0.01" 
+                                                   required 
+                                                   oninput="calculerSolde()"
+                                                   placeholder="Ex: 40.00">
+                                            {% if form.montant_epargne.errors %}
+                                                <div class="text-danger">{{ form.montant_epargne.errors }}</div>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="alert alert-warning mt-3">
+                                            <strong>Solde actuel :</strong> 
+                                            <span id="solde_actuel">{{ solde_usd|floatformat:2 }}</span> 
+                                            <span id="devise_solde">USD</span>
+                                        </div>
+
+                                        <div class="alert alert-success">
+                                            <strong>Nouveau solde :</strong> 
+                                            <span id="nouveau_solde">{{ solde_usd|floatformat:2 }}</span> 
+                                            <span id="devise_nouveau">USD</span>
+                                        </div>
+
+                                        <div class="alert alert-danger" id="alert_solde_insuffisant" style="display: none;">
+                                            <i class="fa fa-exclamation-triangle"></i>
+                                            <strong>Solde insuffisant !</strong>
+                                            <br>
+                                            <span id="message_erreur"></span>
+                                        </div>
+
+                                        <button type="submit" id="btn_submit" class="btn btn-success btn-block btn-lg mt-3">
+                                            <i class="fa fa-check"></i> Valider l'épargne
+                                        </button>
+
+                                        <div class="text-center mt-3">
+                                            <a href="{% url 'liste_epargnes' %}" class="btn btn-outline-secondary">
+                                                <i class="fa fa-list"></i> Voir les épargnes
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {% include 'back-end/includes/js.html' %}
+        
+        <script>
+        function calculerSolde() {
+            const selectDevise = document.getElementById('select_devise');
+            const devise = selectDevise.value;
+            const inputVal = parseFloat(document.getElementById('mt_input').value) || 0;
+            const btnSubmit = document.getElementById('btn_submit');
+            const alertSolde = document.getElementById('alert_solde_insuffisant');
+            const messageErreur = document.getElementById('message_erreur');
+            
+            // Récupérer les soldes
+            const soldeUSD = parseFloat(document.getElementById('solde_usd').value) || 0;
+            const soldeCDF = parseFloat(document.getElementById('solde_cdf').value) || 0;
+            const soldeActuel = (devise === 'USD') ? soldeUSD : soldeCDF;
+            
+            // Calculer le nouveau solde
+            const nouveauSolde = soldeActuel - inputVal;
+            
+            // Mettre à jour l'affichage
+            document.getElementById('solde_actuel').innerText = soldeActuel.toFixed(2);
+            document.getElementById('devise_solde').innerText = devise;
+            
+            document.getElementById('nouveau_solde').innerText = Math.max(0, nouveauSolde).toFixed(2);
+            document.getElementById('devise_nouveau').innerText = devise;
+            
+            // SÉCURITÉ : Vérifier si le solde est suffisant
+            if (inputVal > soldeActuel) {
+                btnSubmit.disabled = true;
+                btnSubmit.classList.replace('btn-success', 'btn-secondary');
+                btnSubmit.innerHTML = '<i class="fa fa-ban"></i> Solde insuffisant';
+                
+                alertSolde.style.display = 'block';
+                messageErreur.innerText = `Vous avez ${soldeActuel.toFixed(2)} ${devise}, mais vous essayez d'épargner ${inputVal.toFixed(2)} ${devise}.`;
+            } else if (inputVal <= 0) {
+                btnSubmit.disabled = true;
+                btnSubmit.classList.replace('btn-success', 'btn-secondary');
+                btnSubmit.innerHTML = '<i class="fa fa-ban"></i> Montant invalide';
+                
+                alertSolde.style.display = 'none';
+            } else {
+                btnSubmit.disabled = false;
+                btnSubmit.classList.replace('btn-secondary', 'btn-success');
+                btnSubmit.innerHTML = '<i class="fa fa-check"></i> Valider l\'épargne';
+                
+                alertSolde.style.display = 'none';
+            }
+        }
+
+        // Initialiser au chargement
+        document.addEventListener('DOMContentLoaded', function() {
+            calculerSolde();
+        });
+        </script>
+    </body>
+</html>

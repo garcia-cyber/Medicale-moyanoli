@@ -1068,6 +1068,119 @@ class Depense(models.Model):
     def __str__(self):
         return f"Dépense {self.id} - {self.montant} {self.devise} ({self.get_motif_display()})"
 
+# ==============================================================================================================
+# epargne 
+class CaisseEpargne(models.Model):
+    CURRENCY = [('USD', 'USD'), ('CDF', 'CDF')]
+    
+    OBJET_EPARGNE = [
+        ('INVESTISSEMENT', 'Investissement'),
+        ('URGENCE', "Fonds d'urgence"),
+        ('EQUIPEMENT', 'Achat équipement'),
+        ('PROJET', 'Projet spécial'),
+        ('RESERVE', 'Réserve générale'),
+        ('AUTRE', 'Autre'),
+    ]
+    
+    # Lier à un paiement spécifique (optionnel, tu peux aussi faire sans)
+    paiement = models.ForeignKey(
+        'Paiement',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='epargnes',
+        verbose_name="Paiement source (optionnel)"
+    )
+    
+    objet = models.CharField(
+        max_length=30,
+        choices=OBJET_EPARGNE,
+        default='RESERVE',
+        verbose_name="Objectif de l'épargne"
+    )
+    description = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Description"
+    )
+    montant_epargne = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        verbose_name="Montant à épargner"
+    )
+    devise = models.CharField(
+        max_length=3,
+        choices=CURRENCY,
+        default='USD',
+        verbose_name="Devise"
+    )
+    date_epargne = models.DateTimeField(
+        default=timezone.now,
+        verbose_name="Date"
+    )
+    caissier = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        verbose_name="Caissier"
+    )
+    est_actif = models.BooleanField(
+        default=True,
+        verbose_name="Épargne active"
+    )
+    
+    class Meta:
+        verbose_name = "Caisse d'Épargne"
+        verbose_name_plural = "Caisses d'Épargne"
+        ordering = ['-date_epargne']
+    
+    @classmethod
+    def get_solde_disponible(cls, devise='USD'):
+        """Calcule automatiquement le solde disponible"""
+        from .models import Paiement, Depense
+        
+        total_entrees = Paiement.objects.filter(
+            devise=devise
+        ).aggregate(total=Sum('montant_verse'))['total'] or Decimal('0.00')
+        
+        total_depenses = Depense.objects.filter(
+            devise=devise
+        ).aggregate(total=Sum('montant'))['total'] or Decimal('0.00')
+        
+        total_epargnes = CaisseEpargne.objects.filter(
+            devise=devise,
+            est_actif=True
+        ).aggregate(total=Sum('montant_epargne'))['total'] or Decimal('0.00')
+        
+        solde = total_entrees - total_depenses - total_epargnes
+        return solde
+    
+    def clean(self):
+        # Vérifier que le montant est positif
+        if self.montant_epargne <= 0:
+            raise ValidationError("Le montant doit être supérieur à 0.")
+        
+        # Vérifier le solde disponible AUTOMATIQUEMENT
+        solde_disponible = self.get_solde_disponible(self.devise)
+        
+        # Si modification, exclure cette épargne du calcul
+        if self.pk:
+            solde_disponible += self.montant_epargne
+        
+        if self.montant_epargne > solde_disponible:
+            raise ValidationError(
+                f"❌ Solde insuffisant en {self.devise} !\n"
+                f"💰 Solde disponible : {solde_disponible:.2f} {self.devise}\n"
+                f"📦 Montant demandé : {self.montant_epargne:.2f} {self.devise}\n"
+                f"❗ Il vous manque : {self.montant_epargne - solde_disponible:.2f} {self.devise}"
+            )
+    
+    def save(self, *args, **kwargs):
+        self.full_clean()  # Validation automatique
+        super().save(*args, **kwargs)
+    
+    def __str__(self):
+        return f"📦 {self.objet} - {self.montant_epargne} {self.devise} ({self.date_epargne.strftime('%d/%m/%Y')})"
+
 # 15. HOSPITALISATION ET CHAMBRES ==================================
 class TypeChambre(models.Model):
     libelle = models.CharField(max_length=100)
@@ -1174,17 +1287,41 @@ class Hospitalisation(models.Model):
 # ==============================================================================================
 # 
 class SuiviQuotidien(models.Model):
-    hospitalisation = models.ForeignKey(Hospitalisation, on_delete=models.CASCADE, related_name='suivis_journaliers')
-    infirmier = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    hospitalisation = models.ForeignKey(
+        Hospitalisation,
+        on_delete=models.CASCADE,
+        related_name='suivis_journaliers'  # ✅ utilisé par hosp.suivis_journaliers
+    )
+    infirmier = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        verbose_name="Infirmier"
+    )
     
     # Évolution quotidienne
     date_suivi = models.DateTimeField(auto_now_add=True)
     etat_general = models.TextField(verbose_name="État général du patient")
     constantes_du_jour = models.TextField(verbose_name="Constantes (TA, Pouls, Temp...)")
     soins_effectues = models.TextField(verbose_name="Soins et médicaments administrés")
-    ta = models.CharField(max_length=20, verbose_name="TA", default="N/A")
-    pouls = models.CharField(max_length=20, verbose_name="Pouls", default="N/A")
-    temp = models.CharField(max_length=20, verbose_name="Temp (°C)", default="N/A")
+    
+    # Champs rapides pour affichage des constantes
+    ta = models.CharField(
+        max_length=20,
+        verbose_name="TA",
+        default="N/A"
+    )
+    pouls = models.CharField(
+        max_length=20,
+        verbose_name="Pouls",
+        default="N/A"
+    )
+    temp = models.CharField(
+        max_length=20,
+        verbose_name="Temp (°C)",
+        default="N/A"
+    )
+
     class Meta:
         verbose_name = "Suivi Quotidien"
         verbose_name_plural = "Suivis Quotidiens"
@@ -1192,7 +1329,6 @@ class SuiviQuotidien(models.Model):
 
     def __str__(self):
         return f"Suivi de {self.hospitalisation.patient.noms} le {self.date_suivi.strftime('%d/%m/%Y')}"
-
 
 # =============================================================================================
 #
@@ -1491,37 +1627,63 @@ class MouvementStock(models.Model):
 
 # --- 5. SORTIE PHARMACIE ---
 class SortiePharmacie(models.Model):
-    paiement = models.ForeignKey('Paiement', on_delete=models.CASCADE, related_name='les_sorties')
-    lot = models.ForeignKey('LotPharmacie', on_delete=models.PROTECT, related_name='sorties')
+    paiement = models.ForeignKey(
+        'Paiement',
+        on_delete=models.CASCADE,
+        related_name='les_sorties',
+        null=True, blank=True  # car on peut sortir avant de payer
+    )
+    lot = models.ForeignKey(
+        'LotPharmacie',
+        on_delete=models.PROTECT,
+        related_name='sorties'
+    )
     quantite_vendue = models.PositiveIntegerField()
+
+    # Nouveau champ pour lier à l'hospitalisation
+    hospitalisation = models.ForeignKey(
+        'Hospitalisation',
+        on_delete=models.CASCADE,
+        related_name='sorties_pharmacie',
+        null=True, blank=True  # rétro-compatible avec les anciennes sorties
+    )
+
     date_sortie = models.DateTimeField(auto_now_add=True)
-    vendu_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    vendu_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT
+    )
 
     def save(self, *args, **kwargs):
-        # Utilisation de transaction pour éviter les erreurs de concurrence
+        # On ne gère le stock que lors de la création (première sauvegarde)
+        is_new = self.pk is None
+
         with transaction.atomic():
-            # On récupère le lot à jour avec verrouillage (select_for_update)
-            lot_verrouille = LotPharmacie.objects.select_for_update().get(pk=self.lot.pk)
-            
-            # Vérification de sécurité
-            if lot_verrouille.quantite_actuelle < self.quantite_vendue:
-                raise ValueError(f"Stock insuffisant pour le lot {self.lot.numero_lot}.")
+            if is_new:
+                # Verrouillage du lot pour éviter les problèmes de concurrence
+                lot_verrouille = LotPharmacie.objects.select_for_update().get(pk=self.lot.pk)
 
-            # Décrémentation unique
-            lot_verrouille.quantite_actuelle -= self.quantite_vendue
-            lot_verrouille.save(update_fields=['quantite_actuelle'])
+                if lot_verrouille.quantite_actuelle < self.quantite_vendue:
+                    raise ValueError(f"Stock insuffisant pour le lot {self.lot.numero_lot}.")
 
-            # Sauvegarde de la sortie
+                # Décrémentation du stock
+                lot_verrouille.quantite_actuelle -= self.quantite_vendue
+                lot_verrouille.save(update_fields=['quantite_actuelle'])
+
+            # Sauvegarde de la sortie (création ou modification)
             super().save(*args, **kwargs)
 
-            # Création du mouvement d'historique
-            MouvementStock.objects.create(
-                lot=self.lot, 
-                type_mouvement='SORTIE', 
-                quantite_unites=-self.quantite_vendue, 
-                effectue_par=self.vendu_par
-            )
+            # Création du mouvement d'historique uniquement à la création
+            if is_new:
+                MouvementStock.objects.create(
+                    lot=self.lot,
+                    type_mouvement='SORTIE',
+                    quantite_unites=-self.quantite_vendue,
+                    effectue_par=self.vendu_par
+                )
 
+    def __str__(self):
+        return f"{self.lot.produit.nom} – {self.quantite_vendue} – {self.hospitalisation}"
 
 # ******************************************************************************************************************** 
 # 
@@ -1929,3 +2091,39 @@ class Presence(models.Model):
             self.statut = 'RETARD'
         else:
             self.statut = 'PRESENT'
+
+
+#
+# ==================================================================================================================================
+class SuiviJournalier(models.Model):
+    """
+    Suivi journalier médical (évolution clinique) réalisé par le médecin.
+    """
+
+    hospitalisation = models.ForeignKey(
+        'Hospitalisation',
+        on_delete=models.CASCADE,
+        related_name='suivis_journalier_medecin'  # différent de SuiviQuotidien
+    )
+
+    auteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Médecin",
+        related_name='suivis_medecin'  # optionnel mais pratique pour retrouver les suivis d'un médecin
+    )
+
+    date_suivi = models.DateTimeField(auto_now_add=True)
+
+    # Commentaire médical / évolution clinique
+    commentaire = models.TextField(verbose_name="Évolution clinique / commentaire")
+
+    class Meta:
+        verbose_name = "Suivi Journalier (Médecin)"
+        verbose_name_plural = "Suivis Journaliers (Médecin)"
+        ordering = ['-date_suivi']
+
+    def __str__(self):
+        return f"Suivi médical de {self.hospitalisation.patient.noms} le {self.date_suivi.strftime('%d/%m/%Y')}"

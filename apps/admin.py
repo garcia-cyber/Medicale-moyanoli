@@ -703,3 +703,58 @@ class SeanceDialyseAdmin(admin.ModelAdmin):
             "classes": ("collapse",),
         }),
     )
+
+# ============================================================================
+@admin.register(CaisseEpargne)
+class CaisseEpargneAdmin(admin.ModelAdmin):
+    list_display = (
+        'id',
+        'objet',
+        'montant_epargne',
+        'devise',
+        'paiement',
+        'caissier',
+        'est_actif',
+        'date_epargne',
+    )
+    list_filter = (
+        'devise',
+        'objet',
+        'est_actif',
+        'date_epargne',
+        'caissier',
+    )
+    search_fields = (
+        'description',
+        'objet',
+        'caissier__username',
+        'caissier__first_name',
+        'caissier__last_name',
+    )
+    ordering = ('-date_epargne',)
+    list_per_page = 20
+    date_hierarchy = 'date_epargne'
+    autocomplete_fields = ('paiement', 'caissier')
+    readonly_fields = ('date_epargne',)
+    fieldsets = (
+        ('Informations générales', {
+            'fields': (
+                'paiement',
+                'objet',
+                'description',
+            )
+        }),
+        ('Montant', {
+            'fields': (
+                'montant_epargne',
+                'devise',
+            )
+        }),
+        ('Responsable et état', {
+            'fields': (
+                'caissier',
+                'est_actif',
+                'date_epargne',
+            )
+        }),
+    )

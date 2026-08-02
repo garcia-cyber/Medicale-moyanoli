@@ -34,12 +34,14 @@
                             <li><a href="{% url 'enregistrement_patient' %}">Tous les patients</a></li>
                         </ul>
                     </li>
-                    <li><a href="{% url 'dashboard_finance' %}"><i class="fa fa-wallet"></i> <span>Journal de Caisse</span></a></li>
+                    {% comment %} <li><a href="{% url 'dashboard_finance' %}"><i class="fa fa-wallet"></i> <span>Journal de Caisse</span></a></li> {% endcomment %}
                     <li class="submenu">
                         <a href="#"><i class="la la-wallet"></i> <span> Gestion Financière </span> <span class="menu-arrow"></span></a>
                         <ul style="display: none;">
                             <li><a href="{% url 'dashboard_finance_depense' %}">Journal de Caisse</a></li>
                             <li><a href="{% url 'creer_depense' %}">Saisir une Dépense</a></li>
+                            <li><a href="{% url 'ajouter_epargne' %}">💰 Caisse Épargne</a></li>
+                            <li><a href="{% url 'dashboard_caisse' %}">📊 Dashboard Caisse</a></li>
                         </ul>
                     </li>
                     <li class="submenu">
@@ -150,6 +152,9 @@
                         <ul style="display: none;">
                             <li><a href="{% url 'dashboard_finance_depense' %}">Journal de Caisse</a></li>
                             <li><a href="{% url 'creer_depense' %}">Saisir une Dépense</a></li>
+                            
+                            <li><a href="{% url 'ajouter_epargne' %}">💰 Caisse Épargne</a></li>
+                            <li><a href="{% url 'dashboard_caisse' %}">📊 Dashboard Caisse</a></li>
                         </ul>
                     </li>
                     <li class="menu-title">

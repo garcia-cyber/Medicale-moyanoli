@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+        <title>Dashboard Caisse - Épargne</title>
+        {% include 'back-end/includes/css.html' %}
+    </head>
+    <body>
+        <div class="main-wrapper">
+            {% include 'back-end/includes/header.html' %}
+            {% include 'back-end/includes/sidebar.html' %}
+            
+            <div class="page-wrapper">
+                <div class="content container-fluid">
+                    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+                        <h3 class="page-title">📊 Dashboard Caisse - Vue d'ensemble</h3>
+                        <div>
+                            <a href="{% url 'ajouter_epargne' %}" class="btn btn-success">
+                                <i class="fa fa-plus"></i> Nouvelle Épargne
+                            </a>
+                            <a href="{% url 'liste_epargnes' %}" class="btn btn-primary">
+                                <i class="fa fa-list"></i> Liste Épargnes
+                            </a>
+                        </div>
+                    </div>
+
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+                                {{ message|linebreaksbr }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Section USD -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h4 class="text-primary mb-3"><i class="fa fa-dollar-sign"></i> Situation en USD</h4>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-arrow-down"></i> Total Entrées</h6>
+                                    <h2 class="mb-0">{{ total_entrees_usd|floatformat:2 }} USD</h2>
+                                    <small>Paiements reçus</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-danger text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-arrow-up"></i> Dépenses Réelles</h6>
+                                    <h2 class="mb-0">{{ total_depenses_reelles_usd|floatformat:2 }} USD</h2>
+                                    <small>Argent dépensé</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-warning text-dark">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted"><i class="fa fa-piggy-bank"></i> En Caisse (Épargne)</h6>
+                                    <h2 class="mb-0">{{ total_epargnes_actives_usd|floatformat:2 }} USD</h2>
+                                    <small>Argent épargné</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-calculator"></i> Dépense Totale</h6>
+                                    <h2 class="mb-0">{{ total_depenses_totale_usd|floatformat:2 }} USD</h2>
+                                    <small>Dépenses + Épargnes</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 mt-3">
+                            <div class="card shadow-sm border-0 bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-wallet"></i> Solde Disponible</h6>
+                                    <h2 class="mb-0">{{ solde_usd|floatformat:2 }} USD</h2>
+                                    <small>Disponible en caisse</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section CDF -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h4 class="text-success mb-3"><i class="fa fa-money-bill-wave"></i> Situation en CDF</h4>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-arrow-down"></i> Total Entrées</h6>
+                                    <h2 class="mb-0">{{ total_entrees_cdf|floatformat:2 }} CDF</h2>
+                                    <small>Paiements reçus</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-danger text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-arrow-up"></i> Dépenses Réelles</h6>
+                                    <h2 class="mb-0">{{ total_depenses_reelles_cdf|floatformat:2 }} CDF</h2>
+                                    <small>Argent dépensé</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-warning text-dark">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted"><i class="fa fa-piggy-bank"></i> En Caisse (Épargne)</h6>
+                                    <h2 class="mb-0">{{ total_epargnes_actives_cdf|floatformat:2 }} CDF</h2>
+                                    <small>Argent épargné</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-calculator"></i> Dépense Totale</h6>
+                                    <h2 class="mb-0">{{ total_depenses_totale_cdf|floatformat:2 }} CDF</h2>
+                                    <small>Dépenses + Épargnes</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 mt-3">
+                            <div class="card shadow-sm border-0 bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50"><i class="fa fa-wallet"></i> Solde Disponible</h6>
+                                    <h2 class="mb-0">{{ solde_cdf|floatformat:2 }} CDF</h2>
+                                    <small>Disponible en caisse</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formule de calcul -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fa fa-calculator"></i> Formule de calcul</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center">
+                                <div class="col-md-12">
+                                    <h4 class="text-dark">
+                                        <code class="bg-light p-3 rounded">
+                                            💰 Solde = <span class="text-success">Entrées</span> - <span class="text-danger">Dépenses Réelles</span> - <span class="text-warning">Épargnes</span>
+                                        </code>
+                                    </h4>
+                                    <p class="text-muted mt-2">
+                                        Le solde disponible représente l'argent réellement disponible pour les dépenses courantes.
+                                        <br>
+                                        <strong>Dépense Totale = Dépenses Réelles + Épargnes Actives</strong>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dernières épargnes -->
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fa fa-history"></i> 10 Dernières Épargnes</h5>
+                            <a href="{% url 'liste_epargnes' %}" class="btn btn-sm btn-primary">
+                                <i class="fa fa-list"></i> Voir tout
+                            </a>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-striped mb-0">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Date</th>
+                                            <th>Objectif</th>
+                                            <th>Description</th>
+                                            <th>Montant</th>
+                                            <th>Devise</th>
+                                            <th>Caissier</th>
+                                            <th>Statut</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for epargne in dernieres_epargnes %}
+                                            <tr>
+                                                <td><strong>{{ epargne.id }}</strong></td>
+                                                <td>{{ epargne.date_epargne|date:"d/m/Y H:i" }}</td>
+                                                <td>
+                                                    <span class="badge bg-{{ epargne.get_objet_display|lower|cut:' '|default:'secondary' }}">
+                                                        {{ epargne.get_objet_display }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    {% if epargne.description %}
+                                                        {{ epargne.description|truncatechars:30 }}
+                                                    {% else %}
+                                                        <span class="text-muted">-</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <strong class="text-success">{{ epargne.montant_epargne|floatformat:2 }}</strong>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-{{ epargne.devise|lower }}">
+                                                        {{ epargne.devise }}
+                                                    </span>
+                                                </td>
+                                                <td>{{ epargne.caissier.username }}</td>
+                                                <td>
+                                                    {% if epargne.est_actif %}
+                                                        <span class="badge bg-success">✅ Active</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">❌ Désactivée</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="8" class="text-center py-4">
+                                                    <i class="fa fa-piggy-bank fa-2x text-muted mb-2"></i>
+                                                    <p class="text-muted mb-0">Aucune épargne enregistrée</p>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section explicative -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0"><i class="fa fa-lightbulb"></i> À quoi sert l'épargne ?</h5>
+                                </div>
+                                <div class="card-body">
+                                    <ul class="list-unstyled">
+                                        <li class="mb-2">
+                                            <i class="fa fa-check-circle text-success"></i>
+                                            <strong>Investissements futurs</strong>
+                                            <p class="text-muted ms-3">Mettre de l'argent de côté pour acheter du matériel ou étendre l'activité</p>
+                                        </li>
+                                        <li class="mb-2">
+                                            <i class="fa fa-check-circle text-success"></i>
+                                            <strong>Fonds d'urgence</strong>
+                                            <p class="text-muted ms-3">Avoir une réserve pour les imprévus et dépenses urgentes</p>
+                                        </li>
+                                        <li class="mb-2">
+                                            <i class="fa fa-check-circle text-success"></i>
+                                            <strong>Projets spéciaux</strong>
+                                            <p class="text-muted ms-3">Financer des projets spécifiques sans toucher au fonds de caisse</p>
+                                        </li>
+                                        <li class="mb-2">
+                                            <i class="fa fa-check-circle text-success"></i>
+                                            <strong>Meilleure gestion</strong>
+                                            <p class="text-muted ms-3">Séparer l'argent disponible de l'argent réservé pour mieux suivre les finances</p>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card shadow-sm border-0 h-100">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0"><i class="fa fa-chart-pie"></i> Répartition (USD)</h5>
+                                </div>
+                                <div class="card-body">
+                                    {% if total_entrees_usd > 0 %}
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between">
+                                                <span>Dépenses Réelles</span>
+                                                <strong>{{ total_depenses_reelles_usd|floatformat:2 }} USD</strong>
+                                            </div>
+                                            <div class="progress" style="height: 25px;">
+                                                <div class="progress-bar bg-danger" role="progressbar" 
+                                                     style="width: {{ total_depenses_reelles_usd|floatformat:0 }}%;" 
+                                                     aria-valuenow="{{ total_depenses_reelles_usd }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    {{ total_depenses_reelles_usd|floatformat:0 }}%
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between">
+                                                <span>Épargnes Actives</span>
+                                                <strong>{{ total_epargnes_actives_usd|floatformat:2 }} USD</strong>
+                                            </div>
+                                            <div class="progress" style="height: 25px;">
+                                                <div class="progress-bar bg-warning text-dark" role="progressbar" 
+                                                     style="width: {{ total_epargnes_actives_usd|floatformat:0 }}%;" 
+                                                     aria-valuenow="{{ total_epargnes_actives_usd }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    {{ total_epargnes_actives_usd|floatformat:0 }}%
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between">
+                                                <span>Disponible</span>
+                                                <strong>{{ solde_usd|floatformat:2 }} USD</strong>
+                                            </div>
+                                            <div class="progress" style="height: 25px;">
+                                                <div class="progress-bar bg-primary" role="progressbar" 
+                                                     style="width: {{ solde_usd|floatformat:0 }}%;" 
+                                                     aria-valuenow="{{ solde_usd }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    {{ solde_usd|floatformat:0 }}%
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="alert alert-info mt-3 mb-0">
+                                            <strong>Total utilisé :</strong> {{ total_depenses_totale_usd|floatformat:2 }} USD 
+                                            ({{ total_depenses_reelles_usd|add:total_epargnes_actives_usd }} USD)
+                                        </div>
+                                    {% else %}
+                                        <p class="text-muted text-center py-4">Aucune entrée enregistrée en USD</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        {% include 'back-end/includes/js.html' %}
+    </body>
+</html>

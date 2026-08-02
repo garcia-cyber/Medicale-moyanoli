@@ -1,39 +1,317 @@
 <!DOCTYPE html>
 {% load static %}
 <html lang="fr">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
-        <title>Patients Prêts - KITOKO Médicale</title>
-        {% include 'back-end/includes/css.html' %}
-        <style>.dataTables_filter { display: none; }</style>
-    </head>
-    <body>
-        <div class="main-wrapper">
-            {% include 'back-end/includes/header.html' %}
-            {% include 'back-end/includes/sidebar.html' %}
-            
-            <div class="page-wrapper">
-                <div class="content container-fluid">
-                    <div class="page-header">
-                        <div class="row align-items-center">
-                            <div class="col">
-                                <h3 class="page-title">Salle d'Attente (Consultation)</h3>
-                            </div>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+    <title>Patients Prêts - Médicale</title>
+    {% include 'back-end/includes/css.html' %}
+    <style>
+        .dataTables_filter { display: none; }
+        
+        /* Header sobre */
+        .page-header-professional {
+            background: #fff;
+            border-bottom: 3px solid #2c3e50;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+        }
+        .page-header-professional h3 {
+            margin: 0;
+            font-weight: 600;
+            font-size: 22px;
+            color: #2c3e50;
+        }
+        .page-header-professional p {
+            margin: 5px 0 0 0;
+            color: #7f8c8d;
+            font-size: 13px;
+        }
+        
+        /* Cartes de statistiques - minimaliste */
+        .stat-card {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-number {
+            font-size: 28px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 5px;
+        }
+        
+        /* Filtres sobres */
+        .filter-container {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px 20px;
+            margin-bottom: 25px;
+        }
+        .filter-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #7f8c8d;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .btn-filter {
+            border-radius: 4px;
+            padding: 8px 20px;
+            font-weight: 500;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            border: 1px solid #d0d0d0;
+            background: #fff;
+            color: #555;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        .btn-filter.tous.active {
+            background: #3498db;
+            border-color: #3498db;
+            color: #fff;
+        }
+        .btn-filter.avec.active {
+            background: #27ae60;
+            border-color: #27ae60;
+            color: #fff;
+        }
+        .btn-filter.sans.active {
+            background: #f39c12;
+            border-color: #f39c12;
+            color: #fff;
+        }
+        .btn-filter:hover {
+            background: #f5f5f5;
+        }
+        .btn-filter.tous:hover { background: #e8f4fc; }
+        .btn-filter.avec:hover { background: #eafaf1; }
+        .btn-filter.sans:hover { background: #fef5e7; }
+        
+        /* Table professionnelle */
+        .table-container {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+        }
+        .table thead {
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .table thead th {
+            border: none;
+            padding: 12px 15px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #555;
+            letter-spacing: 0.5px;
+        }
+        .table tbody tr {
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.2s ease;
+        }
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+        .table tbody td {
+            padding: 12px 15px;
+            font-size: 13px;
+            color: #333;
+        }
+        
+        /* Badges sobres */
+        .badge-code {
+            background: #ecf0f1;
+            color: #2c3e50;
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        /* Statut badges */
+        .badge-statut {
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+            letter-spacing: 0.5px;
+        }
+        .badge-statut.consulte {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-statut.attente {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* Temperature */
+        .badge-temperature {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .badge-temperature.danger {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        /* Boutons sobres */
+        .btn-consulter {
+            background: #27ae60;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 6px 16px;
+            font-weight: 500;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+        .btn-consulter:hover {
+            background: #219a52;
+            color: #fff;
+        }
+        
+        .btn-modifier {
+            background: #3498db;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 6px 16px;
+            font-weight: 500;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+        .btn-modifier:hover {
+            background: #2980b9;
+            color: #fff;
+        }
+        
+        /* Avatar sobre */
+        .avatar-patient {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #ecf0f1;
+            color: #2c3e50;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            border: 2px solid #bdc3c7;
+        }
+        
+        /* Date */
+        .badge-date {
+            background: #ecf0f1;
+            color: #555;
+            padding: 4px 10px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .table thead { display: none; }
+            .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+            .table tr { margin-bottom: 15px; border-bottom: 2px solid #e0e0e0; }
+            .table td { text-align: right; padding-left: 50%; position: relative; }
+            .table td::before {
+                content: attr(data-label);
+                position: absolute;
+                left: 15px;
+                width: 45%;
+                text-align: left;
+                font-weight: bold;
+                color: #7f8c8d;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+                
+                <!-- Header professionnel -->
+                <div class="page-header-professional">
+                    <h3><i class="fa fa-hospital-o mr-2"></i> Salle d'Attente (Consultation)</h3>
+                    <p>Gestion des patients en attente de consultation médicale</p>
+                </div>
+                
+                <!-- Cartes de statistiques -->
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ total_patients }}</div>
+                            <div class="stat-label">Total Patients</div>
                         </div>
                     </div>
-
-                    <div class="row filter-row">
-                        <div class="col-sm-12 col-md-12">  
-                            <div class="form-group form-focus">
-                                <input type="text" class="form-control floating" id="searchWaitingList" placeholder="Rechercher un patient...">
-                                <label class="focus-label">Recherche rapide</label>
-                            </div>
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ avec_session_count }}</div>
+                            <div class="stat-label">Avec Session</div>
                         </div>
                     </div>
+                    <div class="col-md-4">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ sans_session_count }}</div>
+                            <div class="stat-label">Sans Session</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Filtres -->
+                <div class="filter-container">
+                    <div class="filter-title"><i class="fa fa-filter mr-2"></i> Filtrer par type</div>
+                    <a href="?filtre=tous" class="btn btn-filter tous {% if filtre == 'tous' or not filtre %}active{% endif %}">
+                        Tous
+                    </a>
+                    <a href="?filtre=avec_session" class="btn btn-filter avec {% if filtre == 'avec_session' %}active{% endif %}">
+                        Avec Session
+                    </a>
+                    <a href="?filtre=sans_session" class="btn btn-filter sans {% if filtre == 'sans_session' %}active{% endif %}">
+                        Sans Session
+                    </a>
+                </div>
+                
+                <!-- Recherche -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <input type="text" class="form-control" id="searchWaitingList" placeholder="Rechercher un patient par nom ou matricule...">
+                        </div>
+                    </div>
+                </div>
 
-                    <div class="row">
-                        <div class="col-md-12">
+                <!-- Table -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="table-container">
                             <div class="table-responsive">
                                 <table class="table table-striped custom-table mb-0" id="waitingTable">
                                     <thead>
@@ -46,18 +324,29 @@
                                             <th>Température</th>
                                             <th>Tension</th>
                                             <th>Trié par</th>
+                                            <th>Date</th>
+                                            <th>Statut</th>
                                             <th class="text-right">Action</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {% for signe in patients_prets %}
                                         <tr>
-                                            <td><strong>#{{ forloop.counter }}</strong></td>
-                                            <td><span class="badge badge-info">{{ signe.patient.code_patient }}</span></td>
-                                            <td><strong>{{ signe.patient.noms }}</strong></td>
-                                            <td>{{ signe.patient.age }} ans</td>
+                                            <td data-label="Ordre"><strong>#{{ forloop.counter }}</strong></td>
+                                            <td data-label="Matricule">
+                                                <span class="badge-code">{{ signe.patient.code_patient }}</span>
+                                            </td>
+                                            <td data-label="Nom Complet">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-patient mr-3">{{ signe.patient.noms|slice:":1" }}</div>
+                                                    <div>
+                                                        <strong>{{ signe.patient.noms }}</strong>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td data-label="Âge">{{ signe.patient.age }} ans</td>
                                             
-                                            <td>
+                                            <td data-label="Prestations">
                                                 {% if signe.session %}
                                                     <ul class="list-unstyled mb-0">
                                                         {% for item in signe.session.items.all %}
@@ -72,22 +361,49 @@
                                                 {% endif %}
                                             </td>
 
-                                            <td>
-                                                <span class="badge {% if signe.temperature >= 38 %}badge-danger{% else %}badge-success{% endif %}">
+                                            <td data-label="Température">
+                                                <span class="badge-temperature {% if signe.temperature >= 38 %}danger{% endif %}">
                                                     {{ signe.temperature }} °C
                                                 </span>
                                             </td>
-                                            <td>{{ signe.tension_arterielle|default:"--" }}</td>
-                                            <td><small>{{ signe.infirmier.username }}</small></td>
-                                            <td class="text-right">
-                                                <a href="{% url 'marquer_consulte' signe.id %}" class="btn btn-sm btn-primary">
-                                                    <i class="fa fa-stethoscope"></i> Consulter
-                                                </a>
+                                            <td data-label="Tension">{{ signe.tension_arterielle|default:"--" }}</td>
+                                            <td data-label="Trié par">
+                                                <small>{{ signe.infirmier.username|default:"Inconnu" }}</small>
+                                            </td>
+                                            <td data-label="Date">
+                                                <span class="badge-date">
+                                                    {{ signe.date_prelevement|date:"d/m/Y H:i" }}
+                                                </span>
+                                            </td>
+                                            <td data-label="Statut">
+                                                {% if signe.est_consulte %}
+                                                    <span class="badge-statut consulte">
+                                                        <i class="fa fa-check-circle"></i> Consulté
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge-statut attente">
+                                                        <i class="fa fa-clock"></i> En attente
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td data-label="Action" class="text-right">
+                                                {% if signe.est_consulte %}
+                                                    <a href="{% url 'modifier_consultation' signe.id %}" class="btn btn-modifier btn-sm">
+                                                        <i class="fa fa-edit mr-1"></i> Modifier
+                                                    </a>
+                                                {% else %}
+                                                    <a href="{% url 'marquer_consulte' signe.id %}" class="btn btn-consulter btn-sm">
+                                                        <i class="fa fa-stethoscope mr-1"></i> Consulter
+                                                    </a>
+                                                {% endif %}
                                             </td>
                                         </tr>
                                         {% empty %}
                                         <tr>
-                                            <td colspan="9" class="text-center text-muted">Aucun patient en attente.</td>
+                                            <td colspan="11" class="text-center text-muted p-5">
+                                                <i class="fa fa-hospital-o fa-3x mb-3" style="color: #dee2e6;"></i><br>
+                                                Aucun patient en attente.
+                                            </td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
@@ -98,25 +414,34 @@
                 </div>
             </div>
         </div>
+    </div>
 
-        {% include 'back-end/includes/js.html' %}
-        <script>
-            $(document).ready(function() {
-                if ($.fn.DataTable.isDataTable('#waitingTable')) {
-                    $('#waitingTable').DataTable().destroy();
+    {% include 'back-end/includes/js.html' %}
+    <script>
+        $(document).ready(function() {
+            if ($.fn.DataTable.isDataTable('#waitingTable')) {
+                $('#waitingTable').DataTable().destroy();
+            }
+            var table = $('#waitingTable').DataTable({
+                "ordering": false,
+                "paging": true,
+                "searching": true,
+                "info": false,
+                "pageLength": 10,
+                "language": {
+                    "search": "",
+                    "paginate": {
+                        "previous": "<i class='fa fa-chevron-left'></i>",
+                        "next": "<i class='fa fa-chevron-right'></i>"
+                    }
                 }
-                var table = $('#waitingTable').DataTable({
-                    "ordering": false,
-                    "paging": true,
-                    "searching": true,
-                    "info": false
-                });
-
-                // Recherche simple
-                $('#searchWaitingList').on('keyup', function() {
-                    table.search(this.value).draw();
-                });
             });
-        </script>
-    </body>
+
+            // Recherche simple
+            $('#searchWaitingList').on('keyup', function() {
+                table.search(this.value).draw();
+            });
+        });
+    </script>
+</body>
 </html>

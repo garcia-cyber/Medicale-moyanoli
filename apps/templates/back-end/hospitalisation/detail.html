@@ -7,13 +7,53 @@
     <title>Dossier Patient - {{ hosp.patient.noms }}</title>
     {% include 'back-end/includes/css.html' %}
     <style>
+        body { background-color: #f4f6f9; }
+        .page-title { font-weight: 600; color: #2c3e50; }
+        .card { border-radius: 8px; border: 1px solid #e0e0e0; }
+        .card-header { font-weight: 600; font-size: 0.95rem; }
+        .card-header-primary { background-color: #1f2937; color: #fff; }
+        .card-header-dark { background-color: #343a40; color: #fff; }
+        .card-header-muted { background-color: #f8f9fa; color: #555; }
+
         .table thead { background-color: #f8f9fa; color: #333; }
-        .card-header { font-weight: bold; }
+        .table th, .table td { font-size: 0.85rem; }
+        .cell-date { font-size: 0.70rem; font-weight: 600; color: #555; }
+
+        .badge-role { font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; }
+        .badge-role-medecin { background-color: #e3f2fd; color: #0d47a1; }
+        .badge-role-infirmier { background-color: #e8f5e9; color: #1b5e20; }
+        .badge-role-admin { background-color: #fff3cd; color: #856404; }
+
+        .btn-xs { padding: .15rem .4rem; font-size: .70rem; border-radius: 999px; }
+
+        .admin-form { display: flex; gap: 4px; align-items: center; justify-content: center; }
+        .admin-form input[type="checkbox"] { width: 14px; height: 14px; }
+
+        .kardex-row-inactive { background-color: #fdecea; }
+        .kardex-row-inactive td { opacity: 0.85; }
+
+        .suivi-form-label { font-size: 0.8rem; font-weight: 600; color: #555; }
+        .suivi-section-title { font-size: 0.9rem; font-weight: 600; color: #34495e; text-transform: uppercase; }
+
         .pagination .page-link { color: #0d6efd; }
-        .btn-xs { padding: .15rem .4rem; font-size: .75rem; }
-        .table-danger { opacity: 0.8; }
-        .admin-form { display: flex; gap: 3px; align-items: center; justify-content: center; }
-        .cell-date { font-size: 0.70rem; font-weight: bold; }
+        .pagination .page-item.active .page-link { background-color: #0d6efd; border-color: #0d6efd; }
+
+        .meta-block { font-size: 0.8rem; color: #6c757d; }
+
+        .kardex-med-line { font-size: 0.8rem; }
+        .kardex-med-line strong { display: block; }
+        .kardex-med-line small { display: block; color: #6c757d; }
+
+        /* Historique plus lisible */
+        .table-historique th,
+        .table-historique td {
+            vertical-align: top;
+        }
+        .table-historique .col-commentaire {
+            max-width: 300px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
     </style>
 </head>
 <body>
@@ -23,50 +63,90 @@
         
         <div class="page-wrapper">
             <div class="content container-fluid">
+                
+                <!-- En-tête dossier -->
                 <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h3 class="mb-0">Dossier de suivi : {{ hosp.patient.noms }}</h3>
                     <div>
+                        <h3 class="page-title mb-1">Dossier d'hospitalisation : {{ hosp.patient.noms }}</h3>
+                        <div class="meta-block">
+                            Lit : <strong>{{ hosp.lit.nom_lit }}</strong> — Chambre : <strong>{{ hosp.lit.chambre.nom_chambre }}</strong><br>
+                            Entrée le : <strong>{{ hosp.date_entree|date:"d/m/Y H:i" }}</strong>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
                         {% if fonctionKey == 'medecin' or fonctionKey == 'admin' %}
-                            <a href="{% url 'creer_rdv' hosp.id %}" class="btn btn-info text-white me-2"><i class="fa fa-calendar"></i> Prendre RDV</a>
+                            <a href="{% url 'creer_rdv' hosp.id %}" class="btn btn-outline-info me-2">
+                                <i class="fa fa-calendar"></i> Prendre RDV
+                            </a>
                             <form method="POST" action="{% url 'finir_hospitalisation' hosp.id %}" class="d-inline" onsubmit="return confirm('Confirmer la fin de l\'hospitalisation ?');">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-danger me-2">Terminer l'Hospitalisation</button>
+                                <button type="submit" class="btn btn-outline-danger me-2">
+                                    Terminer l'hospitalisation
+                                </button>
                             </form>
                         {% endif %}
-                        <a href="{% url 'liste_hospitalisations' %}" class="btn btn-secondary">Retour</a>
+                        <a href="{% url 'liste_hospitalisations' %}" class="btn btn-secondary">
+                            Retour
+                        </a>
                     </div>
                 </div>
                 
                 <div class="row">
+                    <!-- Colonne gauche : ordonnances, kardex, pharmacie -->
                     <div class="col-md-4">
+
+                        <!-- Bloc Ordonnances -->
                         <div class="card shadow-sm mb-4">
-                            <div class="card-header bg-primary text-white">Traitement (Ordonnances)</div>
-                            <div class="card-body">
-                                {% for ordonnance in ordonnances %}
-                                    <div class="mb-4 pb-2 border-bottom">
-                                        <h6 class="text-primary">{{ ordonnance.get_type_ordonnance_display }}</h6>
-                                        <ul class="list-unstyled mt-2">
-                                            {% for med in ordonnance.medicaments.all %}
-                                                <li class="mb-2"><strong>{{ med.nom }}</strong> | <small>{{ med.posologie }}</small></li>
-                                            {% endfor %}
-                                        </ul>
-                                    </div>
-                                {% endfor %}
+                            <div class="card-header card-header-primary">
+                                Traitement prescrit (Ordonnances)
+                            </div>
+                            <div class="card-body" style="max-height: 320px; overflow-y: auto;">
+                                {% if ordonnances %}
+                                    {% for ordonnance in ordonnances %}
+                                        <div class="mb-3 pb-2 border-bottom">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <h6 class="mb-0">{{ ordonnance.get_type_ordonnance_display }}</h6>
+                                                <small class="text-muted">{{ ordonnance.date_prescrite|date:"d/m/Y H:i" }}</small>
+                                            </div>
+                                            <ul class="list-unstyled mt-2 mb-0">
+                                                {% for med in ordonnance.medicaments.all %}
+                                                    <li class="mb-1">
+                                                        <strong>{{ med.nom }}</strong><br>
+                                                        <small class="text-muted">
+                                                            {{ med.posologie }}{% if med.duree %} — {{ med.duree }}{% endif %}
+                                                        </small>
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="text-muted mb-0">Aucune ordonnance enregistrée pour ce patient.</p>
+                                {% endif %}
                             </div>
                         </div>
 
-                        <div class="card shadow-sm">
-                            <div class="card-header bg-dark text-white">Cardex (Suivi Chronologique)</div>
+                        <!-- Bloc Kardex -->
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header card-header-dark">
+                                Kardex & administration des médicaments
+                            </div>
                             <div class="card-body p-2">
+                                {# Ajout au kardex : autorisé seulement pour infirmier et admin (pas médecin) #}
                                 {% if fonctionKey == 'infirmier' or fonctionKey == 'admin' %}
-                                    <form method="POST" action="{% url 'ajouter_kardex' hosp.id %}" class="mb-3 p-2 border rounded bg-light">
+                                    <form method="POST" action="{% url 'ajouter_kardex' hosp.id %}" class="mb-3 p-3 border rounded bg-light">
                                         {% csrf_token %}
-                                        <input type="text" name="medicament" class="form-control form-control-sm mb-1" placeholder="Nom médicament" required>
+                                        <div class="suivi-section-title mb-2">Ajouter un médicament au kardex</div>
+                                        <input type="text" name="medicament" class="form-control form-control-sm mb-2" placeholder="Nom du médicament" required>
                                         <div class="row g-1">
-                                            <div class="col-6"><input type="text" name="posologie" class="form-control form-control-sm" placeholder="Dosage" required></div>
-                                            <div class="col-6"><input type="text" name="voie" class="form-control form-control-sm" placeholder="Voie" required></div>
+                                            <div class="col-6">
+                                                <input type="text" name="posologie" class="form-control form-control-sm" placeholder="Posologie (ex: 1 cp x 3/j)" required>
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="text" name="voie" class="form-control form-control-sm" placeholder="Voie (ex: orale, IV)" required>
+                                            </div>
                                         </div>
-                                        <button type="submit" class="btn btn-sm btn-success w-100 mt-2">Ajouter</button>
+                                        <button type="submit" class="btn btn-sm btn-success w-100 mt-2">Ajouter au kardex</button>
                                     </form>
                                 {% endif %}
 
@@ -74,7 +154,7 @@
                                     <table class="table table-bordered table-sm align-middle">
                                         <thead>
                                             <tr>
-                                                <th>Médicament</th>
+                                                <th style="width: 24%;">Médicament</th>
                                                 {% for jour in jours %}
                                                     <th class="text-center cell-date">{{ jour|date:"d/m" }}</th>
                                                 {% endfor %}
@@ -82,11 +162,17 @@
                                         </thead>
                                         <tbody>
                                             {% for row in kardex_data %}
-                                            <tr class="{% if not row.est_actif %}table-danger{% endif %}">
-                                                <td style="font-size: 0.8rem;">
-                                                    <strong>{{ row.medicament }}</strong><br>{{ row.posologie }}
-                                                    <br>
-                                                    {% if fonctionKey == 'infirmier' or fonctionKey == 'admin' %}
+                                            <tr class="{% if not row.est_actif %}kardex-row-inactive{% endif %}">
+                                                <td>
+                                                    <div class="kardex-med-line">
+                                                        <strong>{{ row.medicament }}</strong>
+                                                        <small>Posologie : {{ row.posologie }}</small>
+                                                        {% if row.voie %}
+                                                            <small>Voie : {{ row.voie }}</small>
+                                                        {% endif %}
+                                                    </div>
+                                                    {# Arrêter / Réactiver : autorisé pour infirmier, médecin et admin #}
+                                                    {% if fonctionKey == 'infirmier' or fonctionKey == 'medecin' or fonctionKey == 'admin' %}
                                                         <form method="POST" action="{% url 'changer_statut_kardex' row.id %}" class="mt-1">
                                                             {% csrf_token %}
                                                             <button type="submit" class="btn btn-xs {% if row.est_actif %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
@@ -97,73 +183,368 @@
                                                 </td>
                                                 {% for cell in row.cellules %}
                                                 <td class="text-center">
-                                                    <form method="POST" action="{% url 'marquer_administration' row.id %}" class="admin-form">
-                                                        {% csrf_token %}
-                                                        <input type="hidden" name="date_cible" value="{{ cell.date|date:'Y-m-d' }}">
-                                                        <input type="checkbox" name="matin" {% if cell.admin.matin %}checked{% endif %} {% if not row.est_actif %}disabled{% endif %} onchange="this.form.submit()">
-                                                        <input type="checkbox" name="midi" {% if cell.admin.midi %}checked{% endif %} {% if not row.est_actif %}disabled{% endif %} onchange="this.form.submit()">
-                                                        <input type="checkbox" name="soir" {% if cell.admin.soir %}checked{% endif %} {% if not row.est_actif %}disabled{% endif %} onchange="this.form.submit()">
-                                                    </form>
+                                                    {% if fonctionKey == 'infirmier' or fonctionKey == 'admin' %}
+                                                        <form method="POST" action="{% url 'marquer_administration' row.id %}" class="admin-form">
+                                                            {% csrf_token %}
+                                                            <input type="hidden" name="date_cible" value="{{ cell.date|date:'Y-m-d' }}">
+                                                            <input type="checkbox" name="matin" {% if cell.admin and cell.admin.matin %}checked{% endif %} {% if not row.est_actif %}disabled{% endif %} onchange="this.form.submit()">
+                                                            <input type="checkbox" name="midi" {% if cell.admin and cell.admin.midi %}checked{% endif %} {% if not row.est_actif %}disabled{% endif %} onchange="this.form.submit()">
+                                                            <input type="checkbox" name="soir" {% if cell.admin and cell.admin.soir %}checked{% endif %} {% if not row.est_actif %}disabled{% endif %} onchange="this.form.submit()">
+                                                        </form>
+                                                    {% elif fonctionKey == 'medecin' %}
+                                                        <div class="admin-form">
+                                                            <input type="checkbox" name="matin" disabled {% if cell.admin and cell.admin.matin %}checked{% endif %}>
+                                                            <input type="checkbox" name="midi" disabled {% if cell.admin and cell.admin.midi %}checked{% endif %}>
+                                                            <input type="checkbox" name="soir" disabled {% if cell.admin and cell.admin.soir %}checked{% endif %}>
+                                                        </div>
+                                                    {% else %}
+                                                        {% if cell.admin %}
+                                                            <small class="text-muted">Admin.</small>
+                                                        {% endif %}
+                                                    {% endif %}
                                                 </td>
                                                 {% endfor %}
                                             </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-8">
-                        <div class="card shadow-sm"> 
-                            <div class="card-body">
-                                {% if fonctionKey == 'infirmier' or fonctionKey == 'admin' %}
-                                    <form method="POST" action="{% url 'ajouter_suivi' hosp.id %}" class="mb-4 p-4 bg-light rounded border">
-                                        {% csrf_token %}
-                                        <h6 class="mb-3 text-uppercase text-secondary">Ajouter relevé (Signes Vitaux)</h6>
-                                        <div class="row">
-                                            <div class="col-md-4"><input name="ta" class="form-control mb-2" placeholder="TA" required></div>
-                                            <div class="col-md-4"><input name="pouls" class="form-control mb-2" placeholder="Pouls" required></div>
-                                            <div class="col-md-4"><input name="temp" class="form-control mb-2" placeholder="Temp (°C)" required></div>
-                                        </div>
-                                        <textarea name="etat_general" class="form-control mb-2" placeholder="État général" required></textarea>
-                                        <textarea name="soins_effectues" class="form-control mb-2" placeholder="Soins effectués"></textarea>
-                                        <button type="submit" class="btn btn-primary px-4">Valider le suivi</button>
-                                    </form>
-                                {% endif %}
-                                
-                                <h5 class="text-uppercase text-secondary mb-3">Historique des Signes Vitaux</h5>
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle">
-                                        <thead><tr><th>Date</th><th>TA</th><th>Pouls</th><th>Temp</th><th>État</th><th>Soins</th></tr></thead>
-                                        <tbody>
-                                            {% for s in suivis %}
+                                            {% empty %}
                                             <tr>
-                                                <td class="text-nowrap">{{ s.date_suivi|date:"d/m H:i" }}</td>
-                                                <td><span class="badge bg-info text-dark">{{ s.ta }}</span></td>
-                                                <td><span class="badge bg-warning text-dark">{{ s.pouls }}</span></td>
-                                                <td><span class="badge bg-danger text-white">{{ s.temp }}°C</span></td>
-                                                <td>{{ s.etat_general }}</td>
-                                                <td>{{ s.soins_effectues }}</td>
+                                                <td colspan="{{ jours|length|add:1 }}" class="text-center text-muted">Aucun médicament enregistré dans le kardex.</td>
                                             </tr>
                                             {% endfor %}
                                         </tbody>
                                     </table>
-                                    <div class="pagination">
-                                        {% if suivis.has_previous %}
-                                            <a href="?page={{ suivis.previous_page_number }}" class="btn btn-outline-primary btn-sm">Précédent</a>
-                                        {% endif %}
-                                        <span class="mx-3">Page {{ suivis.number }} sur {{ suivis.paginator.num_pages }}</span>
-                                        {% if suivis.has_next %}
-                                            <a href="?page={{ suivis.next_page_number }}" class="btn btn-outline-primary btn-sm">Suivant</a>
-                                        {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        {# Bloc Sortie de pharmacie pour le patient #}
+                        {% if fonctionKey == 'infirmier' or fonctionKey == 'admin' %}
+                            <div class="card shadow-sm mb-4">
+                                <div class="card-header card-header-primary">
+                                    Pharmacie interne
+                                </div>
+                                <div class="card-body">
+                                    <button type="button" class="btn btn-sm btn-info w-100" data-toggle="modal" data-target="#modalSortiePharmacie">
+                                        <i class="fa fa-box-open"></i> Sortie de pharmacie (patient)
+                                    </button>
+
+                                    {% if recap_sorties %}
+                                        <hr class="my-3">
+                                        <div class="suivi-section-title mb-2">Médicaments déjà sortis</div>
+                                        <ul class="list-unstyled mb-0" style="font-size: 0.85rem;">
+                                            {% for r in recap_sorties %}
+                                                <li>
+                                                    <strong>{{ r.lot__produit__nom }} {{ r.lot__produit__dosage }}</strong>
+                                                    – {{ r.total_quantite }} unité(s)
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Modal Sortie de pharmacie pour patient (Bootstrap 4 - design amélioré) -->
+                            <div class="modal fade" id="modalSortiePharmacie" tabindex="-1" role="dialog" aria-labelledby="modalSortiePharmacieLabel" aria-hidden="true">
+                                <div class="modal-dialog modal-xl" role="document">
+                                    <div class="modal-content">
+                                        <form method="POST" action="{% url 'ajouter_sortie_pour_hospitalisation' hosp.id %}">
+                                            {% csrf_token %}
+                                            <div class="modal-header bg-light">
+                                                <h5 class="modal-title" id="modalSortiePharmacieLabel">
+                                                    <i class="fa fa-box-open mr-2"></i>Sortie de pharmacie – {{ hosp.patient.noms }}
+                                                </h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body p-4">
+                                                <p class="text-muted mb-4">
+                                                    Sélectionnez les médicaments à sortir pour ce patient et indiquez la quantité pour chacun. 
+                                                    Le système vérifie automatiquement que la quantité ne dépasse pas le stock disponible.
+                                                </p>
+
+                                                <div class="table-responsive">
+                                                    <table class="table table-hover table-bordered mb-0" id="tableSortiePharmacie">
+                                                        <thead class="thead-light">
+                                                            <tr>
+                                                                <th style="width: 5%;"></th>
+                                                                <th style="width: 25%;">Médicament</th>
+                                                                <th style="width: 15%;">Dosage</th>
+                                                                <th style="width: 20%;">Lot</th>
+                                                                <th style="width: 10%;" class="text-center">Stock dispo</th>
+                                                                <th style="width: 25%;">Quantité à sortir</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for lot in lots_dispos %}
+                                                            <tr>
+                                                                <td class="text-center align-middle">
+                                                                    <input 
+                                                                        type="checkbox" 
+                                                                        class="form-check-input lot-checkbox" 
+                                                                        id="lot-{{ lot.id }}"
+                                                                        name="lots" 
+                                                                        value="{{ lot.id }}"
+                                                                    >
+                                                                </td>
+                                                                <td class="align-middle">
+                                                                    <strong>{{ lot.produit.nom }}</strong>
+                                                                </td>
+                                                                <td class="align-middle">
+                                                                    <span class="badge badge-secondary">{{ lot.produit.dosage }}</span>
+                                                                </td>
+                                                                <td class="align-middle">
+                                                                    <small class="text-muted">Lot :</small> {{ lot.numero_lot }}
+                                                                </td>
+                                                                <td class="align-middle text-center">
+                                                                    <span class="badge badge-success">{{ lot.quantite_actuelle }}</span>
+                                                                    <input type="hidden" class="stock-dispo" data-lot-id="{{ lot.id }}" value="{{ lot.quantite_actuelle }}">
+                                                                </td>
+                                                                <td class="align-middle">
+                                                                    <input 
+                                                                        type="number" 
+                                                                        class="form-control input-quantite" 
+                                                                        data-lot-id="{{ lot.id }}"
+                                                                        name="quantite_{{ lot.id }}" 
+                                                                        min="1" 
+                                                                        max="{{ lot.quantite_actuelle }}" 
+                                                                        value="0"
+                                                                        placeholder="Ex: 2"
+                                                                        disabled
+                                                                    >
+                                                                    <small class="text-muted d-block mt-1">
+                                                                        Max: {{ lot.quantite_actuelle }}
+                                                                    </small>
+                                                                </td>
+                                                            </tr>
+                                                            {% empty %}
+                                                            <tr>
+                                                                <td colspan="6" class="text-center text-muted py-4">
+                                                                    <i class="fa fa-info-circle mr-2"></i>
+                                                                    Aucun médicament disponible en stock pour le moment.
+                                                                </td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer bg-light">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                                                    <i class="fa fa-times mr-1"></i>Annuler
+                                                </button>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fa fa-check mr-1"></i>Enregistrer les sorties
+                                                </button>
+                                            </div>
+                                        </form>
                                     </div>
+                                </div>
+                            </div>
+
+                            <script>
+                                // Activer/désactiver le champ quantité selon la case cochée
+                                document.addEventListener('DOMContentLoaded', function () {
+                                    var checkboxes = document.querySelectorAll('.lot-checkbox');
+                                    checkboxes.forEach(function (cb) {
+                                        cb.addEventListener('change', function () {
+                                            var lotId = cb.value;
+                                            var input = document.querySelector('.input-quantite[data-lot-id="' + lotId + '"]');
+                                            if (cb.checked) {
+                                                input.disabled = false;
+                                                input.focus();
+                                            } else {
+                                                input.disabled = true;
+                                                input.value = 0;
+                                            }
+                                        });
+                                    });
+
+                                    // Validation côté client : vérifier que quantité <= stock
+                                    var form = document.querySelector('#modalSortiePharmacie form');
+                                    form.addEventListener('submit', function (e) {
+                                        var inputs = document.querySelectorAll('.input-quantite');
+                                        var hasError = false;
+                                        var messages = [];
+
+                                        inputs.forEach(function (input) {
+                                            if (input.disabled) return;
+
+                                            var lotId = input.getAttribute('data-lot-id');
+                                            var stockInput = document.querySelector('.stock-dispo[data-lot-id="' + lotId + '"]');
+                                            var stock = parseInt(stockInput.value, 10);
+                                            var qteStr = input.value.trim();
+                                            var qte = parseInt(qteStr, 10);
+
+                                            if (qteStr === '' || isNaN(qte) || qte <= 0) {
+                                                hasError = true;
+                                                messages.push("Quantité invalide pour le lot " + lotId + ".");
+                                                return;
+                                            }
+
+                                            if (qte > stock) {
+                                                hasError = true;
+                                                messages.push(
+                                                    "Stock insuffisant pour le lot " + lotId +
+                                                    ". Disponible : " + stock + ", demandé : " + qte + "."
+                                                );
+                                            }
+                                        });
+
+                                        if (hasError) {
+                                            e.preventDefault();
+                                            alert(messages.join("\n"));
+                                        }
+                                    });
+                                });
+                            </script>
+                        {% endif %}
+
+                    </div>
+
+                    <!-- Colonne droite : suivi clinique -->
+                    <div class="col-md-8">
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header card-header-muted">
+                                Suivi clinique
+                            </div>
+                            <div class="card-body">
+
+                                {# Infirmier / Admin : signes vitaux + soins + état général #}
+                                {% if fonctionKey == 'infirmier' or fonctionKey == 'admin' %}
+                                    <form method="POST" action="{% url 'ajouter_suivi' hosp.id %}" class="mb-4 p-4 bg-light rounded border">
+                                        {% csrf_token %}
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <div class="suivi-section-title">Relevé des signes vitaux (Infirmier)</div>
+                                            <span class="badge badge-role badge-role-infirmier">Infirmier</span>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <label class="suivi-form-label">TA</label>
+                                                <input name="ta" class="form-control mb-2" placeholder="Ex: 120/80" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="suivi-form-label">Pouls</label>
+                                                <input name="pouls" class="form-control mb-2" placeholder="Ex: 80 bpm" required>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="suivi-form-label">Température (°C)</label>
+                                                <input name="temp" class="form-control mb-2" placeholder="Ex: 37.5" required>
+                                            </div>
+                                        </div>
+                                        <label class="suivi-form-label">État général</label>
+                                        <textarea name="etat_general" class="form-control mb-2" placeholder="État général du patient" required></textarea>
+                                        <label class="suivi-form-label">Soins effectués</label>
+                                        <textarea name="soins_effectues" class="form-control mb-2" placeholder="Soins réalisés (pansements, perfusion, etc.)"></textarea>
+                                        <button type="submit" class="btn btn-primary px-4">Valider le suivi infirmier</button>
+                                    </form>
+                                {% endif %}
+
+                                {# Médecin / Admin : évolution clinique uniquement #}
+                                {% if fonctionKey == 'medecin' or fonctionKey == 'admin' %}
+                                    <form method="POST" action="{% url 'ajouter_suivi_medecin' hosp.id %}" class="mb-4 p-4 bg-white rounded border">
+                                        {% csrf_token %}
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <div class="suivi-section-title">Évolution clinique (Médecin)</div>
+                                            <span class="badge badge-role badge-role-medecin">Médecin</span>
+                                        </div>
+                                        <label class="suivi-form-label">État général / Commentaire médical</label>
+                                        <textarea name="etat_general_medecin" class="form-control mb-2" rows="3"
+                                                  placeholder="Décrire l'évolution clinique, décision thérapeutique, etc." required></textarea>
+                                        <button type="submit" class="btn btn-outline-primary px-4">Enregistrer l'évolution</button>
+                                    </form>
+                                {% endif %}
+                                
+                                <h5 class="text-uppercase text-secondary mb-3">Historique des suivis</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle table-historique">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 14%;">Date</th>
+                                                <th style="width: 8%;">TA</th>
+                                                <th style="width: 8%;">Pouls</th>
+                                                <th style="width: 8%;">Temp</th>
+                                                <th class="col-commentaire">État / Commentaire</th>
+                                                <th style="width: 12%;">Soins</th>
+                                                <th style="width: 12%;">Par</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for s in suivis %}
+                                            <tr>
+                                                <td class="text-nowrap">{{ s.date_suivi|date:"d/m/Y H:i" }}</td>
+                                                <td>
+                                                    {% if s.ta %}
+                                                        <span class="badge bg-info text-dark">{{ s.ta }}</span>
+                                                    {% else %}
+                                                        <span class="text-muted">-</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if s.pouls %}
+                                                        <span class="badge bg-warning text-dark">{{ s.pouls }}</span>
+                                                    {% else %}
+                                                        <span class="text-muted">-</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if s.temp %}
+                                                        <span class="badge bg-danger text-white">{{ s.temp }}°C</span>
+                                                    {% else %}
+                                                        <span class="text-muted">-</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="col-commentaire">{{ s.etat_general }}</td>
+                                                <td>{{ s.soins_effectues }}</td>
+                                                <td>
+                                                    {% if s.auteur %}
+                                                        <small class="text-muted d-block">
+                                                            {% with s.auteur as user %}
+                                                                {% with user.fonction.fonctionKey.roleName as r %}
+                                                                    {% if r == 'infirmier' %}
+                                                                        <span class="badge badge-role badge-role-infirmier">Infirmier</span>
+                                                                    {% elif r == 'medecin' %}
+                                                                        <span class="badge badge-role badge-role-medecin">Médecin</span>
+                                                                    {% else %}
+                                                                        <span class="badge badge-role badge-role-admin">{{ r|capfirst }}</span>
+                                                                    {% endif %}
+                                                                {% endwith %}
+                                                                {{ user.username }}
+                                                            {% endwith %}
+                                                        </small>
+                                                    {% else %}
+                                                        <small class="text-muted">N/A</small>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% empty %}
+                                            <tr>
+                                                <td colspan="7" class="text-center text-muted">Aucun suivi enregistré pour le moment.</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                    <nav aria-label="Pagination">
+                                        <ul class="pagination justify-content-center mt-2 mb-0">
+                                            {% if suivis.has_previous %}
+                                                <li class="page-item">
+                                                    <a class="page-link" href="?page={{ suivis.previous_page_number }}">Précédent</a>
+                                                </li>
+                                            {% endif %}
+                                            <li class="page-item active">
+                                                <span class="page-link">Page {{ suivis.number }} / {{ suivis.paginator.num_pages }}</span>
+                                            </li>
+                                            {% if suivis.has_next %}
+                                                <li class="page-item">
+                                                    <a class="page-link" href="?page={{ suivis.next_page_number }}">Suivant</a>
+                                                </li>
+                                            {% endif %}
+                                        </ul>
+                                    </nav>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
+                </div> <!-- row -->
             </div>
         </div>
     </div>

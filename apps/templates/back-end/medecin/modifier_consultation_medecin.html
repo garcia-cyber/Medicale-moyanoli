@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modifier Consultation - {{ consultation.triage.patient.noms }} - KITOKO</title>
+    {% include 'back-end/includes/css.html' %}
+    <style>
+        .examen-existant {
+            background-color: #f8f9fa;
+            border-left: 4px solid #28a745;
+        }
+        .examen-row {
+            transition: all 0.3s ease;
+        }
+        .examen-row:hover {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+                
+                <!-- Header -->
+                <div class="page-header">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h3 class="page-title">
+                                <i class="fa fa-edit"></i> Modifier Consultation
+                                <span class="badge badge-warning ml-2">Mode Modification</span>
+                            </h3>
+                            <ul class="breadcrumb">
+                                <li class="breadcrumb-item">
+                                    <a href="{% url 'liste_consultations' %}">Consultations</a>
+                                </li>
+                                <li class="breadcrumb-item active">Modification</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="close" data-dismiss="alert">&times;</button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Formulaire de modification -->
+                <form method="POST" action="">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <!-- Colonne Gauche : Informations Patient + Clinique -->
+                        <div class="col-md-7">
+                            <!-- Info Patient -->
+                            <div class="card shadow-sm mb-3">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fa fa-user"></i> Informations Patient
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Nom :</strong> {{ consultation.triage.patient.noms }}</p>
+                                            <p><strong>Âge :</strong> {{ consultation.triage.patient.age }} ans</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Sexe :</strong> {{ consultation.triage.patient.sexe }}</p>
+                                            <p><strong>Date :</strong> {{ consultation.date_creation|date:"d/m/Y à H:i" }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Données Cliniques -->
+                            <div class="card shadow-sm mb-3">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fa fa-stethoscope"></i> Données Cliniques
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">Motif de Consultation</label>
+                                        <textarea name="motif_consultation" class="form-control" rows="2">
+                                            {{ consultation.motif_consultation }}
+                                        </textarea>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">Antécédents</label>
+                                        <textarea name="antecedent" class="form-control" rows="2">
+                                            {{ consultation.antecedent }}
+                                        </textarea>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">Histoire de la Maladie</label>
+                                        <textarea name="histoire_maladie" class="form-control" rows="3">
+                                            {{ consultation.histoire_maladie }}
+                                        </textarea>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">Complément d'Anamnèse</label>
+                                        <textarea name="complement_d_anamnese" class="form-control" rows="2">
+                                            {{ consultation.complement_d_anamnese }}
+                                        </textarea>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="font-weight-bold">Examen Physique</label>
+                                        <textarea name="examen_physique" class="form-control" rows="3">
+                                            {{ consultation.examen_physique }}
+                                        </textarea>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="font-weight-bold text-danger">Hypothèse Diagnostique</label>
+                                        <textarea name="hypothese_diagnostique" class="form-control" rows="2">
+                                            {{ consultation.hypothese_diagnostique }}
+                                        </textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Colonne Droite : Examens + Prescriptions -->
+                        <div class="col-md-5">
+                            <!-- Examens Prescrits -->
+                            <div class="card shadow-sm mb-3">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fa fa-flask"></i> Examens Prescrits
+                                        <small class="text-muted">(Ajouter/Modifier)</small>
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Filtre par catégorie -->
+                                    <div class="form-group">
+                                        <label class="small font-weight-bold text-muted">Filtrer par catégorie :</label>
+                                        <select id="filter_categorie" class="form-control form-control-sm">
+                                            <option value="all">-- Toutes les catégories --</option>
+                                            {% regroup examens_disponibles by categorie as categorie_list %}
+                                            {% for cat in categorie_list %}
+                                                <option value="{{ cat.grouper }}">{{ cat.grouper }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <!-- Sélection d'examen -->
+                                    <div class="form-group row">
+                                        <div class="col-9">
+                                            <label class="small font-weight-bold text-muted">Ajouter un examen :</label>
+                                            <select id="select_examen" class="form-control form-control-sm">
+                                                <option value="">-- Choisir un examen --</option>
+                                                {% for ex in examens_disponibles %}
+                                                    <option value="{{ ex.id }}" data-cat="{{ ex.categorie }}" data-libelle="{{ ex.libelle }}">
+                                                        [{{ ex.categorie }}] {{ ex.libelle }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-3 d-flex align-items-end">
+                                            <button type="button" id="btn_add_examen" class="btn btn-success btn-block" style="height: 38px;">
+                                                <i class="fa fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div id="examens-container">
+                                        <table class="table table-sm table-bordered">
+                                            <thead class="bg-light">
+                                                <tr>
+                                                    <th>Examen</th>
+                                                    <th style="width: 80px;" class="text-center">Qté</th>
+                                                    <th style="width: 40px;"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="wrapper_examens">
+                                                <!-- Examens existants -->
+                                                {% for examen in examens_existants %}
+                                                    <tr id="exam_row_{{ examen.prestation.id }}" class="examen-existant">
+                                                        <td>
+                                                            <input type="hidden" name="examens_ids" value="{{ examen.prestation.id }}">
+                                                            <small class="badge badge-success">EXISTANT</small>
+                                                            <strong>{{ examen.prestation.libelle }}</strong>
+                                                            <br><small class="text-muted">{{ examen.prestation.categorie }}</small>
+                                                        </td>
+                                                        <td>
+                                                            <input type="number" 
+                                                                   name="qty_{{ examen.prestation.id }}" 
+                                                                   value="{{ examen.quantite }}" 
+                                                                   min="1" 
+                                                                   max="10"
+                                                                   class="form-control form-control-sm text-center">
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                                    onclick="$('#exam_row_{{ examen.prestation.id }}').remove();">
+                                                                <i class="fa fa-times"></i>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Ordonnance d'Urgence -->
+                            <div class="card shadow-sm mb-3">
+                                <div class="card-header bg-danger text-white">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fa fa-pills"></i> Ordonnance d'Urgence
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="medicaments-container">
+                                        {% if lignes_medocs %}
+                                            {% for ligne in lignes_medocs %}
+                                                <div class="medicament-row mb-2 p-2 border rounded">
+                                                    <div class="form-group mb-1">
+                                                        <label class="small font-weight-bold">Médicament</label>
+                                                        <input type="text" 
+                                                               name="nom_medicament" 
+                                                               value="{{ ligne.nom_medicament }}"
+                                                               class="form-control form-control-sm" 
+                                                               placeholder="Nom du médicament">
+                                                    </div>
+                                                    <div class="form-group mb-1">
+                                                        <label class="small font-weight-bold">Posologie</label>
+                                                        <input type="text" 
+                                                               name="posologie" 
+                                                               value="{{ ligne.posologie }}"
+                                                               class="form-control form-control-sm" 
+                                                               placeholder="Ex: 1 comprimé 3x/j">
+                                                    </div>
+                                                    <div class="form-group mb-0">
+                                                        <label class="small font-weight-bold">Durée</label>
+                                                        <input type="text" 
+                                                               name="duree" 
+                                                               value="{{ ligne.duree }}"
+                                                               class="form-control form-control-sm" 
+                                                               placeholder="Ex: 5 jours">
+                                                    </div>
+                                                    <button type="button" class="btn btn-sm btn-danger mt-1" 
+                                                            onclick="this.closest('.medicament-row').remove()">
+                                                        <i class="fa fa-trash"></i> Supprimer
+                                                    </button>
+                                                </div>
+                                            {% endfor %}
+                                        {% else %}
+                                            <div class="medicament-row mb-2 p-2 border rounded">
+                                                <div class="form-group mb-1">
+                                                    <label class="small font-weight-bold">Médicament</label>
+                                                    <input type="text" name="nom_medicament" class="form-control form-control-sm" placeholder="Nom du médicament">
+                                                </div>
+                                                <div class="form-group mb-1">
+                                                    <label class="small font-weight-bold">Posologie</label>
+                                                    <input type="text" name="posologie" class="form-control form-control-sm" placeholder="Ex: 1 comprimé 3x/j">
+                                                </div>
+                                                <div class="form-group mb-0">
+                                                    <label class="small font-weight-bold">Durée</label>
+                                                    <input type="text" name="duree" class="form-control form-control-sm" placeholder="Ex: 5 jours">
+                                                </div>
+                                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="this.closest('.medicament-row').remove()">
+                                                    <i class="fa fa-trash"></i> Supprimer
+                                                </button>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <button type="button" class="btn btn-sm btn-outline-primary btn-block" onclick="ajouterMedicament()">
+                                        <i class="fa fa-plus"></i> Ajouter un médicament
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Boutons d'action -->
+                            <div class="card shadow-sm">
+                                <div class="card-body">
+                                    <button type="submit" class="btn btn-warning btn-block btn-lg">
+                                        <i class="fa fa-save"></i> Enregistrer les Modifications
+                                    </button>
+                                    <a href="{% url 'liste_consultations' %}" class="btn btn-secondary btn-block mt-2">
+                                        <i class="fa fa-arrow-left"></i> Retour
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+    
+    <script>
+    // --- FILTRAGE DYNAMIQUE DES EXAMENS ---
+    $(document).ready(function() {
+        var allExamenOptions = $('#select_examen option').clone();
+
+        $('#filter_categorie').on('change', function() {
+            var selectedCat = $(this).val();
+            $('#select_examen').empty();
+            
+            allExamenOptions.each(function() {
+                var optionCat = $(this).data('cat');
+                if (selectedCat === 'all' || !optionCat || optionCat === selectedCat) {
+                    $('#select_examen').append($(this).clone());
+                }
+            });
+            $('#select_examen').val('').trigger('change');
+        });
+
+        // --- AJOUT DES EXAMENS ---
+        $('#btn_add_examen').on('click', function() {
+            var selectedOption = $('#select_examen option:selected');
+            var exId = selectedOption.val();
+            var exLibelle = selectedOption.data('libelle');
+            var exCat = selectedOption.data('cat');
+
+            if (!exId) {
+                alert("Veuillez sélectionner un examen d'abord.");
+                return;
+            }
+
+            if ($('#exam_row_' + exId).length > 0) {
+                alert("Cet examen a déjà été ajouté.");
+                return;
+            }
+
+            var htmlRow = `
+                <tr id="exam_row_${exId}" class="examen-row">
+                    <td>
+                        <input type="hidden" name="examens_ids" value="${exId}">
+                        <small class="badge badge-info">NOUVEAU</small> ${exLibelle}
+                        <br><small class="text-muted">${exCat}</small>
+                    </td>
+                    <td>
+                        <input type="number" name="qty_${exId}" value="1" min="1" max="10" 
+                               class="form-control form-control-sm text-center">
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                onclick="$('#exam_row_${exId}').remove();">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+            $('#wrapper_examens').append(htmlRow);
+            $('#select_examen').val('').trigger('change');
+        });
+    });
+
+    function ajouterMedicament() {
+        const container = document.getElementById('medicaments-container');
+        const newRow = document.createElement('div');
+        newRow.className = 'medicament-row mb-2 p-2 border rounded';
+        newRow.innerHTML = `
+            <div class="form-group mb-1">
+                <label class="small font-weight-bold">Médicament</label>
+                <input type="text" name="nom_medicament" class="form-control form-control-sm" placeholder="Nom du médicament">
+            </div>
+            <div class="form-group mb-1">
+                <label class="small font-weight-bold">Posologie</label>
+                <input type="text" name="posologie" class="form-control form-control-sm" placeholder="Ex: 1 comprimé 3x/j">
+            </div>
+            <div class="form-group mb-0">
+                <label class="small font-weight-bold">Durée</label>
+                <input type="text" name="duree" class="form-control form-control-sm" placeholder="Ex: 5 jours">
+            </div>
+            <button type="button" class="btn btn-sm btn-danger mt-1" onclick="this.closest('.medicament-row').remove()">
+                <i class="fa fa-trash"></i> Supprimer
+            </button>
+        `;
+        container.appendChild(newRow);
+    }
+    </script>
+</body>
+</html>

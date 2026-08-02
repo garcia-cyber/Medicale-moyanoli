@@ -86,30 +86,40 @@ urlpatterns =[
     path('infirmerie/registre-global/', views.liste_globale_triage, name='liste_globale_triage'),
     path('infirmerie/historique/<int:patient_id>/', views.historique_signes_vitaux, name='historique_signes_vitaux'),
 
-    # ==================================
-    # MEDECIN
-    path('medecin/consultations-en-attente/', views.liste_consultation_medecin, name='liste_consultation_medecin'),
-    path('medecin/marquer-consulte/<int:sv_id>/', views.marquer_consulte, name='marquer_consulte'),
-    path('consultation/<int:triage_id>/', views.consultation_medicale, name='consultation_medicale'),
-    path('medecin/consultations/historique/', views.liste_consultations_terminees, name='liste_consultations'),
-    path('consultation/<int:pk>/', views.detail_consultation, name='detail_consultation'),
-    path('consultations/ordonnances-urgence/', views.liste_ordonnances_urgence, name='liste_ordonnances_urgence'),
-    path('medecin/salle-d-attente/', views.liste_attente_ordonnance_view, name='liste_attente_medecin'),
-    path('imprimer-consultation/<int:consultation_id>/', views.imprimer_consultation, name='imprimer_consultation'),
-    path('medecin/ordonnances-delivrees/', views.liste_ordonnances_delivrees_view, name='liste_ordonnances_delivrees'),
-    path('imprimer-resultat/<int:examen_id>/', views.imprimer_resultat, name='imprimer_resultat'),
-    path('medecin/enregistrer-ordonnance/<int:triage_id>/', views.enregistrer_ordonnance_view, name='enregistrer_ordonnance'),
-    path('consultation/<int:consultation_id>/ordonnance-urgence/',views.enregistrer_ordonnance_urgence,name='enregistrer_ordonnance_urgence'),
-    path('consultations/<int:consultation_id>/prescrire-urgence/', views.prescrire_ordonnance_urgence_rapide, name='prescrire_ordonnance_urgence_rapide'),
-    path('medecin/liste-patients/', views.liste_patients_urgence, name='liste_patients_urgence'),
-    path('ordonnance/<int:pk>/imprimer/', views.imprimer_ordonnance_urgence, name='imprimer_ordonnance'),
-    path('ordonnance/<int:pk>/modifierUrgence/', views.modifier_ordonnance_urgence, name='modifier_ordonnance'),
+   # ==================================
+# MEDECIN
+path('medecin/consultations-en-attente/', views.liste_consultation_medecin, name='liste_consultation_medecin'),
+path('medecin/marquer-consulte/<int:sv_id>/', views.marquer_consulte, name='marquer_consulte'),
+
+# ✅ CONSULTATION - Ajouter le pattern avec mode
+path('consultation/<int:triage_id>/', views.consultation_medicale, name='consultation_medicale'),
+path('consultation/<int:triage_id>/<str:mode>/', views.consultation_medicale, name='consultation_medicale_mode'),  # ✅ NOUVEAU
+
+path('medecin/consultations/historique/', views.liste_consultations_terminees, name='liste_consultations'),
+path('consultation/<int:pk>/', views.detail_consultation, name='detail_consultation'),
+path('consultations/ordonnances-urgence/', views.liste_ordonnances_urgence, name='liste_ordonnances_urgence'),
+path('medecin/salle-d-attente/', views.liste_attente_ordonnance_view, name='liste_attente_medecin'),
+path('imprimer-consultation/<int:consultation_id>/', views.imprimer_consultation, name='imprimer_consultation'),
+path('medecin/ordonnances-delivrees/', views.liste_ordonnances_delivrees_view, name='liste_ordonnances_delivrees'),
+path('imprimer-resultat/<int:examen_id>/', views.imprimer_resultat, name='imprimer_resultat'),
+path('medecin/enregistrer-ordonnance/<int:triage_id>/', views.enregistrer_ordonnance_view, name='enregistrer_ordonnance'),
+path('consultation/<int:consultation_id>/ordonnance-urgence/',views.enregistrer_ordonnance_urgence,name='enregistrer_ordonnance_urgence'),
+path('consultations/<int:consultation_id>/prescrire-urgence/', views.prescrire_ordonnance_urgence_rapide, name='prescrire_ordonnance_urgence_rapide'),
+path('medecin/liste-patients/', views.liste_patients_urgence, name='liste_patients_urgence'),
+path('ordonnance/<int:pk>/imprimer/', views.imprimer_ordonnance_urgence, name='imprimer_ordonnance'),
+path('ordonnance/<int:pk>/modifierUrgence/', views.modifier_ordonnance_urgence, name='modifier_ordonnance'),
+path('modifier-consultation/<int:sv_id>/', views.modifier_consultation, name='modifier_consultation'),
+path('medecin/modifier-consultation/<int:consultation_id>/', views.modifier_consultation_medecin, name='modifier_consultation_medecin'),
 
 
     # ================================
     # CAISSE
     path('caisse/file-d-attente/', views.liste_attente_caisse, name='liste_attente_caisse'),
     path('caisse/payer-examens/<int:consultation_id>/', views.encaisser_examens_prescrits, name='encaisser_examens_prescrits'),
+    path('caisse/ajouter/', views.ajouter_epargne, name='ajouter_epargne'),
+    path('caisse/liste/', views.liste_epargnes, name='liste_epargnes'),
+    path('caisse/dashboard/', views.dashboard_caisse, name='dashboard_caisse'),
+    path('caisse/desactiver/<int:pk>/', views.desactiver_epargne, name='desactiver_epargne'),
 
 
     # ===============================
@@ -117,6 +127,7 @@ urlpatterns =[
     # URL pour l'espace technique (Laboratoire / Radiologie)
     path('technique/examens-a-realiser/', views.liste_examens_techniques, name='liste_examens_techniques'),
     path('technique/saisir-resultats/<int:consultation_id>/', views.saisir_resultats_examens, name='saisir_resultats_examens'),
+    path('modifier-resultats/<int:consultation_id>/', views.modifier_resultats_examens, name='modifier_resultats_examens'),
 
     # ================================
     # EXAMENS
@@ -144,6 +155,8 @@ urlpatterns =[
     path('kardex/changer-statut/<int:kardex_id>/', views.changer_statut_kardex, name='changer_statut_kardex'),
     path('payer-hospitalisation/<int:hosp_id>/', views.enregistrer_paiement_hospitalisation, name='payer_hospitalisation'),
     path('hospitalisation/modifier/<int:hospitalisation_id>/', views.modifier_hospitalisation_view, name='modifier_hospitalisation'),
+    path('hospitalisation/<int:hosp_id>/suivi-medecin/', views.ajouter_suivi_medecin, name='ajouter_suivi_medecin'),
+    path('hospitalisation/<int:hosp_id>/sortie-pharmacie/', views.ajouter_sortie_pour_hospitalisation, name='ajouter_sortie_pour_hospitalisation'),
 
 
     # ====================================

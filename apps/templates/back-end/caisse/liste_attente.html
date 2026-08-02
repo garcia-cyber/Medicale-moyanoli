@@ -4,9 +4,172 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
-        <title>KITOKO - Attente Facturation Caisse</title>
+        <title>File d'attente Caisse - KITOKO</title>
         
         {% include 'back-end/includes/css.html' %}
+        <style>
+            /* Style banque professionnelle */
+            .page-header {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                border-radius: 10px;
+                padding: 25px;
+                margin-bottom: 30px;
+                box-shadow: 0 4px 15px rgba(30, 60, 114, 0.3);
+            }
+            
+            .page-title {
+                color: #ffffff !important;
+                font-weight: 600;
+                margin-bottom: 10px;
+            }
+            
+            .breadcrumb-item a {
+                color: #e0e7ff !important;
+            }
+            
+            .breadcrumb-item.active {
+                color: #ffffff !important;
+            }
+            
+            .card {
+                border: none;
+                border-radius: 12px;
+                box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+            }
+            
+            .card-header {
+                background: #f8f9fc;
+                border-bottom: 2px solid #e3e6f0;
+                border-radius: 12px 12px 0 0 !important;
+                padding: 20px 25px;
+            }
+            
+            .thead-dark {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%) !important;
+            }
+            
+            .table thead th {
+                border: none;
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 13px;
+                letter-spacing: 0.5px;
+                padding: 15px 20px;
+                color: #ffffff;
+            }
+            
+            .table tbody td {
+                padding: 15px 20px;
+                vertical-align: middle;
+                border-color: #e3e6f0;
+                font-size: 14px;
+            }
+            
+            .table-hover tbody tr:hover {
+                background-color: #f8f9fc;
+                transition: all 0.2s ease;
+            }
+            
+            .badge-light-info {
+                background-color: #e3f2fd;
+                color: #1976d2;
+                font-weight: 600;
+                padding: 8px 15px;
+                border-radius: 6px;
+            }
+            
+            .badge-warning {
+                background-color: #fff3cd;
+                color: #856404;
+                font-weight: 600;
+                padding: 8px 15px;
+                border-radius: 6px;
+            }
+            
+            .btn-success {
+                background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+                border: none;
+                font-weight: 600;
+                padding: 10px 25px;
+                border-radius: 8px;
+                transition: all 0.3s ease;
+                box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+            }
+            
+            .btn-success:hover {
+                background: linear-gradient(135deg, #218838 0%, #1e7e34 100%);
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+            }
+            
+            .search-form .form-control {
+                border: 2px solid #e3e6f0;
+                border-radius: 8px 0 0 8px;
+                padding: 12px 20px;
+                font-size: 14px;
+                transition: all 0.3s ease;
+            }
+            
+            .search-form .form-control:focus {
+                border-color: #1e3c72;
+                box-shadow: 0 0 0 0.2rem rgba(30, 60, 114, 0.15);
+            }
+            
+            .search-form .btn-primary {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                border: none;
+                border-radius: 0 8px 8px 0;
+                padding: 12px 25px;
+                font-weight: 600;
+            }
+            
+            .search-form .btn-secondary {
+                border-radius: 8px;
+                margin-left: 10px;
+            }
+            
+            .amount-display {
+                font-family: 'Courier New', monospace;
+                font-weight: 700;
+                color: #dc3545;
+                font-size: 16px;
+                background: #fff5f5;
+                padding: 8px 15px;
+                border-radius: 6px;
+                display: inline-block;
+                border: 1px solid #f8d7da;
+            }
+            
+            .patient-info {
+                font-weight: 500;
+                color: #2c3e50;
+            }
+            
+            .doctor-info {
+                color: #1e3c72;
+                font-weight: 500;
+            }
+            
+            .empty-state {
+                padding: 60px 20px;
+                background: #f8f9fc;
+                border-radius: 10px;
+            }
+            
+            .empty-state i {
+                color: #28a745;
+                margin-bottom: 20px;
+            }
+            
+            .stat-card {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                border-radius: 12px;
+                padding: 25px;
+                color: white;
+                margin-bottom: 25px;
+                box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            }
+        </style>
     </head>
     <body>
         <div class="main-wrapper">
@@ -20,9 +183,11 @@
                     <div class="page-header">
                         <div class="row align-items-center">
                             <div class="col">
-                                <h3 class="page-title"><i class="fa fa-money"></i> Guichet de Caisse</h3>
+                                <h3 class="page-title">
+                                    <i class="fa fa-university"></i> Guichet de Caisse
+                                </h3>
                                 <ul class="breadcrumb">
-                                    <li class="breadcrumb-item"><a href="#">Accueil</a></li>
+                                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Accueil</a></li>
                                     <li class="breadcrumb-item active">Examens en attente de paiement</li>
                                 </ul>
                             </div>
@@ -44,27 +209,44 @@
                         </div>
                     {% endif %}
 
-                    <div class="row mb-3">
+                    <div class="row mb-4">
                         <div class="col-md-12">
-                            <form method="GET" action="" class="search-form">
-                                <div class="input-group">
-                                    <input type="text" name="q" class="form-control" placeholder="Rechercher par nom de patient, code unique ou médecin..." value="{{ request.GET.q }}">
-                                    <div class="input-group-append">
-                                        <button class="btn btn-primary" type="submit">
-                                            <i class="fa fa-search"></i> Filtrer
-                                        </button>
-                                        {% if request.GET.q %}
-                                            <a href="?" class="btn btn-secondary">Réinitialiser</a>
-                                        {% endif %}
-                                    </div>
+                            <div class="card">
+                                <div class="card-body">
+                                    <form method="GET" action="" class="search-form">
+                                        <div class="input-group">
+                                            <input type="text" name="q" class="form-control" 
+                                                   placeholder="🔍 Rechercher par nom de patient, code unique..." 
+                                                   value="{{ query|default:'' }}">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-primary" type="submit">
+                                                    <i class="fa fa-search"></i> Rechercher
+                                                </button>
+                                                {% if query %}
+                                                    <a href="?" class="btn btn-secondary">
+                                                        <i class="fa fa-times"></i> Réinitialiser
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </form>
                                 </div>
-                            </form>
+                            </div>
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-12">
-                            <div class="card shadow-sm">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0 text-primary">
+                                        <i class="fa fa-list"></i> 
+                                        Liste des patients en attente de facturation
+                                        {% if consultations %}
+                                            <span class="badge badge-light float-right">{{ consultations|length }} patient(s)</span>
+                                        {% endif %}
+                                    </h5>
+                                </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
                                         <table class="table table-hover custom-table mb-0 datatable">
@@ -73,9 +255,9 @@
                                                     <th>Date & Heure</th>
                                                     <th>Code Patient</th>
                                                     <th>Nom du Patient</th>
-                                                    <th>Médecin</th>
+                                                    <th>Médecin Traitant</th>
                                                     <th>Statut</th>
-                                                    <th>Reste à Payer</th>
+                                                    <th>Montant à Payer</th>
                                                     <th class="text-right">Action</th>
                                                 </tr>
                                             </thead>
@@ -83,40 +265,68 @@
                                                 {% for c in consultations %}
                                                 <tr>
                                                     <td>
-                                                        <strong>{{ c.date_creation|date:"d/m/Y" }}</strong><br>
-                                                        <small class="text-muted">{{ c.date_creation|date:"H:i" }}</small>
+                                                        <div>
+                                                            <strong>{{ c.date_creation|date:"d/m/Y" }}</strong>
+                                                        </div>
+                                                        <small class="text-muted">
+                                                            <i class="fa fa-clock-o"></i> {{ c.date_creation|date:"H:i" }}
+                                                        </small>
                                                     </td>
-                                                    <td><span class="badge badge-light-info">{{ c.triage.patient.code_patient }}</span></td>
                                                     <td>
-                                                        <strong>{{ c.triage.patient.noms }}</strong><br>
-                                                        <small class="text-muted">{{ c.triage.patient.age }} ans</small>
+                                                        <span class="badge badge-light-info">
+                                                            <i class="fa fa-id-card"></i> {{ c.triage.patient.code_patient }}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <div class="patient-info">
+                                                            <strong>{{ c.triage.patient.noms }}</strong>
+                                                        </div>
+                                                        <small class="text-muted">
+                                                            <i class="fa fa-birthday-cake"></i> {{ c.triage.patient.age }} ans
+                                                        </small>
                                                     </td>
                                                     <td>
                                                         {% if c.medecin %}
-                                                            <i class="fa fa-user-md text-primary"></i> Dr. {{ c.medecin.get_full_name|default:c.medecin.username }}
+                                                            <div class="doctor-info">
+                                                                <i class="fa fa-user-md"></i> Dr. {{ c.medecin.get_full_name|default:c.medecin.username }}
+                                                            </div>
                                                         {% else %}
-                                                            <i class="fa fa-user-md text-muted"></i> <small>Non assigné</small>
+                                                            <small class="text-muted">
+                                                                <i class="fa fa-user-times"></i> Non assigné
+                                                            </small>
                                                         {% endif %}
                                                     </td>
                                                     <td>
-                                                        <span class="badge badge-warning">À Facturer</span>
+                                                        <span class="badge badge-warning">
+                                                            <i class="fa fa-exclamation-triangle"></i> À Facturer
+                                                        </span>
                                                     </td>
                                                     <td>
-                                                        <strong class="text-danger" style="font-size: 16px;">
-                                                            {{ c.reste_a_payer|floatformat:2 }} USD
-                                                        </strong>
+                                                        <div class="amount-display">
+                                                            <i class="fa fa-dollar-sign"></i> {{ c.reste_a_payer|floatformat:2 }} USD
+                                                        </div>
                                                     </td>
                                                     <td class="text-right">
-                                                        <a href="{% url 'encaisser_examens_prescrits' c.id %}" class="btn btn-sm btn-success px-3 shadow-sm">
+                                                        <a href="{% url 'encaisser_examens_prescrits' c.id %}" 
+                                                           class="btn btn-sm btn-success">
                                                             <i class="fa fa-money"></i> Encaisser
                                                         </a>
                                                     </td>
                                                 </tr>
                                                 {% empty %}
                                                 <tr>
-                                                    <td colspan="7" class="text-center text-muted py-5">
-                                                        <i class="fa fa-check-circle fa-3x text-success"></i>
-                                                        <h5 class="text-secondary font-weight-normal">Aucun examen en attente de paiement</h5>
+                                                    <td colspan="7" class="text-center empty-state">
+                                                        <i class="fa fa-check-circle fa-4x"></i>
+                                                        <h4 class="text-secondary font-weight-normal mt-3">
+                                                            Aucun examen en attente de paiement
+                                                        </h4>
+                                                        <p class="text-muted">Tous les patients ont été facturés</p>
+                                                        {% if query %}
+                                                            <p class="text-muted mt-2">
+                                                                <i class="fa fa-info-circle"></i> 
+                                                                Essayez de modifier votre recherche
+                                                            </p>
+                                                        {% endif %}
                                                     </td>
                                                 </tr>
                                                 {% endfor %}

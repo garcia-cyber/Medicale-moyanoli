@@ -11,14 +11,66 @@
         .card-header { background: #ffffff; border-bottom: 1px solid #f0f0f0; padding: 20px; border-radius: 12px 12px 0 0 !important; }
         .table thead { background: #f8f9fa; color: #6c757d; font-size: 11px; text-transform: uppercase; }
         .avatar-medical { background: #e3f2fd; color: #1976d2; font-weight: bold; border-radius: 8px; width: 45px; height: 45px; display: inline-flex; align-items: center; justify-content: center; }
-        .btn-medical { background: #28a745; color: #fff; border-radius: 6px; padding: 6px 15px; border: none; }
-        .btn-medical:hover { background: #218838; color: #fff; }
-        .btn-finished { background: #e9ecef; color: #6c757d; cursor: not-allowed; border-radius: 6px; padding: 6px 15px; border: none; }
+        
+        /* Boutons */
+        .btn-saisir { 
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%); 
+            color: #fff; 
+            border-radius: 20px; 
+            padding: 8px 18px; 
+            border: none;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn-saisir:hover { 
+            background: linear-gradient(135deg, #218838 0%, #1ba87e 100%);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+        }
+        .btn-modifier { 
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%); 
+            color: #fff; 
+            border-radius: 20px; 
+            padding: 8px 18px; 
+            border: none;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(23, 162, 184, 0.3);
+            transition: all 0.3s ease;
+        }
+        .btn-modifier:hover { 
+            background: linear-gradient(135deg, #138496 0%, #117a8b 100%);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(23, 162, 184, 0.4);
+        }
+        
         .badge-type { font-size: 10px; padding: 3px 8px; border-radius: 4px; }
         .info-financiere { font-size: 11px; font-weight: 600; display: block; margin-top: 4px; }
         .info-financiere.simple { color: #dc3545; }
         .info-financiere.fidele { color: #28a745; }
         .info-financiere.conventionne { color: #17a2b8; }
+        
+        /* Statut des examens */
+        .examen-item { 
+            display: inline-flex; 
+            align-items: center; 
+            margin: 3px 0; 
+            padding: 4px 10px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+        .statut-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .statut-indicator.done { background: #28a745; }
+        .statut-indicator.pending { background: #ffc107; }
         
         /* Responsive Table */
         @media (max-width: 768px) {
@@ -97,10 +149,9 @@
                                                 </td>
                                                 <td data-label="Examens">
                                                     {% for ex in item.examens %}
-                                                        <div class="mb-1">
-                                                            <span class="badge {% if ex.est_deja_fait %}badge-light text-muted{% else %}badge-info{% endif %}">
-                                                                {{ ex.libelle }}
-                                                            </span>
+                                                        <div class="examen-item">
+                                                            <span class="statut-indicator {% if ex.est_deja_fait %}done{% else %}pending{% endif %}"></span>
+                                                            {{ ex.libelle }}
                                                         </div>
                                                     {% empty %}
                                                         <small class="text-muted">Aucun examen</small>
@@ -110,10 +161,14 @@
                                                     <small class="text-primary font-weight-bold">Dr. {{ item.medecin }}</small>
                                                 </td>
                                                 <td data-label="Action" class="text-center">
+                                                    {# ✅ Si TOUS les examens sont terminés → "Modifier" #}
+                                                    {# ✅ Si au moins 1 examen en attente → "Saisir Résultats" #}
                                                     {% if item.tout_traite %}
-                                                        <button class="btn btn-finished btn-sm" disabled><i class="fa fa-check-circle mr-1"></i> Terminé</button>
+                                                        <a href="{% url 'modifier_resultats_examens' item.consultation_id %}" class="btn btn-modifier btn-sm">
+                                                            <i class="fa fa-edit mr-1"></i> Modifier
+                                                        </a>
                                                     {% else %}
-                                                        <a href="{% url 'saisir_resultats_examens' item.consultation_id %}" class="btn btn-medical btn-sm">
+                                                        <a href="{% url 'saisir_resultats_examens' item.consultation_id %}" class="btn btn-saisir btn-sm">
                                                             <i class="fa fa-flask mr-1"></i> Saisir Résultats
                                                         </a>
                                                     {% endif %}

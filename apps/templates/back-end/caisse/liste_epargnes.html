@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+        <title>Liste des Épargnes - Caisse</title>
+        {% include 'back-end/includes/css.html' %}
+    </head>
+    <body>
+        <div class="main-wrapper">
+            {% include 'back-end/includes/header.html' %}
+            {% include 'back-end/includes/sidebar.html' %}
+            
+            <div class="page-wrapper">
+                <div class="content container-fluid">
+                    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+                        <h3 class="page-title">📦 Liste des Épargnes</h3>
+                        <div>
+                            <a href="{% url 'ajouter_epargne' %}" class="btn btn-success">
+                                <i class="fa fa-plus"></i> Nouvelle Épargne
+                            </a>
+                            <a href="{% url 'dashboard_caisse' %}" class="btn btn-primary">
+                                <i class="fa fa-chart-line"></i> Dashboard
+                            </a>
+                        </div>
+                    </div>
+
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+                                {{ message|linebreaksbr }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Cartes de statistiques -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50">💵 Entrées (Paiements)</h6>
+                                    <h3 class="mb-0">{{ solde_usd|floatformat:2 }} USD</h3>
+                                    <small>Solde disponible</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50">💵 Entrées (Paiements)</h6>
+                                    <h3 class="mb-0">{{ solde_cdf|floatformat:2 }} CDF</h3>
+                                    <small>Solde disponible</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-warning text-dark">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">📦 Total Épargné (USD)</h6>
+                                    <h3 class="mb-0">{{ total_epargne_usd|floatformat:2 }} USD</h3>
+                                    <small>Épargnes actives</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card shadow-sm border-0 bg-info text-white">
+                                <div class="card-body text-center">
+                                    <h6 class="text-white-50">📦 Total Épargné (CDF)</h6>
+                                    <h3 class="mb-0">{{ total_epargne_cdf|floatformat:2 }} CDF</h3>
+                                    <small>Épargnes actives</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tableau des épargnes -->
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fa fa-list"></i> Toutes les épargnes</h5>
+                            <span class="badge bg-primary">{{ epargnes.count }} épargnes</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-striped mb-0">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Date</th>
+                                            <th>Objectif</th>
+                                            <th>Description</th>
+                                            <th>Paiement lié</th>
+                                            <th>Montant</th>
+                                            <th>Devise</th>
+                                            <th>Caissier</th>
+                                            <th>Statut</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for epargne in epargnes %}
+                                            <tr>
+                                                <td><strong>{{ epargne.id }}</strong></td>
+                                                <td>{{ epargne.date_epargne|date:"d/m/Y H:i" }}</td>
+                                                <td>
+                                                    <span class="badge bg-{{ epargne.get_objet_display|lower|cut:' '|default:'secondary' }}">
+                                                        {{ epargne.get_objet_display }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    {% if epargne.description %}
+                                                        {{ epargne.description|truncatechars:30 }}
+                                                    {% else %}
+                                                        <span class="text-muted">-</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if epargne.paiement %}
+                                                        <a href="#" class="text-primary">
+                                                            {{ epargne.paiement.service }}
+                                                        </a>
+                                                    {% else %}
+                                                        <span class="text-muted">-</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <strong class="text-success">{{ epargne.montant_epargne|floatformat:2 }}</strong>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-{{ epargne.devise|lower }}">
+                                                        {{ epargne.devise }}
+                                                    </span>
+                                                </td>
+                                                <td>{{ epargne.caissier.username }}</td>
+                                                <td>
+                                                    {% if epargne.est_actif %}
+                                                        <span class="badge bg-success">✅ Active</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">❌ Désactivée</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="text-end">
+                                                    {% if epargne.est_actif %}
+                                                        <a href="{% url 'desactiver_epargne' epargne.pk %}" 
+                                                           class="btn btn-sm btn-outline-danger"
+                                                           onclick="return confirm('Êtes-vous sûr de vouloir désactiver cette épargne ? L\'argent sera remis en circulation.')">
+                                                            <i class="fa fa-times"></i> Désactiver
+                                                        </a>
+                                                    {% else %}
+                                                        <span class="text-muted">Désactivée</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="10" class="text-center py-5">
+                                                    <i class="fa fa-piggy-bank fa-3x text-muted mb-3"></i>
+                                                    <p class="text-muted">Aucune épargne enregistrée</p>
+                                                    <a href="{% url 'ajouter_epargne' %}" class="btn btn-primary">
+                                                        <i class="fa fa-plus"></i> Créer la première épargne
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                    {% if epargnes %}
+                                        <tfoot class="bg-light">
+                                            <tr>
+                                                <th colspan="5" class="text-end">TOTAL GÉNÉRAL :</th>
+                                                <th colspan="2">
+                                                    <strong class="text-success">
+                                                        {{ total_epargne_usd|floatformat:2 }} USD / 
+                                                        {{ total_epargne_cdf|floatformat:2 }} CDF
+                                                    </strong>
+                                                </th>
+                                                <th colspan="3"></th>
+                                            </tr>
+                                        </tfoot>
+                                    {% endif %}
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Explication -->
+                    <div class="card shadow-sm border-0 mt-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fa fa-info-circle"></i> Comment ça marche ?</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>💰 Calcul du solde disponible</h6>
+                                    <p class="text-muted">
+                                        Le solde est calculé automatiquement :
+                                        <br>
+                                        <code class="bg-light p-2 rounded">
+                                            Solde = Total Paiements - Total Dépenses - Total Épargnes
+                                        </code>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>📦 Utilité de l'épargne</h6>
+                                    <p class="text-muted">
+                                        L'épargne permet de mettre de l'argent de côté pour :
+                                    </p>
+                                    <ul class="text-muted">
+                                        <li>Investissements futurs</li>
+                                        <li>Fonds d'urgence</li>
+                                        <li>Achat d'équipement</li>
+                                        <li>Projets spéciaux</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        {% include 'back-end/includes/js.html' %}
+    </body>
+</html>
