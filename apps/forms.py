@@ -738,10 +738,19 @@ class PrescriptionDialyseForm(forms.ModelForm):
         ]
         widgets = {
             "patient": forms.Select(attrs={"class": "form-control"}),
-            "nom_patient_externe": forms.TextInput(attrs={"class": "form-control", "placeholder": "Nom du patient externe"}),
+            "nom_patient_externe": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Nom du patient externe"
+            }),
             "sexe_patient_externe": forms.Select(attrs={"class": "form-control"}),
-            "age_patient_externe": forms.TextInput(attrs={"class": "form-control", "placeholder": "Âge"}),
-            "telephone_patient_externe": forms.TextInput(attrs={"class": "form-control", "placeholder": "Téléphone"}),
+            "age_patient_externe": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Âge"
+            }),
+            "telephone_patient_externe": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Téléphone"
+            }),
             "prestation": forms.Select(attrs={"class": "form-control"}),
             "date_debut": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
             "date_fin": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
@@ -765,7 +774,15 @@ class PrescriptionDialyseForm(forms.ModelForm):
         self.fields["prestation"].required = True
 
         self.fields["patient"].empty_label = "Choisir un patient"
-        self.fields["prestation"].empty_label = "Choisir une prestation"
+        # Texte explicite pour montrer que seules les prestations dialyse sont affichées
+        self.fields["prestation"].empty_label = "Choisir une prestation de dialyse"
+
+        # FILTRER PRESTATION : uniquement catégorie DIALYSE (et actives)
+        self.fields["prestation"].queryset = (
+            Prestation.objects
+            .filter(categorie="DIALYSE", actif=True)
+            .order_by("libelle")
+        )
 
     def clean(self):
         cleaned_data = super().clean()

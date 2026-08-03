@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+    <title>Impressions des paiements - Dialyse - Moyanoli ERP</title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --line: #e2e8f0;
+            --line-soft: #edf2f7;
+            --primary: #0ea5e9;
+            --primary-dark: #0284c7;
+            --primary-soft: #e0f2fe;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --muted: #94a3b8;
+            --success: #10b981;
+            --success-bg: #ecfdf5;
+            --success-border: #a7f3d0;
+            --warning: #f59e0b;
+            --warning-bg: #fffbeb;
+            --warning-border: #fde68a;
+            --danger: #ef4444;
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Inter", "Segoe UI", Roboto, Arial, sans-serif;
+            font-size: 0.95rem;
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text);
+        }
+
+        .medical-badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .card {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            background: var(--surface);
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--line-soft);
+            padding: 16px 20px;
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 0;
+            color: var(--text);
+        }
+
+        .card-subtitle {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin: 4px 0 0 0;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            background: var(--surface-2);
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+            background: var(--surface);
+        }
+
+        .btn-register {
+            background: var(--primary);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            color: #fff;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .btn-register:hover {
+            background: var(--primary-dark);
+            color: #fff;
+        }
+
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin: 0;
+        }
+
+        .breadcrumb a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .breadcrumb-item.active {
+            color: var(--muted);
+        }
+
+        label {
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        .hospital-table {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .hospital-table thead th {
+            background: var(--surface-2);
+            color: var(--text);
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--line);
+            padding: 14px 16px;
+            white-space: nowrap;
+        }
+
+        .hospital-table tbody td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            border-top: 1px solid var(--line-soft);
+            font-size: 0.9rem;
+        }
+
+        .hospital-table tbody tr:hover {
+            background: var(--surface-2);
+        }
+
+        .patient-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .patient-name {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .patient-tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .patient-tag.system {
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+        }
+
+        .patient-tag.external {
+            background: var(--warning-bg);
+            color: var(--warning);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .status-badge.paid {
+            background: var(--success-bg);
+            color: var(--success);
+            border: 1px solid var(--success-border);
+        }
+
+        .status-badge.pending {
+            background: var(--warning-bg);
+            color: var(--warning);
+            border: 1px solid var(--warning-border);
+        }
+
+        .action-btns .btn {
+            margin-right: 6px;
+            border-radius: 8px;
+            font-weight: 600;
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: all 0.2s;
+        }
+
+        .action-btns .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+            padding: 14px 18px;
+            font-size: 0.9rem;
+        }
+
+        .total-row {
+            background: var(--primary-soft);
+        }
+
+        .total-row th {
+            color: var(--primary-dark);
+            font-size: 0.95rem;
+        }
+
+        .info-box {
+            background: var(--surface-2);
+            border: 1px solid var(--line-soft);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .info-box h6 {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin: 0 0 8px 0;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-box h3 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .info-box.primary h3 {
+            color: var(--primary);
+        }
+
+        .info-box.success h3 {
+            color: var(--success);
+        }
+
+        .info-box.warning {
+            background: var(--warning-bg);
+            border-color: var(--warning-border);
+        }
+
+        .info-box.warning h3 {
+            color: var(--warning);
+        }
+
+        .info-box.sold {
+            background: var(--success-bg);
+            border-color: var(--success-border);
+        }
+
+        .info-box.sold h3 {
+            color: var(--success);
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-info {
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+        }
+
+        .btn-outline-primary {
+            color: var(--primary);
+            border-color: var(--primary);
+            background: transparent;
+        }
+
+        .btn-outline-primary:hover {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-outline-secondary {
+            color: var(--text-light);
+            border-color: var(--line);
+            background: transparent;
+        }
+
+        .btn-outline-secondary:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .btn-success {
+            background: var(--success);
+            border-color: var(--success);
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            border-color: #059669;
+            color: #fff;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: #fff;
+            }
+            .card {
+                box-shadow: none;
+                border: 1px solid #e2e8f0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="main-wrapper">
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+        <div class="content container-fluid">
+
+            <div class="page-header">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h3 class="page-title">
+                            <span class="medical-badge"><i class="la la-file-invoice-dollar"></i></span>
+                            Impressions des paiements - Dialyse
+                        </h3>
+                        <ul class="breadcrumb bg-transparent p-0 mb-0">
+                            <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                            <li class="breadcrumb-item"><a href="{% url 'prescriptions_dialyse' %}">Prescriptions Dialyse</a></li>
+                            <li class="breadcrumb-item active">Impressions des paiements</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        <strong><i class="fa fa-check-circle"></i></strong> {{ message }}
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="card-title mb-0"><i class="la la-filter text-primary"></i> Filtres de recherche</h4>
+                    <p class="card-subtitle mb-0">Filtrer les paiements par date, patient ou caissier</p>
+                </div>
+                <div class="card-body">
+                    <form method="GET">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="date_debut">Date début</label>
+                                <input type="date" name="date_debut" id="date_debut" value="{{ date_debut }}" class="form-control">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="date_fin">Date fin</label>
+                                <input type="date" name="date_fin" id="date_fin" value="{{ date_fin }}" class="form-control">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="patient">Patient</label>
+                                <input type="text" name="patient" id="patient" value="{{ patient_nom }}" class="form-control" placeholder="Nom du patient">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="caissier">Caissier</label>
+                                <input type="text" name="caissier" id="caissier" value="{{ caissier }}" class="form-control" placeholder="Nom du caissier">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="prescription">Prescription #</label>
+                                <input type="number" name="prescription" id="prescription" value="{{ prescription_id }}" class="form-control" placeholder="ID prescription">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label>&nbsp;</label>
+                                <button type="submit" class="btn btn-register w-100">
+                                    <i class="la la-search"></i> Rechercher
+                                </button>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label>&nbsp;</label>
+                                <a href="{% url 'impressions_paiements_dialyse' %}" class="btn btn-outline-secondary w-100">
+                                    <i class="la la-times"></i> Effacer filtres
+                                </a>
+                            </div>
+                            {% comment %} <div class="col-md-3 mb-3">
+                                <label>&nbsp;</label>
+                                <a href="?print=1&date_debut={{ date_debut }}&date_fin={{ date_fin }}&patient={{ patient_nom }}&caissier={{ caissier }}&prescription={{ prescription_id }}" 
+                                   class="btn btn-success w-100" target="_blank">
+                                    <i class="la la-print"></i> Imprimer
+                                </a>
+                            </div> {% endcomment %}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Récapitulatif de la prescription (affiché seulement si filtré par prescription) -->
+            {% if prescription_id and montant_total_prescription is not None %}
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="la la-file-invoice"></i> Récapitulatif de la prescription #{{ prescription_id }}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="info-box primary">
+                                <h6>Montant total</h6>
+                                <h3>{{ montant_total_prescription }} USD</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-box success">
+                                <h6>Déjà payé</h6>
+                                <h3>{{ total_verse }} USD</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            {% if reste_a_payer_global > 0 %}
+                            <div class="info-box warning">
+                                <h6>Reste à payer</h6>
+                                <h3>{{ reste_a_payer_global }} USD</h3>
+                            </div>
+                            {% else %}
+                            <div class="info-box sold">
+                                <h6>Reste à payer</h6>
+                                <h3>0 USD</h3>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="card-title mb-0"><i class="la la-list text-primary"></i> Liste des paiements</h4>
+                        <p class="card-subtitle mb-0">Tous les paiements de dialyse enregistrés</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive hospital-table">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Date</th>
+                                    <th>Patient</th>
+                                    <th>Prestation</th>
+                                    <th>Montant versé</th>
+                                    <th>Réduction</th>
+                                    <th>Devise</th>
+                                    <th>Caissier</th>
+                                    <th>Reste à payer</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in paiements_list %}
+                                    <tr>
+                                        <td><strong>#{{ item.paiement.id }}</strong></td>
+                                        <td>{{ item.paiement.date_paiement|date:"d/m/Y H:i" }}</td>
+                                        <td>
+                                            <div class="patient-cell">
+                                                {% if item.paiement.prescription_dialyse.patient %}
+                                                    <span class="patient-name">{{ item.paiement.prescription_dialyse.patient.noms }}</span>
+                                                    <span class="patient-tag system">Système</span>
+                                                {% else %}
+                                                    <span class="patient-name">{{ item.paiement.prescription_dialyse.nom_patient_externe }}</span>
+                                                    <span class="patient-tag external">Externe</span>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>{{ item.paiement.prescription_dialyse.prestation.libelle }}</td>
+                                        <td><strong>{{ item.paiement.montant_verse }} {{ item.paiement.devise }}</strong></td>
+                                        <td>{{ item.paiement.montant_reduction }} {{ item.paiement.devise }}</td>
+                                        <td><span class="badge badge-info">{{ item.paiement.devise }}</span></td>
+                                        <td>{{ item.paiement.caissier.username }}</td>
+                                        <td>
+                                            {% if item.reste_a_payer_calcule > 0 %}
+                                                <span class="status-badge pending">
+                                                    <i class="la la-clock"></i> {{ item.reste_a_payer_calcule }} {{ item.paiement.devise }}
+                                                </span>
+                                            {% else %}
+                                                <span class="status-badge paid">
+                                                    <i class="la la-check-circle"></i> 0 {{ item.paiement.devise }}
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center action-btns">
+                                            <a href="{% url 'impression_paiement_dialyse_detail' item.paiement.pk %}" 
+                                               class="btn btn-sm btn-outline-primary" 
+                                               title="Imprimer reçu" target="_blank">
+                                                <i class="la la-print"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="10" class="text-center text-muted py-5">
+                                            <i class="la la-inbox" style="font-size: 3rem; color: var(--muted); margin-bottom: 16px; display: block;"></i>
+                                            <p class="mb-0">Aucun paiement trouvé pour ces critères.</p>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="total-row">
+                                    <th colspan="4">TOTAL GÉNÉRAL</th>
+                                    <th>{{ total_verse }} USD</th>
+                                    <th>{{ total_reduction }} USD</th>
+                                    <th colspan="4"></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% include 'back-end/includes/js.html' %}
+</body>
+</html>

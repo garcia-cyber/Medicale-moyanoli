@@ -6451,6 +6451,7 @@ def prescriptions_dialyse_list(request):
     prescriptions = (
         PrescriptionDialyse.objects
         .select_related("patient", "prestation")
+        .filter(prestation__categorie="DIALYSE")  # ← filtre ajouté ici
         .order_by("-date_debut")
     )
 
@@ -6507,6 +6508,7 @@ def prescriptions_dialyse_list(request):
         "patient_search": patient_search,
     }
     return render(request, "back-end/dialyse/prescriptions_list.html", context)
+
 #
 # ============================================================================================================
 #  MODIFICATION DE LA PRESCRIPTION DE LA DIALYSE
@@ -7439,3 +7441,216 @@ def desactiver_epargne(request, pk):
     # ✅ CORRECTION : Utiliser reverse avec query parameters
     from django.urls import reverse
     return redirect(f"{reverse('liste_epargnes')}?fonctionKey={fonction_key}")
+
+
+
+# ===============================================================================================================
+# PAIEMENT DE LA DIALYSE LISTE FACTURATION
+# ===============================================================================================================
+@login_required
+def impressions_paiements_dialyse(request):
+    """
+    Liste et impression des paiements de dialyse.
+    Le reste à payer est calculé PAR PRESCRIPTION, de manière cumulative.
+    """
+    from collections import defaultdict
+    role_obj = Fonction.objects.filter(userKey=request.user).first()
+    fonction_key = role_obj.fonctionKey.roleName if role_obj and role_obj.fonctionKey else "Utilisateur"
+
+    # Filtres
+    date_debut = request.GET.get("date_debut", "")
+    date_fin = request.GET.get("date_fin", "")
+    prescription_id = request.GET.get("prescription", "")
+    patient_nom = request.GET.get("patient", "").strip()
+    caissier = request.GET.get("caissier", "").strip()
+
+    # Base queryset : uniquement les paiements de dialyse
+    paiements_qs = (
+        Paiement.objects.filter(service="DIALYSE")
+        .select_related(
+            "prescription_dialyse",
+            "prescription_dialyse__patient",
+            "prescription_dialyse__prestation",
+            "caissier",
+        )
+    )
+
+    # Filtres de dates
+    if date_debut:
+        try:
+            dt_debut = datetime.strptime(date_debut, "%Y-%m-%d").date()
+            paiements_qs = paiements_qs.filter(date_paiement__date__gte=dt_debut)
+        except (ValueError, TypeError):
+            pass
+
+    if date_fin:
+        try:
+            dt_fin = datetime.strptime(date_fin, "%Y-%m-%d").date()
+            paiements_qs = paiements_qs.filter(date_paiement__date__lte=dt_fin)
+        except (ValueError, TypeError):
+            pass
+
+    # Filtre par prescription
+    if prescription_id:
+        paiements_qs = paiements_qs.filter(prescription_dialyse_id=prescription_id)
+
+    # Filtre par patient (nom)
+    if patient_nom:
+        paiements_qs = paiements_qs.filter(
+            Q(prescription_dialyse__patient__noms__icontains=patient_nom) |
+            Q(prescription_dialyse__nom_patient_externe__icontains=patient_nom)
+        )
+
+    # Filtre par caissier
+    if caissier:
+        paiements_qs = paiements_qs.filter(
+            Q(caissier__username__icontains=caissier) |
+            Q(caissier__first_name__icontains=caissier) |
+            Q(caissier__last_name__icontains=caissier)
+        )
+
+    # On trie pour le calcul cumulatif (par prescription, puis par date/id croissants)
+    paiements_qs = paiements_qs.order_by("prescription_dialyse_id", "date_paiement", "id")
+
+    # Totaux généraux (pour le pied du tableau)
+    total_verse = paiements_qs.aggregate(total=Sum("montant_verse"))["total"] or Decimal("0.00")
+    total_reduction = paiements_qs.aggregate(total=Sum("montant_reduction"))["total"] or Decimal("0.00")
+
+    # ---- CALCUL DU RESTE À PAYER PAR PRESCRIPTION (cumulatif) ----
+    groupes = defaultdict(list)
+    for p in paiements_qs:
+        groupes[p.prescription_dialyse_id].append(p)
+
+    paiements_list = []
+
+    for presc_id, items in groupes.items():
+        prescription = items[0].prescription_dialyse
+        montant_total = prescription.montant_total or Decimal("0.00")
+
+        cumul_verse = Decimal("0.00")
+        cumul_reduction = Decimal("0.00")
+
+        for p in items:
+            cumul_verse += p.montant_verse or Decimal("0.00")
+            cumul_reduction += p.montant_reduction or Decimal("0.00")
+
+            reste = max(
+                Decimal("0.00"),
+                montant_total - cumul_verse - cumul_reduction
+            )
+
+            paiements_list.append({
+                "paiement": p,
+                "reste_a_payer_calcule": reste,
+            })
+
+    # Pour l’affichage on veut les plus récents en haut
+    paiements_list.sort(key=lambda x: x["paiement"].date_paiement, reverse=True)
+
+    # Récapitulatif d’une prescription précise (en haut, les trois boxes)
+    reste_a_payer_global = None
+    montant_total_prescription = None
+
+    if prescription_id:
+        try:
+            prescription = PrescriptionDialyse.objects.get(pk=prescription_id)
+            montant_total_prescription = prescription.montant_total
+
+            total_paye_presc = Paiement.objects.filter(
+                prescription_dialyse=prescription,
+                service="DIALYSE",
+            ).aggregate(
+                total_verse=Sum("montant_verse"),
+                total_reduction=Sum("montant_reduction"),
+            )
+            t_verse = total_paye_presc["total_verse"] or Decimal("0.00")
+            t_reduc = total_paye_presc["total_reduction"] or Decimal("0.00")
+
+            reste_a_payer_global = max(
+                Decimal("0.00"),
+                montant_total_prescription - t_verse - t_reduc
+            )
+        except PrescriptionDialyse.DoesNotExist:
+            pass
+
+    context = {
+        "paiements_list": paiements_list,
+        "fonctionKey": fonction_key,
+        "date_debut": date_debut,
+        "date_fin": date_fin,
+        "prescription_id": prescription_id,
+        "patient_nom": patient_nom,
+        "caissier": caissier,
+        "total_verse": total_verse,
+        "total_reduction": total_reduction,
+        "today": timezone.now().date(),
+        "reste_a_payer_global": reste_a_payer_global,
+        "montant_total_prescription": montant_total_prescription,
+    }
+
+    if request.GET.get("print") == "1":
+        return render(request, "back-end/dialyse/impressions_paiements_dialyse_print.html", context)
+
+    return render(request, "back-end/dialyse/impressions_paiements_dialyse.html", context)
+# =====================================================================================================================
+# IMPRIMER DIALYSE
+# =====================================================================================================================
+@login_required
+def impression_paiement_dialyse_detail(request, pk):
+    """
+    Impression d'un paiement unique de dialyse (reçu).
+    Affiche le net payé pour CE paiement et le reste à payer GLOBAL de la prescription.
+    """
+    paiement = get_object_or_404(
+        Paiement.objects.select_related(
+            "prescription_dialyse",
+            "prescription_dialyse__patient",
+            "prescription_dialyse__prestation",
+            "caissier",
+        ),
+        pk=pk,
+        service="DIALYSE",
+    )
+
+    # Rôle de l'utilisateur connecté (si tu l’affiches dans le template)
+    role_obj = Fonction.objects.filter(userKey=request.user).first()
+    fonction_key = role_obj.fonctionKey.roleName if role_obj and role_obj.fonctionKey else "Utilisateur"
+
+    # Net payé pour CE paiement
+    net_paye = (paiement.montant_verse or Decimal("0.00")) - (paiement.montant_reduction or Decimal("0.00"))
+
+    # Prescription liée
+    prescription = paiement.prescription_dialyse
+
+    if prescription and prescription.montant_total is not None:
+        montant_total = prescription.montant_total
+    else:
+        montant_total = Decimal("0.00")
+
+    # Total payé (tous les paiements) pour cette prescription
+    total_paiements = Paiement.objects.filter(
+        prescription_dialyse=prescription,
+        service="DIALYSE",
+    ).aggregate(
+        total_verse=Sum("montant_verse"),
+        total_reduction=Sum("montant_reduction"),
+    )
+
+    total_verse = total_paiements["total_verse"] or Decimal("0.00")
+    total_reduction = total_paiements["total_reduction"] or Decimal("0.00")
+
+    # Reste à payer GLOBAL de la prescription
+    reste_a_payer = max(
+        Decimal("0.00"),
+        montant_total - total_verse - total_reduction
+    )
+
+    context = {
+        "paiement": paiement,
+        "fonctionKey": fonction_key,
+        "net_paye": net_paye,
+        "reste_a_payer": reste_a_payer,
+        "today": timezone.now().date(),
+    }
+
+    return render(request, "back-end/dialyse/impression_paiement_dialyse_recu.html", context)

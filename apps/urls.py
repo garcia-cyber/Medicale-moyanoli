@@ -303,5 +303,7 @@ path('medecin/modifier-consultation/<int:consultation_id>/', views.modifier_cons
         prescription_dialyse_medecin_detail,
         name="prescription_dialyse_medecin_detail",
     ),
+    path('dialyse/impressions-paiements/', views.impressions_paiements_dialyse, name='impressions_paiements_dialyse'),
+    path('dialyse/impression-paiement/<int:pk>/', views.impression_paiement_dialyse_detail, name='impression_paiement_dialyse_detail'),
 
  ]

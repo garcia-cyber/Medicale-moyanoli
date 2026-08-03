@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+    <title>Reçu de paiement - Dialyse #{{ paiement.id }} - Moyanoli ERP</title>
+
+    {% load static %}
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --primary-color: #006064;
+            --bg-light: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.5;
+            color: #2d3436;
+            max-width: 750px;
+            margin: 40px auto;
+            padding: 40px;
+            background: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            border-top: 8px solid var(--primary-color);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .logo {
+            max-width: 110px;
+        }
+
+        .hospital-info {
+            text-align: right;
+        }
+
+        .hospital-info h1 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 22px;
+            text-transform: uppercase;
+        }
+
+        .hospital-info p {
+            margin: 2px 0 0;
+            font-size: 0.85rem;
+            color: #636e72;
+        }
+
+        .receipt-header-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .receipt-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-transform: uppercase;
+        }
+
+        .receipt-subtitle {
+            font-size: 0.85rem;
+            color: #636e72;
+        }
+
+        .badge-status {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-status.paid {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        .badge-status.pending {
+            background: #fff8e1;
+            color: #f57c00;
+            border: 1px solid #ffe082;
+        }
+
+        .patient-card {
+            background: var(--bg-light);
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            font-size: 0.9rem;
+        }
+
+        .patient-card div strong {
+            color: var(--primary-color);
+            display: block;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        h3 {
+            border-left: 4px solid var(--primary-color);
+            padding-left: 10px;
+            color: var(--primary-color);
+            margin-top: 25px;
+            font-size: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #636e72;
+            padding: 10px;
+            text-align: left;
+            font-size: 0.85rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #f1f1f1;
+        }
+
+        .amount-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+        }
+
+        .amount-label {
+            color: #636e72;
+            font-size: 0.9rem;
+        }
+
+        .amount-value {
+            font-weight: 600;
+            color: #2d3436;
+            font-size: 0.95rem;
+        }
+
+        .amount-total {
+            font-size: 1.1rem;
+            color: #2e7d32;
+        }
+
+        .reste-block {
+            margin-top: 15px;
+            padding: 12px 15px;
+            border-radius: 8px;
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+        }
+
+        .reste-label {
+            font-weight: 600;
+            color: #ef6c00;
+        }
+
+        .reste-value {
+            font-weight: 700;
+            color: #e65100;
+            font-size: 1rem;
+        }
+
+        .signature-box {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .signature-area {
+            width: 45%;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        .signature-area strong {
+            display: block;
+            margin-bottom: 30px;
+            color: #636e72;
+        }
+
+        .signature-line {
+            border-top: 1px solid #333;
+            width: 100%;
+            margin-top: 40px;
+        }
+
+        .footer {
+            margin-top: 35px;
+            font-size: 0.85rem;
+            text-align: center;
+            color: #7f8c8d;
+        }
+
+        .footer p {
+            margin: 3px 0;
+        }
+
+        .print-btn {
+            margin-top: 15px;
+        }
+
+        .print-btn button {
+            padding: 8px 20px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        @media print {
+            body {
+                box-shadow: none;
+                border-top: none;
+                margin: 0;
+                padding: 10mm;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <!-- Logo hôpital si disponible -->
+        <img src="{% static 'front-end/assets/dr/logo.jpeg' %}" alt="Logo" class="logo">
+        <div class="hospital-info">
+            <h1>Moyanoli</h1>
+            <p>Reçu de paiement - Dialyse</p>
+            <p style="font-size: 0.8rem;">Reçu #{{ paiement.id }}</p>
+        </div>
+    </div>
+
+    <div class="receipt-header-line">
+        <div>
+            <div class="receipt-title">Reçu de paiement - Dialyse</div>
+            <div class="receipt-subtitle">
+                Émis le {{ paiement.date_paiement|date:"d/m/Y à H:i" }}
+            </div>
+        </div>
+        <div>
+            {% if reste_a_payer <= 0 %}
+                <span class="badge-status paid">
+                    PAYÉ
+                </span>
+            {% else %}
+                <span class="badge-status pending">
+                    EN COURS
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Carte patient / prescription -->
+    <div class="patient-card">
+        <div>
+            <strong>Patient</strong>
+            {% if paiement.prescription_dialyse.patient %}
+                {{ paiement.prescription_dialyse.patient.noms }}
+            {% else %}
+                {{ paiement.prescription_dialyse.nom_patient_externe }}
+            {% endif %}
+        </div>
+        <div>
+            <strong>Service</strong>
+            Dialyse
+        </div>
+        <div>
+            <strong>Prestation</strong>
+            {{ paiement.prescription_dialyse.prestation.libelle }}
+        </div>
+        <div>
+            <strong>Caissier</strong>
+            {{ paiement.caissier.username }}
+        </div>
+    </div>
+
+    <!-- Détails du paiement -->
+    <h3>Détails du paiement</h3>
+    <table>
+        <tbody>
+            <tr>
+                <td>Numéro de reçu</td>
+                <td>#{{ paiement.id }}</td>
+            </tr>
+            <tr>
+                <td>Date de paiement</td>
+                <td>{{ paiement.date_paiement|date:"d/m/Y à H:i" }}</td>
+            </tr>
+            <tr>
+                <td>Devise</td>
+                <td>{{ paiement.devise }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Montants -->
+    <h3>Montants</h3>
+    <div class="amount-row">
+        <span class="amount-label">Montant versé</span>
+        <span class="amount-value">{{ paiement.montant_verse }} {{ paiement.devise }}</span>
+    </div>
+    <div class="amount-row">
+        <span class="amount-label">Réduction appliquée</span>
+        <span class="amount-value">{{ paiement.montant_reduction }} {{ paiement.devise }}</span>
+    </div>
+    <div class="amount-row">
+        <span class="amount-label"><strong>Net payé</strong></span>
+        <span class="amount-value amount-total">
+            {{ net_paye }} {{ paiement.devise }}
+        </span>
+    </div>
+
+    <!-- Reste à payer global sur la prescription -->
+    <div class="reste-block">
+        <span class="reste-label">
+            Reste à payer sur la prescription
+        </span>
+        <span class="reste-value">
+            {{ reste_a_payer }} {{ paiement.devise }}
+        </span>
+    </div>
+
+    <!-- Signatures -->
+    <div class="signature-box">
+        <div class="signature-area">
+            <strong>Signature du caissier</strong>
+            <div class="signature-line"></div>
+            <div style="margin-top: 5px; font-size: 0.8rem;">
+                {{ paiement.caissier.username }}
+            </div>
+        </div>
+        <div class="signature-area">
+            <strong>Signature du patient</strong>
+            <div class="signature-line"></div>
+        </div>
+    </div>
+
+    <!-- Pied de page -->
+    <div class="footer">
+        <p>Ce document est un reçu officiel émis par Moyanoli ERP.</p>
+        <p>En cas de litige ou question, veuillez contacter la réception.</p>
+        <div class="print-btn no-print">
+            <button onclick="window.print()">Imprimer le reçu</button>
+        </div>
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+
+    <script>
+        // Optionnel : impression automatique
+        // window.onload = function() { setTimeout(window.print, 500); }
+    </script>
+</body>
+</html>
