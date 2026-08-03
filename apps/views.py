@@ -1145,20 +1145,17 @@ def consultation_medicale(request, triage_id):
     # On vérifie si une consultation a déjà été enregistrée pour ce triage
     consultation = Consultation.objects.filter(triage=triage).first()
 
-    # [SÉCURITÉ ANTI-DUBLON MODIFIÉE] 
-    # On bloque UNIQUEMENT si le triage est marqué consulté ET qu'une consultation existe déjà.
-    # Si le médecin vient de cliquer sur le bouton, 'consultation' est None, donc il peut entrer.
+    # [SÉCURITÉ ANTI-DOUBLON] 
     if triage.est_consulte and consultation is not None:
         messages.warning(request, f"Le dossier de consultation pour {triage.patient.noms} a déjà été clôturé.")
         return redirect('liste_consultation_medecin')
 
     if request.method == 'POST':
-        # Double vérification de sécurité au cas où deux utilisateurs soumettent en même temps
+        # Double vérification de sécurité
         if consultation is not None:
             messages.error(request, "Erreur : Cette consultation a déjà été enregistrée par un autre utilisateur.")
             return redirect('liste_consultation_medecin')
 
-        # Initialisation du formulaire avec les données POST
         form = ConsultationForm(request.POST, instance=consultation)
         
         # Récupération des données manuelles (Tableaux dynamiques)
@@ -1166,6 +1163,9 @@ def consultation_medicale(request, triage_id):
         noms_medocs = request.POST.getlist('nom_medicament')
         posologies = request.POST.getlist('posologie')
         durees = request.POST.getlist('duree')
+
+        # Vérifier si le bouton "Admettre en maternité" a été cliqué
+        admettre_maternite_requested = request.POST.get("admettre_maternite") == "1"
 
         # 2. Validation
         if form.is_valid():
@@ -1219,6 +1219,23 @@ def consultation_medicale(request, triage_id):
                     triage.est_consulte = True
                     triage.save()
 
+                # Si le médecin a demandé l'admission en maternité
+                if admettre_maternite_requested:
+                    # Vérifier que le patient est une femme
+                    if triage.patient.sexe != 'F':  # ou 'FEMININ' selon ton modèle
+                        messages.error(
+                            request,
+                            "Impossible d'admettre en maternité : le patient n'est pas une femme."
+                        )
+                        return redirect('liste_consultation_medecin')
+
+                    messages.success(
+                        request,
+                        f"Consultation de {triage.patient.noms} enregistrée. Vous allez maintenant l'admettre en maternité."
+                    )
+                    return redirect('admettre_maternite', patient_id=triage.patient.id)
+
+                # Comportement normal (pas d'admission maternité)
                 messages.success(request, f"Consultation de {triage.patient.noms} enregistrée et clôturée avec succès !")
                 return redirect('liste_consultation_medecin')
 
@@ -1252,7 +1269,6 @@ def consultation_medicale(request, triage_id):
         'fonctionKey': role
     }
     return render(request, 'back-end/medecin/consultation_medecin.html', context)
-
 
 
 
@@ -3675,16 +3691,12 @@ def modifier_ordonnance_view(request, ordonnance_id):
 def admettre_maternite(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
     
-    # SÉCURITÉ 1 : Vérification stricte du paiement de la fiche générale
-    if not patient.fiche_payee:
-        messages.error(request, "Erreur : La fiche du patient doit être réglée avant toute admission.")
-        return redirect('enregistrement_patient')
-
-    # SÉCURITÉ 2 : Vérification stricte du sexe
+    # SÉCURITÉ : Vérification stricte du sexe
     if patient.sexe not in ['Feminin', 'F']:
         messages.error(request, "Erreur : Impossible d'admettre un homme en maternité.")
         return redirect('enregistrement_patient')
 
+    # On prépare l'instance (nouveau dossier)
     maternite_instance = Maternite(patient=patient)
     
     if request.method == 'POST':
@@ -3692,11 +3704,15 @@ def admettre_maternite(request, patient_id):
         if form.is_valid():
             dossier = form.save(commit=False)
             dossier.enregistre_par = request.user
-            
-            # MISE À JOUR : Le paiement n'est plus requis pour l'ouverture du dossier
+            # Pas de paiement requis ici
             dossier.save()
             
-            messages.success(request, f"Patiente {patient.noms} admise avec succès. L'ouverture du dossier est gratuite.")
+            messages.success(
+                request,
+                f"Patiente {patient.noms} admise avec succès. "
+                "Le paiement du forfait Maternité sera effectué à la caisse."
+            )
+            # Tu peux rediriger soit vers la liste, soit vers la page de paiement
             return redirect('liste_admissions_maternite')
     else:
         form = MaterniteForm(instance=maternite_instance)
@@ -3710,7 +3726,6 @@ def admettre_maternite(request, patient_id):
         'patient': patient,
         'fonctionKey': fonctionKey
     })
-
 
 
 # 
@@ -3862,24 +3877,41 @@ def payer_dossier_maternite(request, dossier_id):
     prix_referentiel = prestation_mat.prix if prestation_mat else Decimal('150.00')
     config = ConfigurationHopital.objects.first()
     taux = config.taux_usd_en_cdf if config else Decimal('2500.00')
-    
+
+    # Calcul de ce qui a déjà été payé pour ce dossier
+    paiements_existants = dossier.paiements.all()
+    total_deja_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or Decimal('0.00')
+    total_deja_reduit = paiements_existants.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or Decimal('0.00')
+
+    # On suppose que tout est en USD pour simplifier (à adapter si tu veux gérer CDF par paiement)
+    total_deja_paye_usd = total_deja_verse + total_deja_reduit
+
+    reste_theorique = max(Decimal('0.00'), Decimal(str(prix_referentiel)) - total_deja_paye_usd)
+
     if request.method == 'POST':
-        # On récupère les valeurs
         montant_raw = request.POST.get('montant', '0')
+        reduction_raw = request.POST.get('montant_reduction', '0')
         reste_raw = request.POST.get('reste_a_payer', '0')
         devise = request.POST.get('devise', 'USD')
         
         try:
-            # Conversion sécurisée en Decimal
             montant = Decimal(montant_raw)
+            reduction = Decimal(reduction_raw)
             reste = Decimal(reste_raw)
             
             # Conversion du montant versé en USD pour comparaison
             montant_en_usd = montant if devise == 'USD' else (montant / taux)
-            
-            # Vérification de sécurité
-            if montant_en_usd > prix_referentiel:
-                messages.error(request, f"Erreur : Le montant versé dépasse le forfait Maternité de {prix_referentiel} USD.")
+            reduction_en_usd = reduction if devise == 'USD' else (reduction / taux)
+
+            # Vérification : total (déjà payé + nouveau + réduction) ne doit pas dépasser le forfait
+            total_apres_paiement = total_deja_paye_usd + montant_en_usd + reduction_en_usd
+
+            if total_apres_paiement > prix_referentiel:
+                messages.error(
+                    request,
+                    f"Erreur : Le total des paiements (déjà payé + nouveau + réduction) dépasse "
+                    f"le forfait Maternité de {prix_referentiel} USD."
+                )
                 return redirect('payer_dossier_maternite', dossier_id=dossier.id)
             
             # Création du paiement
@@ -3888,6 +3920,7 @@ def payer_dossier_maternite(request, dossier_id):
                 dossier_maternite=dossier,
                 service='MATERNITE',
                 montant_verse=montant,
+                montant_reduction=reduction,
                 devise=devise,
                 reste_a_payer=reste,
                 caissier=request.user
@@ -3897,7 +3930,6 @@ def payer_dossier_maternite(request, dossier_id):
             return redirect('liste_admissions_maternite')
             
         except (InvalidOperation, ValueError, TypeError):
-            # En cas de valeur non numérique, on renvoie une erreur
             messages.error(request, "Erreur : Format de montant invalide.")
             return redirect('payer_dossier_maternite', dossier_id=dossier.id)
     
@@ -3908,10 +3940,10 @@ def payer_dossier_maternite(request, dossier_id):
     return render(request, 'back-end/maternite/payer.html', {
         'dossier': dossier, 
         'prix_max': prix_referentiel,
-        'taux': taux ,
-        'fonctionKey' : fonctionKey
-    })
-#  
+        'taux': taux,
+        'reste_theorique': reste_theorique,
+        'fonctionKey': fonctionKey
+    })#  
 # =================================================================================================
 # ENREGISTREMENT DE L'ACTE DE DECES 
 # =================================================================================================

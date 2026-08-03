@@ -7,10 +7,45 @@
     <title>Paiement Maternité - KITOKO Médicale</title>
     {% include 'back-end/includes/css.html' %}
     <style>
-        .payment-container { max-width: 600px; margin: 40px auto; background: #fff; padding: 30px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
-        .info-box { background: #ebf8ff; border-left: 4px solid #3182ce; padding: 15px; margin-bottom: 20px; font-size: 0.9rem; }
-        .form-group { margin-bottom: 20px; }
-        .form-control { border-radius: 10px; border: 1px solid #e2e8f0; padding: 12px; }
+        .payment-container {
+            max-width: 700px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+        .info-box {
+            background: #ebf8ff;
+            border-left: 4px solid #3182ce;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-control {
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: #f7fafc;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .total-label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+        .total-value {
+            font-weight: 700;
+            color: #2d3748;
+        }
     </style>
 </head>
 <body>
@@ -30,19 +65,53 @@
                         {% endfor %}
                     {% endif %}
 
-                    <h3 class="page-title" style="margin-bottom: 25px;">Paiement : {{ dossier.patient.noms }}</h3>
+
+                    <h3 class="page-title" style="margin-bottom: 25px;">
+                        Paiement Maternité : {{ dossier.patient.noms }}
+                    </h3>
                     
                     <div class="info-box">
-                        <p class="mb-1"><strong>Forfait :</strong> {{ prix_max }} USD</p>
-                        <p class="mb-0"><strong>Taux du jour :</strong> 1 USD = {{ taux }} CDF</p>
+                        <p class="mb-1"><strong>Forfait Maternité :</strong> {{ prix_max }} USD</p>
+                        <p class="mb-1"><strong>Taux du jour :</strong> 1 USD = {{ taux }} CDF</p>
+                        <p class="mb-0">
+                            <strong>Reste théorique à payer :</strong>
+                            {{ reste_theorique|default:prix_max }} USD
+                        </p>
                     </div>
-                    
+
+                    <div class="total-row">
+                        <span class="total-label">Montant total à payer</span>
+                        <span class="total-value">{{ prix_max }} USD</span>
+                    </div>
+
+
                     <form method="POST" action="{% url 'payer_dossier_maternite' dossier.id %}">
                         {% csrf_token %}
                         
                         <div class="form-group">
                             <label>Montant versé</label>
-                            <input type="number" name="montant" id="montant" class="form-control" step="0.01" placeholder="Ex: 50.00" required>
+                            <input
+                                type="number"
+                                name="montant"
+                                id="montant"
+                                class="form-control"
+                                step="0.01"
+                                placeholder="Ex: 50.00"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label>Réduction accordée (optionnel)</label>
+                            <input
+                                type="number"
+                                name="montant_reduction"
+                                id="montant_reduction"
+                                class="form-control"
+                                step="0.01"
+                                placeholder="Ex: 10.00"
+                                value="0"
+                            >
                         </div>
 
                         <div class="form-group">
@@ -55,41 +124,58 @@
 
                         <div class="form-group">
                             <label>Reste à payer (Dette)</label>
-                            <input type="number" name="reste_a_payer" id="reste" class="form-control" step="0.01" readonly required>
+                            <input
+                                type="number"
+                                name="reste_a_payer"
+                                id="reste"
+                                class="form-control"
+                                step="0.01"
+                                readonly
+                                required
+                            >
                         </div>
 
                         <button type="submit" class="btn btn-success" style="width: 100%; padding: 12px; font-weight: bold;">
                             <i class="fa fa-save"></i> Enregistrer le paiement
                         </button>
                         
-                        <a href="{% url 'liste_admissions_maternite' %}" class="btn btn-link mt-3" style="width: 100%; color: #718096;">Annuler</a>
+                        <a href="{% url 'liste_admissions_maternite' %}" class="btn btn-link mt-3" style="width: 100%; color: #718096;">
+                            Annuler
+                        </a>
                     </form>
                 </div>
             </div>
         </div>
     </div>
 
+
     {% include 'back-end/includes/js.html' %}
     
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const inputMontant = document.getElementById('montant');
+            const inputReduction = document.getElementById('montant_reduction');
             const inputReste = document.getElementById('reste');
             const selectDevise = document.getElementById('devise');
             
             const prixMax = parseFloat("{{ prix_max|default:150 }}");
             const taux = parseFloat("{{ taux|default:2500 }}");
+            const resteTheorique = parseFloat("{{ reste_theorique|default:prix_max }}");
 
             function updateReste() {
                 const montant = parseFloat(inputMontant.value) || 0;
-                // Calcul selon la devise
-                const montantEnUsd = (selectDevise.value === 'CDF') ? (montant / taux) : montant;
+                const reduction = parseFloat(inputReduction.value) || 0;
                 
-                const calculReste = Math.max(0, prixMax - montantEnUsd);
+                // Conversion en USD selon la devise
+                const montantEnUsd = (selectDevise.value === 'CDF') ? (montant / taux) : montant;
+                const reductionEnUsd = (selectDevise.value === 'CDF') ? (reduction / taux) : reduction;
+                
+                const calculReste = Math.max(0, resteTheorique - (montantEnUsd + reductionEnUsd));
                 inputReste.value = calculReste.toFixed(2);
             }
 
             inputMontant.addEventListener('input', updateReste);
+            inputReduction.addEventListener('input', updateReste);
             selectDevise.addEventListener('change', updateReste);
         });
     </script>

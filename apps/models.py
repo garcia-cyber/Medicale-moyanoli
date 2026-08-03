@@ -683,6 +683,7 @@ class Paiement(models.Model):
         ('CONSOMMABLE_DIALYSE', 'Consommable dialyse'),
     ]
 
+
     bloc_op = models.ForeignKey('BlocOperatoire', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
     patient = models.ForeignKey('Patient', on_delete=models.CASCADE, null=True, blank=True)
     demande_examen_externe = models.ForeignKey('DemandeExamenExterne', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
@@ -716,6 +717,7 @@ class Paiement(models.Model):
         related_name='paiements'
     )
 
+
     service = models.CharField(max_length=30, choices=SERVICES)
     montant_verse = models.DecimalField(max_digits=15, decimal_places=2)
     montant_reduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -729,20 +731,26 @@ class Paiement(models.Model):
         verbose_name="Dette / Reste à payer"
     )
 
+
     def clean(self):
         from django.core.exceptions import ValidationError
+
 
         if self.service == 'DIALYSE' and not self.prescription_dialyse:
             raise ValidationError("Le paiement de dialyse doit être lié à une prescription de dialyse.")
 
+
         if self.service == 'SEANCE_DIALYSE' and not self.seance_dialyse:
             raise ValidationError("Le paiement de séance doit être lié à une séance de dialyse.")
+
 
         if self.service == 'CONSOMMABLE_DIALYSE' and not self.consommation_dialyse:
             raise ValidationError("Le paiement consommable doit être lié à une consommation de séance.")
 
+
     def save(self, *args, **kwargs):
         is_new = self.pk is None
+
 
         if self.service == 'FICHE' and self.patient:
             self.patient.fiche_payee = True
@@ -754,6 +762,7 @@ class Paiement(models.Model):
             self.patient.a_carte_fidelite = True
             self.patient.type_patient = 'FIDELE'
             self.patient.save()
+
 
         if self.hospitalisation:
             total_due = Decimal(str(self.hospitalisation.cout_total))
@@ -767,6 +776,7 @@ class Paiement(models.Model):
             self.hospitalisation.est_payee = (self.reste_a_payer <= 0)
             self.hospitalisation.save()
 
+
         if self.session:
             tous_paiements = self.session.paiements.exclude(pk=self.pk)
             total_deja_verse = tous_paiements.aggregate(Sum('montant_verse'))['montant_verse__sum'] or 0
@@ -777,6 +787,7 @@ class Paiement(models.Model):
             )
             self.session.est_payee = (self.reste_a_payer <= 0)
             self.session.save()
+
 
         if self.demande_examen_externe:
             total_due = self.demande_examen_externe.total_a_payer
@@ -790,6 +801,7 @@ class Paiement(models.Model):
                 self.demande_examen_externe.statut = 'PAYE'
                 self.demande_examen_externe.save()
 
+
         if self.service == 'ENTREPRISE' and self.entreprise:
             montant_usd = self.montant_verse
             if self.devise == 'CDF':
@@ -800,22 +812,58 @@ class Paiement(models.Model):
             self.entreprise.dette_mensuelle = max(Decimal('0.00'), self.entreprise.dette_mensuelle - total_a_deduire)
             self.entreprise.save()
 
+
         if self.service == 'DIALYSE' and self.prescription_dialyse:
             total_due = getattr(self.prescription_dialyse, "montant_total", Decimal("0.00"))
             paiements_existants = self.prescription_dialyse.paiements.exclude(pk=self.pk)
             total_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or Decimal('0.00')
             total_reduit = paiements_existants.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or Decimal('0.00')
 
+
             self.reste_a_payer = max(
                 Decimal('0.00'),
                 total_due - (total_verse + self.montant_verse) - (total_reduit + self.montant_reduction)
             )
 
+
             if self.reste_a_payer <= 0:
                 self.prescription_dialyse.statut = 'PAYEE'
                 self.prescription_dialyse.save(update_fields=['statut'])
 
+
+        # ==================== NOUVEAU BLOC : MATERNITÉ ====================
+        if self.service == 'MATERNITE' and self.dossier_maternite:
+            from .models import Prestation
+
+            # Prix de référence : soit via un champ montant_total sur Maternite,
+            # soit via la prestation MAT.
+            total_due = getattr(self.dossier_maternite, "montant_total", None)
+
+            if total_due is None or total_due == Decimal('0.00'):
+                prestation_mat = Prestation.objects.filter(categorie='MAT').first()
+                total_due = prestation_mat.prix if prestation_mat else Decimal('0.00')
+
+            # Tous les paiements liés à ce dossier (sauf celui en cours)
+            paiements_existants = self.dossier_maternite.paiements.exclude(pk=self.pk)
+            total_deja_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or Decimal('0.00')
+            total_deja_reduit = paiements_existants.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or Decimal('0.00')
+
+            # Calcul du reste à payer
+            self.reste_a_payer = max(
+                Decimal('0.00'),
+                total_due
+                - (total_deja_reduit + self.montant_reduction)
+                - (total_deja_verse + self.montant_verse)
+            )
+
+            # Mise à jour du statut est_paye sur le dossier maternité
+            self.dossier_maternite.est_paye = (self.reste_a_payer <= 0)
+            self.dossier_maternite.save(update_fields=['est_paye'])
+        # ====================================================================
+
+
         super().save(*args, **kwargs)
+
 
         if is_new:
             from .models import Facture
@@ -824,9 +872,9 @@ class Paiement(models.Model):
                 numero_facture=f"FAC-{timezone.now().strftime('%y%m%d')}-{self.id}"
             )
 
+
     def __str__(self):
         return f"{self.service} - {self.montant_verse} {self.devise}"
-
 # 8. FACTURE =======================================================
 class Facture(models.Model):
     paiement = models.OneToOneField(Paiement, on_delete=models.CASCADE, related_name='facture_liee')

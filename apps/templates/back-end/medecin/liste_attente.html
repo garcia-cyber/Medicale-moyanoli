@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liste d'Attente - Ordonnances | KITOKO</title>
+    <title>Liste d'Attente - Ordonnances | Moyanoli</title>
     {% include 'back-end/includes/css.html' %}
     <style>
         .badge-labo { background-color: #e6f7ed; color: #1f7a42; border: 1px solid #c2eed4; }
@@ -13,6 +13,15 @@
         .exam-card { border-left: 4px solid #3498db; background: #f8f9fa; padding: 8px; margin-bottom: 8px; border-radius: 4px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
         .btn-exam { padding: 2px 8px; font-size: 0.75rem; }
         .status-locked { color: #7f8c8d; font-size: 0.9rem; font-weight: bold; }
+        .resultat-preview {
+            max-height: 80px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 6px 8px;
+        }
     </style>
 </head>
 <body>
@@ -27,6 +36,7 @@
                     <input type="text" id="searchInput" class="form-control w-25" placeholder="🔍 Rechercher un patient...">
                 </div>
 
+
                 <div class="card shadow-sm">
                     <div class="card-body p-0">
                         <div class="table-responsive">
@@ -35,7 +45,7 @@
                                     <tr>
                                         <th>Date</th>
                                         <th>Patient</th>
-                                        <th>Résultats</th>
+                                        <th>Résultats des examens</th>
                                         <th class="text-center">Action</th>
                                     </tr>
                                 </thead>
@@ -47,21 +57,67 @@
                                         <td class="align-middle">
                                             {% for exam in c.examens.all %}
                                                 {% if exam.statut == 'TERMINE' %}
-                                                <div class="exam-card">
+                                                <div class="exam-card mb-2">
                                                     <div>
                                                         <span class="badge {% if exam.prestation.categorie == 'LABO' %}badge-labo{% elif exam.prestation.categorie == 'RADIO' %}badge-radio{% else %}badge-echo{% endif %}">
                                                             {{ exam.prestation.categorie }}
                                                         </span>
                                                         <strong>{{ exam.prestation.libelle }}</strong>
                                                     </div>
-                                                    <a href="{% url 'imprimer_resultat' exam.id %}" target="_blank" class="btn btn-outline-info btn-exam"><i class="fa fa-print"></i></a>
+                                                    <div>
+                                                        <button type="button" class="btn btn-outline-info btn-exam" 
+                                                                data-toggle="modal" data-target="#modal-resultat-{{ exam.id }}">
+                                                            <i class="fa fa-eye"></i> Voir
+                                                        </button>
+                                                        <a href="{% url 'imprimer_resultat' exam.id %}" target="_blank" class="btn btn-outline-success btn-exam">
+                                                            <i class="fa fa-print"></i>
+                                                        </a>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Modal résultat de l'examen -->
+                                                <div class="modal fade" id="modal-resultat-{{ exam.id }}" tabindex="-1" role="dialog">
+                                                    <div class="modal-dialog" role="document">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <h5 class="modal-title">
+                                                                    Résultat : {{ exam.prestation.libelle }} - {{ c.triage.patient.noms }}
+                                                                </h5>
+                                                                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                                            </div>
+                                                            <div class="modal-body">
+                                                                <p><strong>Examen :</strong> {{ exam.prestation.libelle }}</p>
+                                                                <p><strong>Catégorie :</strong> {{ exam.prestation.categorie }}</p>
+                                                                <p><strong>Date :</strong> {{ exam.date_demande|date:"d/m/Y H:i" }}</p>
+                                                                <hr>
+                                                                <p><strong>Résultat :</strong></p>
+                                                                <div class="resultat-preview">
+                                                                    {{ exam.resultat|default:"Aucun résultat renseigné."|linebreaksbr }}
+                                                                </div>
+                                                                {% if exam.interpretation %}
+                                                                <hr>
+                                                                <p><strong>Interprétation :</strong></p>
+                                                                <div class="resultat-preview">
+                                                                    {{ exam.interpretation|linebreaksbr }}
+                                                                </div>
+                                                                {% endif %}
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <a href="{% url 'imprimer_resultat' exam.id %}" target="_blank" class="btn btn-success btn-sm">
+                                                                    <i class="fa fa-print"></i> Imprimer
+                                                                </a>
+                                                                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Fermer</button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                                 {% endif %}
+                                            {% empty %}
+                                            <span class="text-muted">Aucun examen terminé.</span>
                                             {% endfor %}
                                         </td>
                                         <td class="text-center align-middle">
                                             {% if c.ordonnance_set.exists %}
-                                                {# ✅ DÉJÀ TRAITÉ → Affiche "Traiter" + "Imprimer" #}
                                                 <a href="{% url 'modifier_ordonnance' c.ordonnance_set.first.id %}" class="btn btn-primary btn-sm mb-1">
                                                     <i class="fa fa-pencil-alt"></i> Traiter
                                                 </a>
@@ -70,7 +126,6 @@
                                                     <i class="fa fa-print"></i> Imprimer
                                                 </a>
                                             {% else %}
-                                                {# ✅ PAS ENCORE TRAITÉ → Affiche seulement "Traiter" #}
                                                 <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal{{ c.id }}">
                                                     <i class="fa fa-pencil-alt"></i> Traiter
                                                 </button>
@@ -86,6 +141,7 @@
             </div>
         </div>
     </div>
+
 
     <!-- Modals pour traitement -->
     {% for c in consultations_en_attente %}
@@ -115,6 +171,7 @@
                                 <input type="text" name="diagnostic_final" class="form-control" required>
                             </div>
                         </div>
+
 
                         <div class="form-group mb-3 p-3" style="background: #f8f9fa; border: 1px solid #e9ecef; border-left: 5px solid #28a745;">
                             <label class="font-weight-bold text-success"><i class="fa fa-map-signs"></i> Orientation</label>
@@ -154,6 +211,7 @@
                             </div>
                         </div>
 
+
                         <label class="font-weight-bold">Prescription</label>
                         <div id="zone-medicaments-{{ c.id }}">
                             <div class="row mb-2">
@@ -175,6 +233,7 @@
     {% endif %}
     {% endfor %}
 
+
     <script>
         document.getElementById('searchInput').addEventListener('keyup', function() {
             let filter = this.value.toUpperCase();
@@ -184,9 +243,11 @@
             }
         });
 
+
         function toggleLit(select, id) {
             document.getElementById('zone-lit-' + id).style.display = (select.value === 'Hospitalisation') ? 'flex' : 'none';
         }
+
 
         function ajouterLigne(id) {
             const zone = document.getElementById('zone-medicaments-' + id);

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
-    <title>KITOKO - Consultation Médicale</title>
+    <title>Moyanoli - Consultation Médicale</title>
     
     <!-- Favicon & CSS -->
     {% include 'back-end/includes/css.html' %}
@@ -78,6 +78,7 @@
                 </div>
                 <!-- /Page Header -->
 
+
                 <!-- Alertes Flash -->
                 {% if messages %}
                     {% for message in messages %}
@@ -89,6 +90,7 @@
                         </div>
                     {% endfor %}
                 {% endif %}
+
 
                 <!-- Récapitulatif Triage & Constantes -->
                 <div class="card bg-light border-danger mb-4">
@@ -125,6 +127,7 @@
                     </div>
                 </div>
 
+
                 <!-- Formulaire de Consultation Principal -->
                 <form method="POST" id="consultationForm">
                     {% csrf_token %}
@@ -154,6 +157,7 @@
                             </div>
                         </div>
 
+
                         <!-- Partie Droite : Examens complémentaires & Ordonnance d'urgence -->
                         <div class="col-lg-5 col-md-12">
                             
@@ -174,6 +178,7 @@
                                         </select>
                                     </div>
 
+
                                     <!-- ÉTAPE 2 : Sélectionner l'examen filtré -->
                                     <div class="form-group row">
                                         <div class="col-9">
@@ -192,6 +197,7 @@
                                         </div>
                                     </div>
 
+
                                     <table class="table table-sm table-bordered custom-table" id="table_examens_demandes">
                                         <thead class="bg-light">
                                             <tr>
@@ -206,6 +212,7 @@
                                     </table>
                                 </div>
                             </div>
+
 
                             <!-- Module B: Ordonnance d'Urgence Initiale (Facultative) -->
                             <div class="card border-warning">
@@ -236,14 +243,18 @@
                                 </div>
                             </div>
 
+
                         </div>
                     </div>
 
-                    <!-- Bouton de validation final globale -->
+
+                    <!-- Boutons de validation finale -->
                     <div class="row mb-5">
                         <div class="col-md-12 text-center">
                             <div class="card py-3">
-                                <div class="submit-section mb-0">
+                                <div class="submit-section mb-0 d-flex justify-content-center gap-3 flex-wrap">
+
+                                    <!-- Bouton normal : enregistrer la consultation -->
                                     {% if mode_modification %}
                                         <button type="submit" class="btn btn-warning btn-lg rounded-pill px-5">
                                             <i class="fa fa-save"></i> Enregistrer les modifications
@@ -253,10 +264,19 @@
                                             <i class="fa fa-check-circle"></i> Enregistrer & Clôturer l'examen clinique
                                         </button>
                                     {% endif %}
+
+                                    <!-- Bouton : enregistrer et admettre en maternité (seulement si patiente = femme) -->
+                                    {% if triage.patient.sexe == 'F' %}
+                                        <button type="submit" name="admettre_maternite" value="1" class="btn btn-primary btn-lg rounded-pill px-5">
+                                            <i class="fa fa-bed"></i> Enregistrer et admettre en maternité
+                                        </button>
+                                    {% endif %}
+
                                 </div>
                             </div>
                         </div>
                     </div>
+
 
                 </form>
             </div>
@@ -268,15 +288,18 @@
     <!-- jQuery & JS -->
     {% include 'back-end/includes/js.html' %}
 
+
     <!-- Script d'automatisation et de filtrage -->
     <script>
         $(document).ready(function() {
             // Style des inputs Django
             $('#consultationForm textarea, #consultationForm input[type="text"], #consultationForm select').addClass('form-control');
 
+
             // --- OPTIMISATION 1 : FILTRAGE DYNAMIQUE DES EXAMENS ---
             // Sauvegarde de toutes les options originales pour pouvoir filtrer proprement
             var allExamenOptions = $('#select_examen option').clone();
+
 
             $('#filter_categorie').on('change', function() {
                 var selectedCat = $(this).val();
@@ -297,6 +320,7 @@
                 $('#select_examen').val('').trigger('change');
             });
 
+
             // --- AJOUT DES EXAMENS DANS LE TABLEAU ---
             $('#btn_add_examen').on('click', function() {
                 var select = $('#select_examen');
@@ -305,15 +329,18 @@
                 var exLibelle = selectedOption.data('libelle');
                 var exCat = selectedOption.data('cat');
 
+
                 if (!exId) {
                     alert("Veuillez sélectionner un examen d'abord.");
                     return;
                 }
 
+
                 if ($('#exam_row_' + exId).length > 0) {
                     alert("Cet examen a déjà été ajouté.");
                     return;
                 }
+
 
                 var htmlRow = `
                     <tr id="exam_row_${exId}">
@@ -333,11 +360,13 @@
                 select.val('').trigger('change');
             });
 
+
             // --- OPTIMISATION 2 : ORDONNANCE FACULTATIVE ---
             // Ajouter un médicament
             $('#btn_add_medoc').on('click', function() {
                 // Supprimer la ligne "Aucun médicament" si elle existe
                 $('.placeholder-row').remove();
+
 
                 var htmlMedocRow = `
                     <tr>
@@ -351,6 +380,7 @@
                 `;
                 $('#wrapper_medicaments').append(htmlMedocRow);
             });
+
 
             // Supprimer un médicament
             $(document).on('click', '.btn-remove-medoc', function() {

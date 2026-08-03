@@ -4,18 +4,72 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi Maternité - KITOKO Médicale</title>
+    <title>Suivi Maternité - Moyanoli Médicale</title>
     {% include 'back-end/includes/css.html' %}
     <style>
-        .table-container { background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
-        .dataTables_filter { margin-bottom: 20px; float: right; }
-        .dataTables_filter input { border: 1px solid #e2e8f0; border-radius: 25px; padding: 8px 20px; outline: none; width: 300px; }
-        .custom-table { width: 100% !important; border-collapse: separate !important; border-spacing: 0 10px !important; }
-        .custom-table thead { background: #f8f9fe; }
-        .custom-table thead th { border: none !important; color: #718096; font-size: 0.75rem; text-transform: uppercase; padding: 15px !important; }
-        .custom-table tbody tr { background: #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
-        .custom-table td { padding: 15px !important; border-top: none !important; border-bottom: none !important; }
-        .badge-blood { background: #fff5f5; color: #e53e3e; font-weight: bold; }
+        .table-container {
+            background: #fff;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        }
+        .dataTables_filter {
+            margin-bottom: 20px;
+            float: right;
+        }
+        .dataTables_filter input {
+            border: 1px solid #e2e8f0;
+            border-radius: 25px;
+            padding: 8px 20px;
+            outline: none;
+            width: 300px;
+        }
+        .custom-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+        }
+        .custom-table thead {
+            background: #f8f9fe;
+        }
+        .custom-table thead th {
+            border: none !important;
+            color: #718096;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            padding: 15px !important;
+            font-weight: 700;
+        }
+        .custom-table tbody tr {
+            background: #ffffff;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .custom-table tbody tr:last-child {
+            border-bottom: none;
+        }
+        .custom-table td {
+            padding: 15px !important;
+            vertical-align: middle;
+        }
+        .badge-blood {
+            background: #fff5f5;
+            color: #e53e3e;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+        }
+        .badge-status {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+        .btn-action {
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            margin-left: 6px;
+        }
     </style>
 </head>
 <body>
@@ -39,6 +93,7 @@
                                             <th>Patiente</th>
                                             <th>Groupe Sanguin</th>
                                             <th>Date Admission</th>
+                                            <th>État du paiement</th>
                                             <th class="text-right">Actions</th>
                                         </tr>
                                     </thead>
@@ -46,27 +101,61 @@
                                         {% for item in admissions %}
                                         <tr>
                                             <td>
-                                                <div style="font-weight: 600; color: #2d3748;">{{ item.patient.noms }}</div>
-                                                <div style="font-size: 0.75rem; color: #a0aec0;">ID: {{ item.patient.code_patient }}</div>
+                                                <div style="font-weight: 700; color: #2d3748;">
+                                                    {{ item.patient.noms }}
+                                                </div>
+                                                <div style="font-size: 0.75rem; color: #a0aec0;">
+                                                    ID: {{ item.patient.code_patient }}
+                                                </div>
                                             </td>
-                                            <td><span class="badge badge-blood" style="padding: 5px 10px; border-radius: 6px;">{{ item.groupe_sanguin }}</span></td>
-                                            <td>{{ item.date_admission|date:"d/m/Y" }}</td>
+                                            <td>
+                                                <span class="badge badge-blood">
+                                                    {{ item.groupe_sanguin }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                {{ item.date_admission|date:"d/m/Y" }}
+                                            </td>
+                                            <td>
+                                                {% if item.est_paye %}
+                                                    <span class="badge badge-status" style="background:#c6f6d5; color:#22543d;">
+                                                        Payé
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge badge-status" style="background:#feebc8; color:#744210;">
+                                                        Non payé
+                                                    </span>
+                                                {% endif %}
+                                            </td>
                                             <td class="text-right">
-                                                {% if fonctionKey == 'infirmier'%}
-                                                <a href="{% url 'ajouter_consultation' item.id %}" class="btn btn-sm btn-primary" style="border-radius: 20px;">
-                                                    <i class="fa fa-stethoscope"></i> Consulter
-                                                </a>
-                                                {% elif fonctionKey == 'medecin' or fonctionKey == 'receptionniste'%}
-                                                <a href="" class="btn btn-sm btn-primary" style="border-radius: 20px;">
-                                                    <i class="fa fa-stethoscope"></i> Detail
-                                                </a>
+                                                {% if fonctionKey == 'infirmier' %}
+                                                    <a href="{% url 'ajouter_consultation' item.id %}"
+                                                       class="btn btn-sm btn-primary btn-action">
+                                                        <i class="fa fa-stethoscope"></i> Consulter
+                                                    </a>
+                                                {% elif fonctionKey == 'medecin' or fonctionKey == 'receptionniste' %}
+                                                    <a href=""
+                                                       class="btn btn-sm btn-secondary btn-action">
+                                                        <i class="fa fa-file-alt"></i> Détail
+                                                    </a>
+                                                {% endif %}
 
+                                                {# Bouton "Payer le forfait" visible uniquement par admin et réceptionniste #}
+                                                {% if fonctionKey == 'admin' or fonctionKey == 'receptionniste' %}
+                                                    {% if not item.est_paye %}
+                                                        <a href="{% url 'payer_dossier_maternite' item.id %}"
+                                                           class="btn btn-sm btn-success btn-action">
+                                                            <i class="fa fa-money-bill-wave"></i> Payer le forfait
+                                                        </a>
+                                                    {% endif %}
                                                 {% endif %}
                                             </td>
                                         </tr>
                                         {% empty %}
                                         <tr>
-                                            <td colspan="4" class="text-center text-muted">Aucune admission en maternité pour le moment.</td>
+                                            <td colspan="5" class="text-center text-muted py-4">
+                                                Aucune admission en maternité pour le moment.
+                                            </td>
                                         </tr>
                                         {% endfor %}
                                     </tbody>
