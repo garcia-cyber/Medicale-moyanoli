@@ -575,7 +575,7 @@ class LotPharmacieForm(forms.ModelForm):
 class PatientForm(forms.ModelForm):
     class Meta:
         model = Patient
-        fields = ['noms', 'sexe', 'age', 'adresse', 'telephone', 'entreprise', 'service','profession']
+        fields = ['noms', 'sexe', 'age', 'adresse', 'telephone', 'entreprise', 'service','profession','statut_p']
         widgets = {
             'noms': forms.TextInput(attrs={'class': 'form-control'}),
             'sexe': forms.Select(attrs={'class': 'form-control'}),
@@ -584,7 +584,10 @@ class PatientForm(forms.ModelForm):
             'telephone': forms.TextInput(attrs={'class': 'form-control'}),
             'profession': forms.TextInput(attrs={'class': 'form-control'}),
             'entreprise': forms.Select(attrs={'class': 'form-control'}),
-            'service': forms.Select(attrs={'class': 'form-control'}), # Liste déroulante des services
+            'service': forms.Select(attrs={'class': 'form-control'}), 
+            'statut_p': forms.Select(attrs={
+                                        'class': 'form-control'
+                                    }),# Liste déroulante des services
         }
 
 

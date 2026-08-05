@@ -1,204 +1,258 @@
 <!DOCTYPE html>
-{% load static %}
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reçu de Paiement #{{ paiement.id }}</title>
+    <title>Reçu de Paiement - {{ patient.noms }}</title>
     <style>
-        /* Configuration de la page pour imprimante thermique (Ticket) */
-        @page {
-            size: auto;
-            margin: 0mm;
-        }
-        
         body {
-            font-family: 'Courier New', Courier, monospace; /* Style ticket classique */
-            font-size: 13px;
-            line-height: 1.4;
-            color: #000;
-            margin: 0;
-            padding: 10px;
-            max-width: 280px; /* Largeur standard ticket de caisse */
-            background-color: #fff;
-        }
-
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .bold { font-weight: bold; }
-
-        .header {
-            margin-bottom: 12px;
-            border-bottom: 1px dashed #000;
-            padding-bottom: 8px;
-        }
-
-        .header h2 {
-            margin: 0 0 4px 0;
-            font-size: 16px;
-            text-transform: uppercase;
-        }
-
-        .header p {
-            margin: 2px 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 80mm;
+            margin: 0 auto;
+            padding: 15px;
             font-size: 11px;
+            line-height: 1.5;
+            color: #333;
+            background: #fff;
         }
-
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #006064;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+        }
+        .header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #006064;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .header .subtitle {
+            font-size: 10px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .header .receipt-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #006064;
+            margin-top: 8px;
+            background: #e0f2f1;
+            padding: 5px 15px;
+            border-radius: 4px;
+            display: inline-block;
+        }
         .info-section {
-            margin-bottom: 10px;
-            font-size: 12px;
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border: 1px solid #e0e0e0;
         }
-
-        .info-section p {
-            margin: 3px 0;
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px dotted #e0e0e0;
         }
-
-        /* Tableaux des détails financiers */
-        .ticket-table {
+        .info-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .info-label {
+            font-weight: 600;
+            color: #006064;
+        }
+        .info-value {
+            color: #333;
+            font-weight: 500;
+        }
+        .table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 5px;
-            margin-bottom: 10px;
+            margin: 15px 0;
         }
-
-        .ticket-table th {
-            border-top: 1px dashed #000;
-            border-bottom: 1px dashed #000;
-            padding: 4px 0;
-            font-size: 12px;
+        .table thead {
+            background: #006064;
+            color: #fff;
+        }
+        .table th {
+            padding: 8px 10px;
             text-align: left;
+            font-weight: 600;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
-
-        .ticket-table td {
-            padding: 5px 0;
-            vertical-align: top;
-            font-size: 12px;
+        .table th:last-child {
+            text-align: right;
         }
-
-        .exam-list {
-            margin: 2px 0 0 0;
-            padding-left: 12px;
-            list-style-type: square;
-            font-size: 11px;
-            color: #333;
+        .table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e0e0e0;
         }
-
-        .divider {
-            border-top: 1px dashed #000;
-            margin: 8px 0;
+        .table td:last-child {
+            text-align: right;
+            font-weight: 600;
+            color: #006064;
         }
-
-        .total-block {
-            margin-top: 5px;
-            font-size: 13px;
+        .table tbody tr:last-child td {
+            border-bottom: none;
         }
-
-        .footer {
+        .table tbody tr:hover {
+            background: #f5f5f5;
+        }
+        .total-section {
+            background: #006064;
+            color: #fff;
+            padding: 12px 15px;
+            border-radius: 6px;
             margin-top: 15px;
-            padding-top: 8px;
-            border-top: 1px dashed #000;
+            text-align: right;
+        }
+        .total-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .total-amount {
+            font-size: 18px;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+        .total-cdf {
             font-size: 11px;
+            font-weight: 400;
+            opacity: 0.9;
+            margin-top: 3px;
         }
-
-        /* Bouton d'action masqué à l'impression */
-        .no-print-btn {
-            background-color: #007bff;
-            color: white;
-            border: none;
-            padding: 8px 14px;
-            font-weight: bold;
-            border-radius: 4px;
-            cursor: pointer;
-            margin-bottom: 15px;
-            width: 100%;
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #e0e0e0;
+            font-size: 9px;
+            color: #666;
         }
-
+        .footer .thank-you {
+            font-size: 11px;
+            font-weight: 600;
+            color: #006064;
+            margin-bottom: 5px;
+        }
+        .watermark {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            font-weight: 700;
+            color: rgba(0, 96, 100, 0.05);
+            z-index: -1;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+        }
         @media print {
-            .no-print-btn {
+            body {
+                width: 100%;
+                max-width: none;
+                padding: 10px;
+            }
+            .no-print {
                 display: none;
             }
-            body {
-                padding: 0;
+            .watermark {
+                display: none;
             }
+        }
+        .text-right {
+            text-align: right;
         }
     </style>
 </head>
 <body>
-
-    <!-- Bouton de secours si l'impression auto ne se lance pas -->
-    <button class="no-print-btn" onclick="window.print()">Imprimer le reçu</button>
-
-    <!-- En-tête de l'Hôpital -->
-    <div class="header text-center">
-        <h2>Moyanoli ERP</h2>
-        <p>Centre Hospitalier & Médical</p>
-        <p>Kinshasa, RDC</p>
-        <p>Tél: +243 81x xxx xxx</p>
+    <div class="watermark">REÇU</div>
+    
+    <div class="header">
+        <h2>🏥 MOYANOLI MÉDICALE</h2>
+        <p class="subtitle">Votre santé, notre priorité</p>
+        <div class="receipt-title">📄 REÇU DE PAIEMENT</div>
     </div>
 
-    <!-- Informations du Ticket -->
     <div class="info-section">
-        <p><span class="bold">RECU N° :</span> {{ paiement.id }}</p>
-        <p><span class="bold">Date :</span> {{ date_paiement_fix|date:"d/m/Y H:i" }}</p>
-        <p><span class="bold">Patient :</span> {{ patient.noms }}</p>
-        <p><span class="bold">ID Pat :</span> #{{ patient.id }}</p>
-        <p><span class="bold">Caissier :</span> {{ paiement.caissier.username|default:"Système" }}</p>
+        <div class="info-row">
+            <span class="info-label">N° Reçu:</span>
+            <span class="info-value">#{{ paiement.id }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Date:</span>
+            <span class="info-value">{{ date_paiement_fix|date:"d/m/Y H:i" }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Patient:</span>
+            <span class="info-value">{{ patient.noms }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Matricule:</span>
+            <span class="info-value">{{ patient.code_patient }}</span>
+        </div>
+        {% if paiement.devise %}
+        <div class="info-row">
+            <span class="info-label">Devise:</span>
+            <span class="info-value">
+                <span class="badge" style="background: #006064; color: #fff; padding: 2px 8px; border-radius: 3px;">{{ paiement.devise }}</span>
+            </span>
+        </div>
+        {% endif %}
     </div>
 
-    <!-- Tableau de tarification -->
-    <table class="ticket-table">
+    <table class="table">
         <thead>
             <tr>
-                <th>Libellé / Prestation</th>
-                <th class="text-right">Total</th>
+                <th>DÉSIGNATION</th>
+                <th class="text-right">PRIX</th>
             </tr>
         </thead>
         <tbody>
+            {% for item in items_payes %}
             <tr>
-                <td>
-                    <span class="bold">{{ paiement.get_service_display }}</span>
-                    
-                    <!-- Traçabilité médicale : Liste des examens rattachés à ce paiement -->
-                    {% if examens_ticket %}
-                        <ul class="exam-list">
-                            {% for ex in examens_ticket %}
-                                <li>{{ ex.libelle }} ({{ ex.prix|floatformat:2 }} $)</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-                </td>
-                <td class="text-right bold">
-                    {{ paiement.montant_verse|floatformat:2 }} {{ paiement.devise }}
-                </td>
+                <td>{{ item.designation }}</td>
+                <td>{{ item.prix|floatformat:2 }} USD</td>
             </tr>
+            {% endfor %}
         </tbody>
     </table>
 
-    <div class="divider"></div>
-
-    <!-- Bloc des Totaux -->
-    <div class="total-block">
-        <table style="width: 100%;">
-            <tr>
-                <td>Net Payé :</td>
-                <td class="text-right bold" style="font-size: 15px;">
-                    {{ paiement.montant_verse|floatformat:2 }} {{ paiement.devise }}
-                </td>
-            </tr>
-        </table>
+    <div class="total-section">
+        <div class="total-label">TOTAL PAYÉ</div>
+        <div class="total-amount">{{ paiement.montant_verse|floatformat:2 }} {{ paiement.devise }}</div>
+        {% if paiement.devise == 'USD' %}
+        <div class="total-cdf">≈ {{ montant_cdf|floatformat:0 }} FC</div>
+        {% endif %}
     </div>
 
-    <!-- Pied de Page du ticket -->
-    <div class="footer text-center">
-        <p class="bold">Merci pour votre confiance !</p>
-        <p>Les actes médicaux payés ne sont pas remboursables.</p>
-        <p style="font-size: 9px; margin-top: 10px; color: #555;">Généré le 17/05/2026 à 19:45 via Moyanoli</p>
+    <div class="footer">
+        <p class="thank-you">✨ Merci pour votre confiance !</p>
+        <p>Document généré le {{ date_paiement_fix|date:"d/m/Y à H:i" }}</p>
+        <p style="margin-top: 8px; font-size: 8px; color: #999;">
+            Ce document sert de preuve de paiement et doit être conservé.
+        </p>
+        <p class="no-print">
+            <button onclick="window.print()" style="padding: 10px 20px; margin-top: 12px; cursor: pointer; background: #006064; color: #fff; border: none; border-radius: 5px; font-size: 11px; font-weight: 600;">
+                🖨️ IMPRIMER LE REÇU
+            </button>
+        </p>
     </div>
 
-    <!-- Script d'automatisation de l'impression -->
     <script>
+        // Impression automatique après 300ms
         window.onload = function() {
-            // Lance automatiquement la boîte de dialogue d'impression au chargement
             setTimeout(function() {
                 window.print();
             }, 300);

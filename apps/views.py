@@ -490,26 +490,26 @@ def enregistrement_patient(request):
                     patient.type_patient = 'CONVENTIONNE'
                 
                 patient.save()
-                messages.success(request, f"Patient {patient.noms} enregistré avec succès.")
                 
-                # REDIRECTION VERS LE PAIEMENT DE LA FICHE AVEC L'ID DU PATIENT
-                return redirect('payer_fiche', patient_id=patient.id)
+                # --- LOGIQUE NOUVEAU vs ANCIEN ---
+                if patient.statut_p == 'NOUVEAU':
+                    # Nouveau patient : Redirection vers le paiement de la fiche
+                    messages.success(request, f"Patient {patient.noms} enregistré avec succès. Direction paiement...")
+                    return redirect('payer_fiche', patient_id=patient.id)
+                else:
+                    # Ancien patient : Reste sur la page avec message de succès
+                    messages.success(request, f"Ancien patient {patient.noms} enregistré avec succès.")
+                    # return redirect('enregistrement_patient')  # ou redirect(request.path)
+                    return redirect('saisir_signes', patient_id=patient.id)
             
             except Exception as e:
                 messages.error(request, f"Erreur lors de l'enregistrement : {str(e)}")
-        else:
-            # Affichage des erreurs de validation du formulaire
-            for field, errors in form.errors.items():
-                for error in errors:
-                    messages.error(request, f"{field.capitalize()}: {error}")
     else:
         form = PatientForm()
-
 
     # Gestion du rôle pour le menu et les accès
     role_obj = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role_obj.fonctionKey.roleName if (role_obj and role_obj.fonctionKey) else "Invité"
-
 
     return render(request, 'back-end/patient/enregistrement_patient.html', {
         'patients': patients,
@@ -671,27 +671,39 @@ def payer_fiche(request, patient_id):
 @login_required
 def historique_paiements(request, patient_id):
     patient = get_object_or_404(Patient, id=patient_id)
-    
-    # Récupération du taux de change (assurez-vous d'avoir une méthode pour cela)
     taux = Decimal(str(getattr(ConfigurationHopital.objects.first(), 'taux_change', 1660)))
 
-    # 1. CALCULS DES COÛTS (Sécurisation des objets)
-    # Prix de la fiche
+    # 1. COÛT DE LA FICHE
     cout_fiche = Decimal(str(getattr(patient.service, 'prix', 0))) if patient.service else Decimal('0.00')
     
-    # Prix des examens
-    cout_examens = Prestation.objects.filter(
-        demandeexamen__consultation__triage__patient=patient
-    ).aggregate(total=Sum('prix'))['total'] or Decimal('0.00')
+    # 2. EXAMENS COMMANDÉS
+    demandes_examens = DemandeExamen.objects.filter(
+        consultation__triage__patient=patient
+    ).select_related('prestation').order_by('date_demande')
     
-    # Prix du Bloc (Sécurisation pour éviter l'erreur NoneType)
+    examens_data = []
+    total_cout_examens = Decimal('0.00')
+    
+    for demande in demandes_examens:
+        cout_examen = demande.prestation.prix if demande.prestation and demande.prestation.prix else Decimal('0.00')
+        examens_data.append({
+            'demande': demande,
+            'examen': demande.prestation.libelle if demande.prestation else 'Examen inconnu',
+            'cout': cout_examen,
+            'paye': Decimal('0.00'),
+            'reste': cout_examen,
+        })
+        total_cout_examens += cout_examen
+    
+    # 3. BLOC OPÉRATOIRE
     bloc = BlocOperatoire.objects.filter(consultation__triage__patient=patient).first()
-    cout_bloc = bloc.prestation.prix if (bloc and hasattr(bloc, 'prestation') and bloc.prestation) else Decimal('0.00')
+    cout_bloc = bloc.prestation.prix if (bloc and bloc.prestation) else Decimal('0.00')
     
-    total_cout_usd = cout_fiche + cout_examens + cout_bloc
+    # 4. TOTAL À PAYER
+    total_a_payer = cout_fiche + total_cout_examens + cout_bloc
     
-    # 2. CALCULS PAIEMENTS RÉELS
-    paiements = Paiement.objects.filter(patient=patient)
+    # 5. TOUS LES PAIEMENTS DU PATIENT
+    paiements = Paiement.objects.filter(patient=patient).order_by('date_paiement')
     recettes = paiements.aggregate(
         usd=Sum('montant_verse', filter=Q(devise='USD')),
         cdf=Sum('montant_verse', filter=Q(devise='CDF'))
@@ -699,31 +711,78 @@ def historique_paiements(request, patient_id):
     
     total_paye_usd = recettes['usd'] or Decimal('0.00')
     total_paye_cdf = recettes['cdf'] or Decimal('0.00')
+    total_paye = total_paye_usd + (total_paye_cdf / taux)
     
-    # Conversion du payé en CDF vers USD pour calculer la dette totale
-    total_paye_en_usd = total_paye_usd + (total_paye_cdf / taux)
+    # 6. ALLOCATION DES PAIEMENTS (FICHE → EXAMENS → BLOC)
+    reste_a_allouer = total_paye
     
-    # 3. RÉSULTATS ET DETTES
-    reste_a_payer_usd = max(Decimal('0.00'), total_cout_usd - total_paye_en_usd)
-    reste_a_payer_cdf = reste_a_payer_usd * taux
+    # 6.1 Payer la fiche d'abord
+    if reste_a_allouer >= cout_fiche:
+        fiche_payee = True
+        reste_a_allouer -= cout_fiche
+    else:
+        fiche_payee = False
+        reste_a_allouer = Decimal('0.00')
     
-    # Objets pour les boutons d'encaissement
-    consultation = Consultation.objects.filter(triage__patient=patient).order_by('-date_creation').first()
+    # 6.2 Payer les examens dans l'ordre
+    for examen in examens_data:
+        if reste_a_allouer <= 0:
+            break
+        
+        if reste_a_allouer >= examen['cout']:
+            examen['paye'] = examen['cout']
+            examen['reste'] = Decimal('0.00')
+            reste_a_allouer -= examen['cout']
+        else:
+            examen['paye'] = reste_a_allouer
+            examen['reste'] = examen['cout'] - reste_a_allouer
+            reste_a_allouer = Decimal('0.00')
+    
+    # 6.3 Payer le bloc
+    bloc_paye = Decimal('0.00')
+    reste_bloc = cout_bloc
+    
+    if reste_a_allouer > 0:
+        if reste_a_allouer >= cout_bloc:
+            bloc_paye = cout_bloc
+            reste_bloc = Decimal('0.00')
+        else:
+            bloc_paye = reste_a_allouer
+            reste_bloc = cout_bloc - reste_a_allouer
+    
+    # 7. RESTE TOTAL À PAYER
+    reste_total = max(Decimal('0.00'), total_a_payer - total_paye)
+    
+    # 8. CALCULS EN CDF
+    total_a_payer_cdf = total_a_payer * taux
+    total_paye_cdf_calc = total_paye * taux
+    reste_total_cdf = reste_total * taux
     
     context = {
         'patient': patient,
         'paiements_liste': paiements.order_by('-date_paiement'),
-        'cout_total_usd': total_cout_usd,
+        'cout_fiche': cout_fiche,
+        'fiche_payee': fiche_payee,
+        'examens': examens_data,
+        'total_cout_examens': total_cout_examens,
+        'bloc': {
+            'existe': bloc is not None,
+            'cout': cout_bloc,
+            'paye': bloc_paye,
+            'reste': reste_bloc,
+        } if bloc else None,
+        'total_a_payer': total_a_payer,
+        'total_a_payer_cdf': total_a_payer_cdf,
+        'total_paye': total_paye,
         'total_paye_usd': total_paye_usd,
         'total_paye_cdf': total_paye_cdf,
-        'reste_a_payer_usd': reste_a_payer_usd,
-        'reste_a_payer_cdf': reste_a_payer_cdf,
-        'est_debiteur': reste_a_payer_usd > 0.01, # Si > 0.01$ de dette
-        'derniere_consultation': consultation,
-        'bloc_id': bloc.id if bloc else None,
+        'reste_a_payer': reste_total,
+        'reste_a_payer_cdf': reste_total_cdf,
+        'taux': taux,
         'fonctionKey': Fonction.objects.filter(userKey=request.user).first().fonctionKey.roleName 
                        if Fonction.objects.filter(userKey=request.user).first() else None
     }
+    
     return render(request, 'back-end/finance/historique.html', context)
 
 
@@ -735,31 +794,193 @@ def historique_paiements(request, patient_id):
 def imprimer_recu_direct(request, paiement_id):
     paiement = get_object_or_404(Paiement, id=paiement_id)
     
-    # 🛠️ CORRECTION 1 : Suppression des 11 heures de décalage artificiel
-    # Django gère déjà le fuseau horaire via les filtres de template ou l'heure locale
-    date_reelle = paiement.date_paiement 
+    date_reelle = paiement.date_paiement
+    taux = Decimal(str(getattr(ConfigurationHopital.objects.first(), 'taux_change', 1660)))
 
-    # 🛠️ CORRECTION 2 : Traçabilité des examens spécifiques à ce paiement
-    examens_associes = []
-    if paiement.consultation and paiement.service in ['LABO', 'RADIO', 'ECHOGRAPHIE']:
-        # On extrait les examens payés (statut libéré) liés à cette consultation précise
-        examens_payes = paiement.consultation.examens.filter(
-            statut__in=['EN_COURS', 'TERMINE']
-        ).select_related('prestation')
-        
-        for exam in examens_payes:
-            examens_associes.append({
-                'libelle': exam.prestation.libelle,
-                'prix': exam.prestation.prix
+    # 🛠️ RÉCUPÉRER CE QUI A ÉTÉ PAYÉ
+    items_payes = []
+    total_detaille = Decimal('0.00')
+
+    # 1. FICHE
+    if paiement.service == 'FICHE':
+        if paiement.patient and paiement.patient.service:
+            items_payes.append({
+                'designation': f"Fiche de consultation - {paiement.patient.service.nom}",
+                'prix': paiement.patient.service.prix,
             })
+            total_detaille += paiement.patient.service.prix
+
+    # 2. CONSULTATION
+    elif paiement.service == 'CONSULTATION':
+        if paiement.consultation:
+            items_payes.append({
+                'designation': f"Consultation - {paiement.consultation.medecin.noms if paiement.consultation.medecin else 'Médecin général'}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 3. LABO / EXAMENS
+    elif paiement.service in ['LABO', 'ECHOGRAPHIE', 'RADIO', 'EXAMENS']:
+        if paiement.consultation:
+            # Récupérer les examens payés
+            examens = DemandeExamen.objects.filter(
+                consultation=paiement.consultation,
+                prestation__categorie=paiement.service
+            ).select_related('prestation')
+            
+            for examen in examens:
+                items_payes.append({
+                    'designation': f"Examen - {examen.prestation.libelle}",
+                    'prix': examen.prestation.prix,
+                })
+                total_detaille += examen.prestation.prix
+
+    # 4. SOINS
+    elif paiement.service == 'SOIN':
+        if paiement.session:
+            items_payes.append({
+                'designation': f"Session de soins - {paiement.session.id}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+        else:
+            items_payes.append({
+                'designation': "Soins infirmiers",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 5. MATERNITÉ
+    elif paiement.service == 'MATERNITE':
+        if paiement.dossier_maternite:
+            items_payes.append({
+                'designation': f"Maternité - {paiement.dossier_maternite.patient.noms}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+        else:
+            items_payes.append({
+                'designation': "Consultation maternité",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 6. CHIRURGIE / BLOC
+    elif paiement.service == 'CHIRURGIE':
+        if paiement.bloc_op:
+            items_payes.append({
+                'designation': f"Chirurgie - {paiement.bloc_op.prestation.libelle if paiement.bloc_op.prestation else 'Acte chirurgical'}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 7. DIALYSE
+    elif paiement.service == 'DIALYSE':
+        if paiement.prescription_dialyse:
+            items_payes.append({
+                'designation': f"Dialyse - Prescription #{paiement.prescription_dialyse.id}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 8. SÉANCE DIALYSE
+    elif paiement.service == 'SEANCE_DIALYSE':
+        if paiement.seance_dialyse:
+            items_payes.append({
+                'designation': f"Séance de dialyse - {paiement.seance_dialyse.date_seance}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 9. CONSOMMABLE DIALYSE
+    elif paiement.service == 'CONSOMMABLE_DIALYSE':
+        if paiement.consommation_dialyse:
+            items_payes.append({
+                'designation': f"Consommable dialyse - Séance {paiement.consommation_dialyse.seance.id if paiement.consommation_dialyse.seance else ''}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 10. HOSPITALISATION
+    elif paiement.service == 'HOSPITALISATION':
+        if paiement.hospitalisation:
+            items_payes.append({
+                'designation': f"Hospitalisation - {paiement.hospitalisation.patient.noms}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 11. CONSULTATION PRÉNATALE
+    elif paiement.service == 'CONS_PRENATALE':
+        if paiement.consultation_prenatale:
+            items_payes.append({
+                'designation': f"Consultation prénatale - {paiement.consultation_prenatale.patient.noms if paiement.consultation_prenatale.patient else 'CPN'}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 12. CARTE FIDÉLITÉ
+    elif paiement.service == 'CARTE_FIDELITE':
+        items_payes.append({
+            'designation': "Carte de fidélité",
+            'prix': paiement.montant_verse,
+        })
+        total_detaille += paiement.montant_verse
+
+    # 13. PHARMACIE
+    elif paiement.service == 'PHARMACIE':
+        items_payes.append({
+            'designation': "Médicaments / Pharmacie",
+            'prix': paiement.montant_verse,
+        })
+        total_detaille += paiement.montant_verse
+
+    # 14. EXAMEN EXTERNE
+    elif paiement.service == 'EXAMEN_EXTERNE':
+        if paiement.demande_examen_externe:
+            items_payes.append({
+                'designation': f"Examen externe - {paiement.demande_examen_externe}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 15. ENTREPRISE
+    elif paiement.service == 'ENTREPRISE':
+        if paiement.entreprise:
+            items_payes.append({
+                'designation': f"Paiement entreprise - {paiement.entreprise.nom}",
+                'prix': paiement.montant_verse,
+            })
+            total_detaille += paiement.montant_verse
+
+    # 16. DÉCÈS
+    elif paiement.service == 'DECES':
+        items_payes.append({
+            'designation': "Acte de décès",
+            'prix': paiement.montant_verse,
+        })
+        total_detaille += paiement.montant_verse
+
+    # DEFAULT
+    else:
+        items_payes.append({
+            'designation': f"{paiement.get_service_display()}",
+            'prix': paiement.montant_verse,
+        })
+        total_detaille += paiement.montant_verse
 
     context = {
         'paiement': paiement,
         'patient': paiement.patient,
         'date_paiement_fix': date_reelle,
-        'examens_ticket': examens_associes,  # Envoyé au template du ticket
+        'items_payes': items_payes,
+        'total_detaille': total_detaille,
+        'taux': taux,
+        'montant_cdf': paiement.montant_verse * taux if paiement.devise == 'USD' else paiement.montant_verse,
     }
+    
     return render(request, 'back-end/finance/ticket_paiement.html', context)
+
 # 23
 # ==================================================================================================
 # PATIENT LISTE D'ATTENTE TRIAGE

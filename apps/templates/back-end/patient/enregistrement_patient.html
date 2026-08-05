@@ -15,6 +15,114 @@
         .search-container { display: flex; align-items: center; justify-content: flex-end; gap: 15px; }
         #customSearch { border-radius: 25px 0 0 25px; border: 1px solid #dee2e6; border-right: none; padding: 12px 20px; width: 250px; }
         .search-addon { background: #fff; border-radius: 0 25px 25px 0; border: 1px solid #dee2e6; border-left: none; padding: 0 20px; color: #007bff; }
+        
+        /* Badge Statut N/A */
+        .badge-statut {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .badge-statut-nouveau {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+        .badge-statut-ancien {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: #fff;
+        }
+        
+        /* Modal moderne style hôpital */
+        .modal-content {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #006064 0%, #00838f 100%);
+            color: #fff;
+            border-radius: 15px 15px 0 0;
+            padding: 25px;
+            border: none;
+        }
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin: 0;
+        }
+        .modal-body {
+            padding: 30px;
+            background: #f8f9fa;
+        }
+        .form-section-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #006064;
+            margin: 25px 0 15px 0;
+            padding-left: 15px;
+            border-left: 4px solid #006064;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .form-section-title:first-child {
+            margin-top: 0;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        .form-control {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 15px;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+        .form-control:focus {
+            border-color: #006064;
+            box-shadow: 0 0 0 3px rgba(0, 96, 100, 0.1);
+            outline: none;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .btn-submit {
+            background: linear-gradient(135deg, #006064 0%, #00838f 100%);
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.3);
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 96, 100, 0.4);
+        }
+        .close {
+            color: #fff;
+            opacity: 1;
+            text-shadow: none;
+            font-size: 1.5rem;
+            font-weight: 300;
+        }
+        .close:hover {
+            color: #fff;
+            opacity: 0.8;
+        }
     </style>
 </head>
 <body>
@@ -51,11 +159,13 @@
                     </div>
                 </div>
 
+
                 {% if messages %}
                     {% for message in messages %}
                         <div class="alert alert-{{ message.tags }}">{{ message }}</div>
                     {% endfor %}
                 {% endif %}
+
 
                 <div class="row">
                     <div class="col-md-12">
@@ -67,10 +177,11 @@
                                             <th>Matricule</th>
                                             <th>Patient</th>
                                             <th>Contact</th>
-                                            <th>profession</th>
+                                            <th>Profession</th>
                                             <th>Âge</th>
                                             <th>Service</th>
                                             <th>Type</th>
+                                            <th>Statut</th>
                                             <th>Auteur</th>
                                             <th class="text-right">Actions</th>
                                         </tr>
@@ -95,25 +206,26 @@
                                                     </div>
                                                 {% endif %}
                                             </td>
+                                            <td class="text-center">
+                                                {% if patient.statut_p == 'NOUVEAU' %}
+                                                    <span class="badge-statut badge-statut-nouveau" title="Nouveau patient">N</span>
+                                                {% else %}
+                                                    <span class="badge-statut badge-statut-ancien" title="Ancien patient">A</span>
+                                                {% endif %}
+                                            </td>
                                             <td><i class="fa fa-user-circle-o mr-1"></i> {{ patient.created_by.username }}</td>
                                             <td class="text-right">
                                                 <div class="dropdown dropdown-action">
                                                     <a href="#" class="action-icon dropdown-toggle" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></a>
                                                     <div class="dropdown-menu dropdown-menu-right" style="border: none; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 10px;">
                                                         
-                                                        {% if not patient.fiche_payee %}
-                                                            <a class="dropdown-item" href="{% url 'payer_fiche' patient.id %}" style="color: #38a169;"><i class="fa fa-money m-r-5"></i> Payer Fiche</a>
-                                                        {% else %}
-                                                            <a class="dropdown-item" style="color: #a0aec0;"><i class="fa fa-check-circle m-r-5"></i> Fiche réglée</a>
-                                                        {% endif %}
-                                                        
-                                                        {% if patient.fiche_payee %}
+                                                        <!-- LOGIQUE MODIFIÉE : Ancien patient = tout débloqué -->
+                                                        {% if patient.statut_p == 'ANCIEN' %}
+                                                            <!-- Patient ANCIEN : Tout est accessible -->
                                                             <a class="dropdown-item" href="{% url 'creer_session_soins' patient.id %}" style="color: #2b6cb0;">
                                                                 <i class="fa fa-stethoscope m-r-5"></i> Nouvelle Session Soins
                                                             </a>
-                                                        {% endif %}
-
-                                                        {% if patient.fiche_payee %}
+                                                            
                                                             {% if not patient.a_carte_fidelite %}
                                                                 <a class="dropdown-item" href="{% url 'paiement_prestation' patient.id %}" style="color: #d69e2e;">
                                                                     <i class="fa fa-credit-card m-r-5"></i> Payer Carte Fidélité
@@ -121,11 +233,48 @@
                                                             {% else %}
                                                                 <a class="dropdown-item" style="color: #a0aec0;"><i class="fa fa-star m-r-5"></i> Carte Fidélité Active</a>
                                                             {% endif %}
+                                                            
+                                                            <a class="dropdown-item" href="{% url 'dossier_medical_complet' patient.id %}"><i class="fa fa-eye m-r-5"></i> Dossier Médical</a>
+                                                            
                                                         {% else %}
-                                                            <a class="dropdown-item" href="javascript:void(0)" onclick="alert('La fiche doit être soldée avant de payer la carte.');" style="color: #e53e3e; cursor: not-allowed;">
-                                                                <i class="fa fa-lock m-r-5"></i> Payer Carte Fidélité (Bloqué)
-                                                            </a>
+                                                            <!-- Patient NOUVEAU : Logique normale avec fiche_payee -->
+                                                            {% if not patient.fiche_payee %}
+                                                                <a class="dropdown-item" href="{% url 'payer_fiche' patient.id %}" style="color: #38a169;"><i class="fa fa-money m-r-5"></i> Payer Fiche</a>
+                                                            {% else %}
+                                                                <a class="dropdown-item" style="color: #a0aec0;"><i class="fa fa-check-circle m-r-5"></i> Fiche réglée</a>
+                                                            {% endif %}
+                                                            
+                                                            {% if patient.fiche_payee %}
+                                                                <a class="dropdown-item" href="{% url 'creer_session_soins' patient.id %}" style="color: #2b6cb0;">
+                                                                    <i class="fa fa-stethoscope m-r-5"></i> Nouvelle Session Soins
+                                                                </a>
+                                                            {% endif %}
+
+
+                                                            {% if patient.fiche_payee %}
+                                                                {% if not patient.a_carte_fidelite %}
+                                                                    <a class="dropdown-item" href="{% url 'paiement_prestation' patient.id %}" style="color: #d69e2e;">
+                                                                        <i class="fa fa-credit-card m-r-5"></i> Payer Carte Fidélité
+                                                                    </a>
+                                                                {% else %}
+                                                                    <a class="dropdown-item" style="color: #a0aec0;"><i class="fa fa-star m-r-5"></i> Carte Fidélité Active</a>
+                                                                {% endif %}
+                                                            {% else %}
+                                                                <a class="dropdown-item" href="javascript:void(0)" onclick="alert('La fiche doit être soldée avant de payer la carte.');" style="color: #e53e3e; cursor: not-allowed;">
+                                                                    <i class="fa fa-lock m-r-5"></i> Payer Carte Fidélité (Bloqué)
+                                                                </a>
+                                                            {% endif %}
+
+
+                                                            {% if patient.fiche_payee %}
+                                                                <a class="dropdown-item" href="{% url 'dossier_medical_complet' patient.id %}"><i class="fa fa-eye m-r-5"></i> Dossier Médical</a>
+                                                            {% else %}
+                                                                <a class="dropdown-item" href="javascript:void(0)" onclick="alert('Paiement de la fiche requis.');" style="color: #e53e3e; cursor: not-allowed;">
+                                                                    <i class="fa fa-lock m-r-5"></i> Dossier bloqué
+                                                                </a>
+                                                            {% endif %}
                                                         {% endif %}
+
 
                                                         <div class="dropdown-divider"></div>
                                                         <a class="dropdown-item" href="{% url 'historique_paiements' patient.id %}"><i class="fa fa-history m-r-5"></i> Hist. Paiements</a>
@@ -133,19 +282,12 @@
                                                         <div class="dropdown-divider"></div>
                                                         <a class="dropdown-item" href="{% url 'modifier_patient' patient.id %}"><i class="fa fa-pencil m-r-5"></i> Modifier</a>
                                                         
-                                                        {% if patient.fiche_payee %}
-                                                            <a class="dropdown-item" href="{% url 'dossier_medical_complet' patient.id %}"><i class="fa fa-eye m-r-5"></i> Dossier Médical</a>
-                                                        {% else %}
-                                                            <a class="dropdown-item" href="javascript:void(0)" onclick="alert('Paiement de la fiche requis.');" style="color: #e53e3e; cursor: not-allowed;">
-                                                                <i class="fa fa-lock m-r-5"></i> Dossier bloqué
-                                                            </a>
-                                                        {% endif %}
                                                         <a class="dropdown-item" href="{% url 'uploader_archive' patient.id %}" style="color: #e53e3e;">
-    <i class="fa fa-file-pdf-o m-r-5"></i> Archiver Dossier (PDF)
-</a>
-<a class="dropdown-item" href="{% url 'liste_archives_patient' patient.id %}" style="color: #4a5568;">
-    <i class="fa fa-archive m-r-5"></i> Voir les Archives (PDF)
-</a>
+                                                            <i class="fa fa-file-pdf-o m-r-5"></i> Archiver Dossier (PDF)
+                                                        </a>
+                                                        <a class="dropdown-item" href="{% url 'liste_archives_patient' patient.id %}" style="color: #4a5568;">
+                                                            <i class="fa fa-archive m-r-5"></i> Voir les Archives (PDF)
+                                                        </a>
                                                     </div>
                                                 </div>
                                             </td>
@@ -161,25 +303,93 @@
         </div>
     </div>
 
+
     <div id="add_patient" class="modal fade" role="dialog">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Enregistrer un nouveau patient</h5>
+                    <h5 class="modal-title"><i class="fa fa-user-plus mr-2"></i> Enregistrer un nouveau patient</h5>
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
                 </div>
                 <div class="modal-body">
                     <form action="{% url 'enregistrement_patient' %}" method="POST">
                         {% csrf_token %}
-                        {{ form.as_p }}
+                        
+                        <!-- Section 1: Informations personnelles -->
+                        <div class="form-section-title">
+                            <i class="fa fa-user-circle mr-2"></i> Informations Personnelles
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.noms.id_for_label }}"><i class="fa fa-user mr-1"></i> Noms complets *</label>
+                                {{ form.noms }}
+                            </div>
+                            <div class="form-group">
+                                <label for="{{ form.sexe.id_for_label }}"><i class="fa fa-venus-mars mr-1"></i> Sexe *</label>
+                                {{ form.sexe }}
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.age.id_for_label }}"><i class="fa fa-birthday-cake mr-1"></i> Âge *</label>
+                                {{ form.age }}
+                            </div>
+                            <div class="form-group">
+                                <label for="{{ form.profession.id_for_label }}"><i class="fa fa-briefcase mr-1"></i> Profession</label>
+                                {{ form.profession }}
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ form.adresse.id_for_label }}"><i class="fa fa-map-marker-alt mr-1"></i> Adresse complète *</label>
+                            {{ form.adresse }}
+                        </div>
+                        
+                        <!-- Section 2: Coordonnées -->
+                        <div class="form-section-title">
+                            <i class="fa fa-phone mr-2"></i> Coordonnées
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.telephone.id_for_label }}"><i class="fa fa-mobile-alt mr-1"></i> Téléphone *</label>
+                                {{ form.telephone }}
+                            </div>
+                            <div class="form-group">
+                                <label for="{{ form.service.id_for_label }}"><i class="fa fa-hospital mr-1"></i> Service</label>
+                                {{ form.service }}
+                            </div>
+                        </div>
+                        
+                        <!-- Section 3: Type de patient -->
+                        <div class="form-section-title">
+                            <i class="fa fa-id-card mr-2"></i> Type de Patient
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="{{ form.statut_p.id_for_label }}"><i class="fa fa-history mr-1"></i> Statut *</label>
+                                {{ form.statut_p }}
+                            </div>
+                            <div class="form-group">
+                                <label for="{{ form.entreprise.id_for_label }}"><i class="fa fa-building mr-1"></i> Entreprise (optionnel)</label>
+                                {{ form.entreprise }}
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3" style="background: #e6f2ff; border-left: 4px solid #006064; border-radius: 8px;">
+                            <i class="fa fa-info-circle mr-2"></i>
+                            <strong>Note :</strong> Le type de patient (Simple, Fidèle, Conventionné) sera automatiquement défini selon l'entreprise choisie.
+                        </div>
+                        
                         <div class="submit-section mt-4 text-center">
-                            <button type="submit" class="btn btn-primary" style="border-radius: 20px; padding: 10px 30px;">Enregistrer</button>
+                            <button type="submit" class="btn btn-submit">
+                                <i class="fa fa-save mr-2"></i> Enregistrer le patient
+                            </button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
+
 
     {% include 'back-end/includes/js.html' %}
     <script>
