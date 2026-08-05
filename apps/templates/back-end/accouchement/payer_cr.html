@@ -4,75 +4,368 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Paiement Accouchement | KITOKO</title>
+    <title>Paiement Accouchement | moyanoli</title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hospital-blue: #0066cc;
+            --hospital-blue-dark: #004c99;
+            --hospital-blue-light: #e6f2ff;
+            --hospital-green: #00a651;
+            --hospital-green-light: #e6f7ee;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --white: #ffffff;
+            --bg-light: #f8f9fa;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: var(--white);
+            padding: 24px 32px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--hospital-blue);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-title i {
+            color: var(--hospital-blue);
+            font-size: 1.8rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header {
+            background: var(--hospital-blue-light);
+            padding: 16px 24px;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--hospital-blue-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .card-title i {
+            color: var(--hospital-blue);
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        .info-box {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            margin-bottom: 24px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-size: 1.1rem;
+            color: var(--text-dark);
+            font-weight: 700;
+        }
+
+        .info-value.danger {
+            color: var(--danger);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s;
+            background: var(--white);
+            color: var(--text-dark);
+        }
+
+        .form-control:focus {
+            border-color: var(--hospital-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .col-md-4 {
+            flex: 0 0 calc(33.333% - 20px);
+        }
+
+        .col-md-8 {
+            flex: 0 0 calc(66.666% - 20px);
+        }
+
+        @media (max-width: 768px) {
+            .col-md-4, .col-md-8 {
+                flex: 0 0 100%;
+            }
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-success {
+            background: var(--hospital-green);
+            color: var(--white);
+        }
+
+        .btn-success:hover {
+            background: #048542;
+        }
+
+        .btn-secondary {
+            background: var(--white);
+            color: var(--text-dark);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-light);
+        }
+
+        .alert {
+            padding: 16px 20px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert-danger {
+            background: #fee2e2;
+            border-left: 4px solid var(--danger);
+            color: var(--danger);
+        }
+
+        .alert i {
+            font-size: 1.3rem;
+        }
+    </style>
 </head>
 <body>
-    <div class="main-wrapper">
+    <div class="main-wrapper"> 
         {% include 'back-end/includes/header.html' %}
         {% include 'back-end/includes/sidebar.html' %}
         
         <div class="page-wrapper">
             <div class="content container-fluid">
-                <h3 class="mb-4">Paiement pour : <strong>{{ cr.consultation.triage.patient.noms }}</strong></h3>
-                
+
+                <!-- En-tête de page -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-credit-card"></i>
+                        Paiement Accouchement
+                    </h3>
+                </div>
+
                 <div class="row">
-                    <div class="col-12 col-md-4 mb-3">
-                        <div class="card shadow-sm h-100">
-                            <div class="card-header bg-primary text-white">Détails du Forfait</div>
+                    <!-- Détails du forfait -->
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h4 class="card-title">
+                                    <i class="fa fa-file-invoice-dollar"></i>
+                                    Détails du Forfait
+                                </h4>
+                            </div>
                             <div class="card-body">
-                                <p class="mb-2"><strong>Prix :</strong> {{ cr.prestation.prix }} USD</p>
-                                <p class="mb-0"><strong>Reste à payer :</strong> <span class="text-danger font-weight-bold">{{ reste_a_payer }} USD</span></p>
+                                <div class="info-box">
+                                    <div class="info-grid">
+                                        <div class="info-item">
+                                            <div class="info-label">Prix total</div>
+                                            <div class="info-value">{{ cr.prestation.prix }} USD</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">Reste à payer</div>
+                                            <div class="info-value danger">{{ reste_a_payer }} USD</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top: 20px;">
+                                    <div class="info-item">
+                                        <div class="info-label">Patiente</div>
+                                        <div class="info-value" style="font-size: 1rem;">
+                                            {{ cr.consultation.triage.patient.noms }}
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-12 col-md-8">
-                        <div class="card shadow-sm">
+                    <!-- Formulaire de paiement -->
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h4 class="card-title">
+                                    <i class="fa fa-cash-register"></i>
+                                    Effectuer le paiement
+                                </h4>
+                            </div>
                             <div class="card-body">
                                 {% if fonctionKey|lower == 'receptionniste' %}
                                     <form method="POST">
                                         {% csrf_token %}
                                         
                                         <div class="row">
-                                            <div class="col-12 col-sm-6 form-group">
-                                                <label>Montant versé</label>
-                                                <input type="number" name="montant_verse" step="0.01" class="form-control" placeholder="0.00" required>
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        <i class="fa fa-money-bill"></i> Montant versé (USD)
+                                                    </label>
+                                                    <input type="number" 
+                                                           name="montant_verse" 
+                                                           step="0.01" 
+                                                           class="form-control" 
+                                                           placeholder="0.00" 
+                                                           required>
+                                                </div>
                                             </div>
-                                            <div class="col-12 col-sm-6 form-group">
-                                                <label>Réduction (USD)</label>
-                                                <input type="number" name="montant_reduction" step="0.01" value="0" class="form-control">
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        <i class="fa fa-percent"></i> Réduction (USD)
+                                                    </label>
+                                                    <input type="number" 
+                                                           name="montant_reduction" 
+                                                           step="0.01" 
+                                                           value="0" 
+                                                           class="form-control">
+                                                </div>
                                             </div>
                                         </div>
 
                                         <div class="form-group">
-                                            <label>Devise</label>
+                                            <label class="form-label">
+                                                <i class="fa fa-coins"></i> Devise
+                                            </label>
                                             <select name="devise" class="form-control">
                                                 <option value="USD">USD</option>
                                                 <option value="CDF">CDF (Taux : {{ taux }})</option>
                                             </select>
                                         </div>
 
-                                        <div class="d-flex flex-column flex-sm-row gap-2 mt-3">
-                                            <button type="submit" class="btn btn-success mb-2 mb-sm-0">
-                                                <i class="fa fa-save"></i> Enregistrer le paiement
+                                        <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+                                            <button type="submit" class="btn btn-success">
+                                                <i class="fa fa-save"></i>
+                                                Enregistrer le paiement
                                             </button>
-                                            <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-secondary">Annuler</a>
+                                            <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-secondary">
+                                                <i class="fa fa-times"></i>
+                                                Annuler
+                                            </a>
                                         </div>
                                     </form>
                                 {% else %}
                                     <div class="alert alert-danger">
-                                        <i class="fa fa-lock"></i> Accès refusé. Seule la réceptionniste peut effectuer des paiements.
+                                        <i class="fa fa-lock"></i>
+                                        <div>
+                                            <strong>Accès refusé.</strong>
+                                            <br>
+                                            Seule la réceptionniste peut effectuer des paiements.
+                                        </div>
                                     </div>
-                                    <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-primary">Retour à la liste</a>
+                                    <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-secondary">
+                                        <i class="fa fa-arrow-left"></i>
+                                        Retour à la liste
+                                    </a>
                                 {% endif %}
                             </div>
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
+    
     {% include 'back-end/includes/js.html' %}
 </body>
 </html>

@@ -223,7 +223,7 @@ class PatientForm(forms.ModelForm):
     class Meta:
         model = Patient
         # On exclut code_patient et created_by car ils sont gérés automatiquement dans le modèle
-        fields = ['noms', 'sexe', 'age', 'adresse', 'telephone', 'service','profession']
+        fields = ['noms', 'sexe', 'age', 'adresse', 'telephone', 'service','profession','statut_p']
         
         widgets = {
             'noms': forms.TextInput(attrs={
@@ -249,6 +249,10 @@ class PatientForm(forms.ModelForm):
             'service': forms.Select(attrs={
                 'class': 'form-control'
             }),
+            'statut_p': forms.Select(attrs={
+                            'class': 'form-control'
+                        }),
+
             'profession': forms.TextInput(attrs={'class':'forms-control'})
         }
 

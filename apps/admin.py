@@ -758,3 +758,40 @@ class CaisseEpargneAdmin(admin.ModelAdmin):
             )
         }),
     )
+
+
+# ====================================================================================================================================
+#
+
+
+@admin.register(ConsultationPrenatale)
+class ConsultationPrenataleAdmin(admin.ModelAdmin):
+    list_display = ['numero_consultation', 'get_patient', 'dossier_maternite', 'date_prevue', 'date_consultation', 'poids', 'prestation', 'est_payee', 'effectue_par']
+    list_filter = ['est_payee', 'prestation', 'date_consultation', 'dossier_maternite__groupe_sanguin']
+    search_fields = ['dossier_maternite__patient__noms', 'dossier_maternite__patient__code_patient']
+    readonly_fields = ['date_consultation', 'date_paiement']
+    
+    fieldsets = (
+        ('Informations', {
+            'fields': ('dossier_maternite', 'numero_consultation', 'date_prevue')
+        }),
+        ('Données cliniques', {
+            'fields': ('poids', 'tension_arterielle', 'hauteur_uterine', 'bruits_cardiaques_foetaux', 'notes', 'effectue_par')
+        }),
+        ('Facturation', {
+            'fields': ('prestation', 'est_payee', 'date_paiement', 'mode_paiement', 'observations')
+        }),
+    )
+    
+    def get_patient(self, obj):
+        return obj.dossier_maternite.patient.noms
+    get_patient.short_description = 'Patient'
+    get_patient.admin_order_field = 'dossier_maternite__patient__noms'
+
+
+# Optionnel : si tu veux un inline pour voir les consultations dans la maternite
+class ConsultationPrenataleInline(admin.TabularInline):
+    model = ConsultationPrenatale
+    extra = 0
+    fields = ['numero_consultation', 'date_prevue', 'poids', 'tension_arterielle', 'prestation', 'est_payee']
+    readonly_fields = ['numero_consultation', 'date_prevue']

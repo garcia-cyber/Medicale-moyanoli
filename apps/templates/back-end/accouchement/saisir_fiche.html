@@ -6,88 +6,689 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Saisie Fiche Accouchement | {{ consultation.triage.patient.noms }}</title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hospital-blue: #0066cc;
+            --hospital-blue-dark: #004c99;
+            --hospital-blue-light: #e6f2ff;
+            --hospital-green: #00a651;
+            --hospital-green-light: #e6f7ee;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --white: #ffffff;
+            --bg-light: #f8f9fa;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: var(--white);
+            padding: 24px 32px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--hospital-blue);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-title i {
+            color: var(--hospital-blue);
+            font-size: 1.8rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header {
+            background: var(--hospital-blue-light);
+            padding: 16px 24px;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--hospital-blue-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .card-title i { color: var(--hospital-blue); }
+
+        .card-body { padding: 24px; }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--hospital-blue-dark);
+            margin: 24px 0 16px 0;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--hospital-blue-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: var(--hospital-blue);
+        }
+
+        .form-section {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            background: var(--white);
+            color: var(--text-dark);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--hospital-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-success {
+            background: var(--hospital-green);
+            color: var(--white);
+        }
+
+        .btn-success:hover { background: #048542; }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: var(--white);
+        }
+
+        .btn-secondary:hover { background: #5a6268; }
+
+        .alert {
+            padding: 14px 18px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            border-left: 4px solid;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        @media (max-width: 768px) {
+            .card-body {
+                padding: 16px;
+            }
+            
+            .form-section {
+                padding: 16px;
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="main-wrapper">
-    {% include 'back-end/includes/header.html' %}
-    {% include 'back-end/includes/sidebar.html' %}
-    
-    <div class="page-wrapper">
-        <div class="content container-fluid">
-            <div class="card shadow-sm">
-                <div class="card-body p-3 p-md-4">
-                    <h4 class="text-primary mb-3">
-                        <i class="fa fa-baby-carriage"></i> Saisie Fiche d'Accouchement
-                    </h4>
-                    <hr>
-                    
-                    {% if messages %}
-                        {% for message in messages %}
-                            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                                {{ message }}
-                            </div>
-                        {% endfor %}
-                    {% endif %}
-                    
-                    <form method="POST">
-                        {% csrf_token %}
-                        <div class="row">
-                            <div class="col-12 col-md-6 form-group">
-                                <label><strong>Prestation (Forfait)</strong></label>
-                                <select name="prestation_id" class="form-control" required>
-                                    <option value="">-- Choisir le forfait --</option>
-                                    {% for p in prestations %}
-                                        <option value="{{ p.id }}">{{ p.libelle }} - {{ p.prix }} USD</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            
-                            <div class="col-12 col-md-6 form-group">
-                                <label><strong>Type d'accouchement</strong></label>
-                                <select name="type_accouchement" class="form-control" required>
-                                    <option value="NATUREL">Accouchement Naturel (Voie basse)</option>
-                                    <option value="CESARIENNE">Césarienne</option>
-                                </select>
-                            </div>
-                            
-                            <div class="col-12 col-sm-6 col-md-4 form-group">
-                                <label><strong>Sexe du bébé</strong></label>
-                                <select name="sexe_bebe" class="form-control" required>
-                                    <option value="M">Masculin</option>
-                                    <option value="F">Féminin</option>
-                                </select>
-                            </div>
-                            
-                            <div class="col-12 col-sm-6 col-md-4 form-group">
-                                <label><strong>Poids (kg)</strong></label>
-                                <input type="number" step="0.01" name="poids_bebe" class="form-control" required>
-                            </div>
-                            
-                            <div class="col-12 col-sm-6 col-md-4 form-group">
-                                <label><strong>Score Apgar</strong></label>
-                                <input type="number" name="score_apgar" class="form-control">
-                            </div>
-                        </div>
-                        
-                        <div class="form-group">
-                            <label><strong>Notes / Complications</strong></label>
-                            <textarea name="notes" class="form-control" rows="3"></textarea>
-                        </div>
-                        
-                        <div class="form-group mt-3 d-flex flex-column flex-sm-row justify-content-between">
-                            <button type="submit" class="btn btn-success mb-2 mb-sm-0">
-                                <i class="fa fa-save"></i> Valider l'accouchement
-                            </button>
-                            <a href="{% url 'service_liste_attente' %}" class="btn btn-secondary">
-                                <i class="fa fa-arrow-left"></i> Annuler
-                            </a>
-                        </div>
-                    </form>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+
+                <!-- En-tête de page -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-baby-carriage"></i>
+                        Saisie Fiche d'Accouchement
+                    </h3>
                 </div>
+
+                <!-- Carte principale -->
+                <div class="card">
+                    <div class="card-body">
+
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                                    {{ message }}
+                                    <button type="button" class="close" data-dismiss="alert" style="float: right; background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                        <form method="POST">
+                            {% csrf_token %}
+
+                            <!-- Section 1: Informations de base -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-info-circle"></i>
+                                    Informations de Base
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Prestation (Forfait)</strong> <span style="color: var(--danger);">*</span></label>
+                                        <select name="prestation_id" class="form-control" required>
+                                            <option value="">-- Choisir le forfait --</option>
+                                            {% for p in prestations %}
+                                                <option value="{{ p.id }}">{{ p.libelle }} - {{ p.prix }} USD</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Type d'accouchement</strong> <span style="color: var(--danger);">*</span></label>
+                                        <select name="type_accouchement" class="form-control" required>
+                                            <option value="">-- Choisir --</option>
+                                            <option value="NATUREL">Accouchement Naturel (Voie basse)</option>
+                                            <option value="CESARIENNE">Césarienne</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Sexe du bébé</strong> <span style="color: var(--danger);">*</span></label>
+                                        <select name="sexe_bebe" class="form-control" required>
+                                            <option value="">-- Choisir --</option>
+                                            <option value="M">Masculin</option>
+                                            <option value="F">Féminin</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Poids (kg)</strong> <span style="color: var(--danger);">*</span></label>
+                                        <input type="number" step="0.01" name="poids_bebe" class="form-control" placeholder="ex: 3.250" required>
+                                    </div>
+                                    
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Score Apgar</strong></label>
+                                        <input type="text" name="score_apgar" class="form-control" placeholder="ex: 7/7">
+                                    </div>
+
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Heure de naissance</strong></label>
+                                        <input type="time" name="heure_naissance" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Age gestationnel</strong></label>
+                                        <input type="text" name="age_gestationnel" class="form-control" placeholder="ex: 39 semaines">
+                                    </div>
+
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Groupe sanguin et Rhésus</strong></label>
+                                        <input type="text" name="groupe_sanguin" class="form-control" placeholder="ex: A+">
+                                    </div>
+
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Le bébé a-t-il crié ?</strong></label>
+                                        <select name="crier" class="form-control">
+                                            <option value="">-- Choisir --</option>
+                                            <option value="OUI">Oui</option>
+                                            <option value="NON">Non</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 col-sm-6 col-md-4 form-group">
+                                        <label><strong>Mode d'accouchement</strong></label>
+                                        <input type="text" name="mode_accouchement" class="form-control" placeholder="ex: Voie Basse">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 2: ATCD Mère -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-female"></i>
+                                    Antécédents de la Mère
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>PGAD</strong></label>
+                                        <input type="text" name="pgad" class="form-control" placeholder="ex: 3e Geste, 2e Pare">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>CPN</strong></label>
+                                        <input type="text" name="cpn" class="form-control" placeholder="ex: 4 consultations">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>IUG</strong></label>
+                                        <input type="text" name="iug" class="form-control" placeholder="ex: 2 semaines avant accouchement">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>RPM</strong></label>
+                                        <input type="text" name="rpm" class="form-control" placeholder="ex: 12h avant">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Fièvre</strong></label>
+                                        <input type="text" name="fievre" class="form-control" placeholder="ex: avant, pendant, après">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Aspect du liquide amniotique</strong></label>
+                                        <input type="text" name="aspect_la" class="form-control" placeholder="ex: Clair, teinté">
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Pathologie morbide</strong></label>
+                                        <textarea name="pathologie_morbide" class="form-control" rows="2"></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Médicaments reçus avant accouchement</strong></label>
+                                        <textarea name="medicament_recu" class="form-control" rows="2"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 3: Transfert et Habillement -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-ambulance"></i>
+                                    Transfert et Habillement
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Mode de transfert</strong></label>
+                                        <input type="text" name="mode_transfert" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Habillement</strong></label>
+                                        <input type="text" name="habillement" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>CA (Courbe de croissance)</strong></label>
+                                        <input type="text" name="ca" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Selle</strong></label>
+                                        <input type="text" name="selle" class="form-control">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 4: Examen Physique -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-stethoscope"></i>
+                                    Examen Physique
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 form-group">
+                                        <label><strong>Crâne</strong></label>
+                                        <textarea name="crane" class="form-control" rows="2"></textarea>
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Conjonctive</strong></label>
+                                        <input type="text" name="conjonctive" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Poumons</strong></label>
+                                        <textarea name="poumons" class="form-control" rows="2"></textarea>
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Saturation O2</strong></label>
+                                        <input type="text" name="saturation" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Indice de Silverman</strong></label>
+                                        <input type="text" name="indice_silverman" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Membres</strong></label>
+                                        <textarea name="membre" class="form-control" rows="2"></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Organes génitaux externes</strong></label>
+                                        <textarea name="organes_genitaux" class="form-control" rows="2"></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Autres organes (malformations)</strong></label>
+                                        <textarea name="autres_organes" class="form-control" rows="2"></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Autres informations</strong></label>
+                                        <textarea name="autres_informations" class="form-control" rows="2"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 5: Examen Neurologique - Comportement -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-brain"></i>
+                                    Examen Neurologique - Comportement
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Vigilance</strong></label>
+                                        <select name="vigilance" class="form-control">
+                                            <option value="">-- Choisir --</option>
+                                            <option value="bonne">Bonne</option>
+                                            <option value="faible">Faible</option>
+                                            <option value="émoussée">Émoussée</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Cri</strong></label>
+                                        <select name="cri" class="form-control">
+                                            <option value="">-- Choisir --</option>
+                                            <option value="fort et vigoureux">Fort et vigoureux</option>
+                                            <option value="faible">Faible</option>
+                                            <option value="bref">Bref</option>
+                                            <option value="plaintif">Plaintif</option>
+                                            <option value="sans arret">Sans arrêt</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Motilité spontanée</strong></label>
+                                        <select name="motilite_spontanee" class="form-control">
+                                            <option value="">-- Choisir --</option>
+                                            <option value="presente">Présente</option>
+                                            <option value="limitée">Limitée</option>
+                                            <option value="nulle">Nulle</option>
+                                            <option value="excessive">Excessive</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Motilité provoquée</strong></label>
+                                        <select name="motilite_provoquee" class="form-control">
+                                            <option value="">-- Choisir --</option>
+                                            <option value="presente">Présente</option>
+                                            <option value="limitée">Limitée</option>
+                                            <option value="nulle">Nulle</option>
+                                            <option value="excessive">Excessive</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 6: Tonus - Composante Passive -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-child"></i>
+                                    Tonus - Composante Passive
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Attitude au repos</strong></label>
+                                        <input type="text" name="attitude_repos" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Manoeuvre de l'écharpe</strong></label>
+                                        <input type="text" name="manoeuvre_echarpe" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Retour en flexion de l'avant-bras</strong></label>
+                                        <input type="text" name="retour_flexion_avantbras" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Angle poplité</strong></label>
+                                        <input type="text" name="angle_poplite" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Rapprochement talon-oreille</strong></label>
+                                        <input type="text" name="talon_oreille" class="form-control">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 7: Tonus - Composante Active -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-running"></i>
+                                    Tonus - Composante Active
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Redressement de la tête</strong></label>
+                                        <input type="text" name="redressement_tete" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Redressement globale MI et tronc</strong></label>
+                                        <input type="text" name="redressement_globale" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Manoeuvre du tiré-assis</strong></label>
+                                        <input type="text" name="manœuvre_tire_assis" class="form-control">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 8: Réflexes Archaïques -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-wave-square"></i>
+                                    Réflexes Archaïques
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Succion-déglutition</strong></label>
+                                        <input type="text" name="succion_deglutition" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Tendance à mordre</strong></label>
+                                        <input type="text" name="tendance_mordre" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Grasping</strong></label>
+                                        <input type="text" name="grasping" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Réflexe de Moro</strong></label>
+                                        <input type="text" name="moro" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Extension croisée</strong></label>
+                                        <input type="text" name="extension_croisee" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Réflexe de Galant</strong></label>
+                                        <input type="text" name="galant" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Incurvation</strong></label>
+                                        <input type="text" name="incurvation" class="form-control">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 9: Appréciation -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-clipboard-check"></i>
+                                    Appréciation
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Age clinique</strong></label>
+                                        <input type="text" name="age_clinique" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>FINNSTROM</strong></label>
+                                        <input type="text" name="finnstrom" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>THOMPSON</strong></label>
+                                        <input type="text" name="thompson" class="form-control">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Terme</strong></label>
+                                        <input type="text" name="appreciation_terme" class="form-control" placeholder="ex: eutrophique, prématuré">
+                                    </div>
+
+                                    <div class="col-12 col-md-6 form-group">
+                                        <label><strong>Poids</strong></label>
+                                        <input type="text" name="appreciation_poids" class="form-control" placeholder="ex: macrosome, hypotrophe">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section 10: Diagnostic et Conduite -->
+                            <div class="form-section">
+                                <h5 class="section-title">
+                                    <i class="fa fa-diagnoses"></i>
+                                    Diagnostic et Conduite à Tenir
+                                </h5>
+                                <div class="row">
+                                    <div class="col-12 form-group">
+                                        <label><strong>Diagnostic</strong></label>
+                                        <textarea name="diagnostic" class="form-control" rows="3"></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Programme</strong></label>
+                                        <textarea name="programme" class="form-control" rows="2"></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Conduite à tenir</strong></label>
+                                        <textarea name="conduite_a_tenir" class="form-control" rows="3"></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Examens demandés</strong></label>
+                                        <textarea name="examens_demandes" class="form-control" rows="2" placeholder="ex: NFS, CRP, Groupage, Echo..."></textarea>
+                                    </div>
+
+                                    <div class="col-12 form-group">
+                                        <label><strong>Notes / Complications</strong></label>
+                                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Boutons d'action -->
+                            <div class="actions-group">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fa fa-save"></i>
+                                    Valider l'accouchement
+                                </button>
+                                <a href="{% url 'service_liste_attente' %}" class="btn btn-secondary">
+                                    <i class="fa fa-arrow-left"></i>
+                                    Annuler
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
-</div>
-{% include 'back-end/includes/js.html' %}
+    {% include 'back-end/includes/js.html' %}
 </body>
 </html>

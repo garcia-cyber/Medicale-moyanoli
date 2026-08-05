@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPN à payer</title>
+    {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+    <style>
+        :root {
+            --wb-blue: #004b87;
+            --wb-light-blue: #0099cc;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --bg: #f0f2f5;
+            --border: #d1d5db;
+            --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f0f2f5 0%, #e5e7eb 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .page-header {
+            background: linear-gradient(135deg, var(--wb-blue) 0%, var(--wb-light-blue) 100%);
+            padding: 28px 32px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: var(--card-shadow);
+            color: #ffffff;
+        }
+        
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table thead th {
+            background: linear-gradient(135deg, var(--wb-blue) 0%, #003366 100%);
+            padding: 16px 20px;
+            text-align: left;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #ffffff;
+            border-bottom: 3px solid var(--wb-light-blue);
+            letter-spacing: 0.5px;
+        }
+        
+        .table tbody td {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e5e7eb;
+            color: var(--text);
+            font-size: 0.925rem;
+        }
+        
+        .table tbody tr:hover {
+            background: linear-gradient(90deg, #f0f9ff 0%, #ffffff 100%);
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .badge-warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #ffffff 100%);
+            color: #d97706;
+            border: 1px solid #fcd34d;
+        }
+        
+        .badge-success {
+            background: linear-gradient(135deg, #d1fae5 0%, #ffffff 100%);
+            color: #059669;
+            border: 1px solid #6ee7b7;
+        }
+        
+        .btn {
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--wb-blue) 0%, var(--wb-light-blue) 100%);
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(0, 75, 135, 0.3);
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #003366 0%, #004b87 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 75, 135, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+        
+        .btn-secondary:hover {
+            background: #f9fafb;
+            border-color: var(--wb-blue);
+            color: var(--wb-blue);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-light);
+        }
+        
+        .stats {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #ffffff;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* DataTables customization */
+        .dataTables_wrapper {
+            padding: 20px;
+        }
+        
+        .dataTables_filter {
+            float: right;
+            margin-bottom: 20px;
+        }
+        
+        .dataTables_filter label {
+            font-weight: 600;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .dataTables_filter input {
+            padding: 10px 16px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s;
+            margin-left: 8px;
+        }
+        
+        .dataTables_filter input:focus {
+            border-color: var(--wb-blue);
+            box-shadow: 0 0 0 3px rgba(0, 75, 135, 0.1);
+        }
+        
+        .dataTables_length {
+            float: left;
+            margin-bottom: 20px;
+        }
+        
+        .dataTables_length select {
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+            cursor: pointer;
+        }
+        
+        .dataTables_info {
+            float: left;
+            padding-top: 20px;
+            color: var(--text-light);
+            font-size: 0.875rem;
+        }
+        
+        .dataTables_paginate {
+            float: right;
+            padding-top: 20px;
+        }
+        
+        .dataTables_paginate .paginate_button {
+            padding: 8px 14px;
+            margin: 0 2px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            background: #ffffff;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .dataTables_paginate .paginate_button:hover {
+            background: var(--wb-blue);
+            border-color: var(--wb-blue);
+            color: #ffffff;
+        }
+        
+        .dataTables_paginate .current {
+            background: var(--wb-blue);
+            border-color: var(--wb-blue);
+            color: #ffffff;
+        }
+        
+        .dataTables_paginate .disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .clearfix::after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+                <!-- En-tête -->
+                <div class="page-header">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h3 class="page-title">
+                            <i class="fa fa-building-columns"></i>
+                            Consultations avec dette
+                        </h3>
+                        <div class="stats">
+                            <i class="fa fa-list-check"></i>
+                            {{ cpn_a_payer|length }} consultation(s) en attente
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tableau -->
+                <div class="card">
+                    <div class="table-container">
+                        <table class="table" id="cpnTable">
+                            <thead>
+                                <tr>
+                                    <th>N° CPN</th>
+                                    <th>Patiente</th>
+                                    <th>Date prévue</th>
+                                    <th>Prix total</th>
+                                    <th>Déjà payé</th>
+                                    <th>Reste à payer</th>
+                                    <th style="text-align: right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cpn in cpn_a_payer %}
+                                <tr>
+                                    <td>
+                                        <strong style="color: var(--wb-blue); font-size: 1.1rem;">
+                                            {{ cpn.numero_consultation }}
+                                        </strong>
+                                    </td>
+                                    <td>
+                                        <div>
+                                            <div style="font-weight: 600; color: var(--text);">
+                                                {{ cpn.patient.noms }}
+                                            </div>
+                                            <div style="font-size: 0.75rem; color: var(--text-light);">
+                                                <i class="fa fa-id-card"></i> {{ cpn.patient.code_patient }}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <i class="fa fa-calendar" style="margin-right: 6px; opacity: 0.5; color: var(--wb-blue);"></i>
+                                        {{ cpn.date_prevue|date:"d/m/Y" }}
+                                    </td>
+                                    <td style="font-weight: 600;">
+                                        {{ cpn.prestation.prix|default:"0" }} USD
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-success">
+                                            <i class="fa fa-check-circle"></i>
+                                            {{ cpn.total_deja_paye }} USD
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-warning">
+                                            <i class="fa fa-exclamation-triangle"></i>
+                                            {{ cpn.reste_a_payer }} USD
+                                        </span>
+                                    </td>
+                                    <td style="text-align: right;">
+                                        <a href="{% url 'payer_cpn' cpn.id %}" class="btn btn-primary">
+                                            <i class="fa fa-credit-card"></i>
+                                            Payer
+                                        </a>
+                                        <a href="{% url 'imprimer_facture_cpn' cpn.id %}" class="btn btn-secondary" style="margin-left: 8px;">
+                                            <i class="fa fa-print"></i>
+                                            Facture
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7">
+                                        <div class="empty-state">
+                                            <i class="fa fa-check-circle" style="font-size: 4rem; color: var(--success); margin-bottom: 20px;"></i>
+                                            <p style="font-size: 1.25rem; margin: 0; font-weight: 600; color: var(--text);">Aucune dette en attente</p>
+                                            <p style="font-size: 0.95rem; margin-top: 12px; color: var(--text-light);">Toutes les consultations sont à jour !</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#cpnTable').DataTable({
+                "language": {
+                    "search": "🔍 Rechercher :",
+                    "lengthMenu": "Afficher _MENU_ lignes",
+                    "info": "Affichage de _START_ à _END_ sur _TOTAL_ consultations",
+                    "infoEmpty": "Aucune consultation trouvée",
+                    "zeroRecords": "Aucun résultat trouvé",
+                    "paginate": { 
+                        "next": "Suivant →", 
+                        "previous": "← Précédent" 
+                    }
+                },
+                "pageLength": 10,
+                "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Tous"]],
+                "order": [[ 0, "asc" ]],
+                "responsive": true,
+                "autoWidth": false
+            });
+        });
+    </script>
+</body>
+</html>

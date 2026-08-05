@@ -6,69 +6,280 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Suivi Maternité - Moyanoli Médicale</title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        .table-container {
-            background: #fff;
-            padding: 25px;
-            border-radius: 15px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        :root {
+            --primary-blue: #0ea5e9;
+            --primary-dark: #0284c7;
+            --soft-blue: #e0f2fe;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --bg-light: #f8fafc;
         }
-        .dataTables_filter {
-            margin-bottom: 20px;
-            float: right;
+        
+        body {
+            background: #f1f5f9;
         }
-        .dataTables_filter input {
-            border: 1px solid #e2e8f0;
-            border-radius: 25px;
-            padding: 8px 20px;
-            outline: none;
-            width: 300px;
+        
+        .page-header {
+            background: #ffffff;
+            padding: 24px 30px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--primary-blue);
         }
+        
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .page-title i {
+            color: var(--primary-blue);
+        }
+        
+        .page-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 6px;
+        }
+        
+        .table-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        
+        .table-header {
+            background: linear-gradient(135deg, var(--soft-blue) 0%, #ffffff 100%);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .table-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .table-title i {
+            color: var(--primary-blue);
+        }
+        
         .custom-table {
-            width: 100% !important;
-            border-collapse: collapse !important;
+            width: 100%;
+            border-collapse: collapse;
         }
+        
         .custom-table thead {
-            background: #f8f9fe;
+            background: #f8fafc;
         }
+        
         .custom-table thead th {
-            border: none !important;
-            color: #718096;
+            color: var(--text-muted);
             font-size: 0.75rem;
             text-transform: uppercase;
-            padding: 15px !important;
-            font-weight: 700;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-color);
         }
+        
         .custom-table tbody tr {
-            background: #ffffff;
-            border-bottom: 1px solid #edf2f7;
+            border-bottom: 1px solid #f1f5f9;
+            transition: all 0.2s ease;
         }
+        
+        .custom-table tbody tr:hover {
+            background: #fafafe;
+        }
+        
         .custom-table tbody tr:last-child {
             border-bottom: none;
         }
-        .custom-table td {
-            padding: 15px !important;
+        
+        .custom-table tbody td {
+            padding: 18px 20px;
+            color: var(--text-dark);
+            font-size: 0.92rem;
             vertical-align: middle;
         }
+        
+        .patient-cell {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        
+        .patient-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-dark) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        
+        .patient-info {
+            flex: 1;
+        }
+        
+        .patient-name {
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            margin-bottom: 2px;
+        }
+        
+        .patient-id {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
         .badge-blood {
-            background: #fff5f5;
-            color: #e53e3e;
-            font-weight: 700;
+            background: #fef2f2;
+            color: #dc2626;
+            font-weight: 600;
             padding: 6px 12px;
             border-radius: 8px;
             font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
-        .badge-status {
+        
+        .badge-blood i {
+            font-size: 0.7rem;
+        }
+        
+        .badge-cpn {
+            background: #fef3c7;
+            color: #d97706;
+            font-weight: 600;
             padding: 6px 12px;
             border-radius: 8px;
-            font-weight: 700;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
+        
+        .badge-cpn i {
+            font-size: 0.7rem;
+        }
+        
+        .date-cell {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+        }
+        
         .btn-action {
-            border-radius: 20px;
-            padding: 6px 14px;
+            border-radius: 8px;
+            padding: 8px 16px;
             font-size: 0.85rem;
-            margin-left: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            background: #ffffff;
+            color: var(--primary-blue);
+            border: 1.5px solid var(--primary-blue);
+        }
+        
+        .btn-action:hover {
+            background: var(--primary-blue);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+        }
+        
+        .btn-pay {
+            background: #10b981;
+            color: #ffffff;
+            border: 1.5px solid #10b981;
+        }
+        
+        .btn-pay:hover {
+            background: #059669;
+            border-color: #059669;
+        }
+        
+        .btn-create {
+            background: #f59e0b;
+            color: #ffffff;
+            border: 1.5px solid #f59e0b;
+        }
+        
+        .btn-create:hover {
+            background: #d97706;
+            border-color: #d97706;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        
+        .empty-state i {
+            font-size: 3.5rem;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+        }
+        
+        .dataTables_filter {
+            margin-bottom: 0;
+        }
+        
+        .dataTables_filter input {
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 14px;
+            outline: none;
+            width: 260px;
+            transition: all 0.2s;
+        }
+        
+        .dataTables_filter input:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+        
+        .stats-info {
+            background: #f8fafc;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .stats-info i {
+            color: var(--primary-blue);
         }
     </style>
 </head>
@@ -79,73 +290,107 @@
         
         <div class="page-wrapper">
             <div class="content container-fluid">
+                <!-- En-tête de page -->
                 <div class="page-header">
-                    <h3 class="page-title">Suivi des Admissions Maternité</h3>
+                    <h3 class="page-title">
+                        <i class="fa fa-heartbeat"></i>
+                        Suivi des Admissions Maternité
+                    </h3>
+                    <p class="page-subtitle">Liste des patientes admises en maternité</p>
                 </div>
 
                 <div class="row">
                     <div class="col-md-12">
-                        <div class="table-container">
+                        <div class="table-card">
+                            <!-- En-tête du tableau -->
+                            <div class="table-header">
+                                <div class="table-title">
+                                    <i class="fa fa-list"></i>
+                                    Patientes admises
+                                </div>
+                                <div class="stats-info">
+                                    <i class="fa fa-users"></i>
+                                    <span>{{ admissions.count }} patiente(s)</span>
+                                </div>
+                            </div>
+                            
                             <div class="table-responsive">
                                 <table class="table custom-table display" id="materniteTable">
                                     <thead>
                                         <tr>
-                                            <th>Patiente</th>
-                                            <th>Groupe Sanguin</th>
-                                            <th>Date Admission</th>
-                                            <th>État du paiement</th>
-                                            <th class="text-right">Actions</th>
+                                            <th style="width: 35%;">Patiente</th>
+                                            <th style="width: 15%;">Groupe Sanguin</th>
+                                            <th style="width: 20%;">Date Admission</th>
+                                            <th style="width: 15%;">CPN à payer</th>
+                                            <th style="width: 15%; text-align: right;">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {% for item in admissions %}
                                         <tr>
                                             <td>
-                                                <div style="font-weight: 700; color: #2d3748;">
-                                                    {{ item.patient.noms }}
-                                                </div>
-                                                <div style="font-size: 0.75rem; color: #a0aec0;">
-                                                    ID: {{ item.patient.code_patient }}
+                                                <div class="patient-cell">
+                                                    <div class="patient-avatar">
+                                                        {{ item.patient.noms|first|upper }}
+                                                    </div>
+                                                    <div class="patient-info">
+                                                        <div class="patient-name">
+                                                            {{ item.patient.noms }}
+                                                        </div>
+                                                        <div class="patient-id">
+                                                            ID: {{ item.patient.code_patient }}
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </td>
                                             <td>
                                                 <span class="badge badge-blood">
+                                                    <i class="fa fa-tint"></i>
                                                     {{ item.groupe_sanguin }}
                                                 </span>
                                             </td>
-                                            <td>
+                                            <td class="date-cell">
+                                                <i class="fa fa-calendar-alt" style="margin-right: 6px; opacity: 0.6;"></i>
                                                 {{ item.date_admission|date:"d/m/Y" }}
                                             </td>
                                             <td>
-                                                {% if item.est_paye %}
-                                                    <span class="badge badge-status" style="background:#c6f6d5; color:#22543d;">
-                                                        Payé
+                                                {% if item.cpn_non_payees_count > 0 %}
+                                                    <span class="badge badge-cpn">
+                                                        <i class="fa fa-clock"></i>
+                                                        {{ item.cpn_non_payees_count }} CPN
                                                     </span>
                                                 {% else %}
-                                                    <span class="badge badge-status" style="background:#feebc8; color:#744210;">
-                                                        Non payé
+                                                    <span style="color: var(--success-green);">
+                                                        <i class="fa fa-check-circle"></i>
+                                                        À jour
                                                     </span>
                                                 {% endif %}
                                             </td>
-                                            <td class="text-right">
-                                                {% if fonctionKey == 'infirmier' %}
-                                                    <a href="{% url 'ajouter_consultation' item.id %}"
-                                                       class="btn btn-sm btn-primary btn-action">
-                                                        <i class="fa fa-stethoscope"></i> Consulter
-                                                    </a>
-                                                {% elif fonctionKey == 'medecin' or fonctionKey == 'receptionniste' %}
-                                                    <a href=""
-                                                       class="btn btn-sm btn-secondary btn-action">
-                                                        <i class="fa fa-file-alt"></i> Détail
+                                            <td style="text-align: right;">
+                                                <a href="{% url 'detail_maternite' item.id %}"
+                                                   class="btn-action">
+                                                    <i class="fa fa-eye"></i>
+                                                    Détail
+                                                </a>
+                                                
+                                                <!-- Bouton Créer CPN - Médecin/Infirmier -->
+                                                {% if fonctionKey == 'medecin' or fonctionKey == 'infirmier' %}
+                                                    <a href="{% url 'creer_cpn' item.id %}"
+                                                       class="btn-action btn-create"
+                                                       style="margin-left: 8px;">
+                                                        <i class="fa fa-plus-circle"></i>
+                                                        Créer CPN
                                                     </a>
                                                 {% endif %}
-
-                                                {# Bouton "Payer le forfait" visible uniquement par admin et réceptionniste #}
-                                                {% if fonctionKey == 'admin' or fonctionKey == 'receptionniste' %}
-                                                    {% if not item.est_paye %}
-                                                        <a href="{% url 'payer_dossier_maternite' item.id %}"
-                                                           class="btn btn-sm btn-success btn-action">
-                                                            <i class="fa fa-money-bill-wave"></i> Payer le forfait
+                                                
+                                                <!-- Bouton Payer CPN - Réceptionniste/Admin -->
+                                                {% if fonctionKey == 'receptionniste' or fonctionKey == 'admin' %}
+                                                    {% if item.first_cpn_non_payee %}
+                                                        <a href="{% url 'payer_cpn' item.first_cpn_non_payee.id %}"
+                                                           class="btn-action btn-pay"
+                                                           style="margin-left: 8px;">
+                                                            <i class="fa fa-money-bill"></i>
+                                                            Payer CPN
                                                         </a>
                                                     {% endif %}
                                                 {% endif %}
@@ -153,8 +398,11 @@
                                         </tr>
                                         {% empty %}
                                         <tr>
-                                            <td colspan="5" class="text-center text-muted py-4">
-                                                Aucune admission en maternité pour le moment.
+                                            <td colspan="5">
+                                                <div class="empty-state">
+                                                    <i class="fa fa-inbox"></i>
+                                                    <p style="font-size: 1rem; margin: 0;">Aucune admission en maternité pour le moment.</p>
+                                                </div>
                                             </td>
                                         </tr>
                                         {% endfor %}
@@ -173,11 +421,18 @@
         $(document).ready(function() {
             $('#materniteTable').DataTable({
                 "language": {
-                    "search": "Rechercher :",
-                    "lengthMenu": "Afficher _MENU_ entrées",
-                    "info": "Affichage de _START_ à _END_ sur _TOTAL_ entrées",
-                    "paginate": { "next": "Suivant", "previous": "Précédent" }
-                }
+                    "search": "🔍 Rechercher une patiente :",
+                    "lengthMenu": "Afficher _MENU_",
+                    "info": "_START_ à _END_ sur _TOTAL_",
+                    "paginate": { 
+                        "next": "Suivant →", 
+                        "previous": "← Précédent" 
+                    },
+                    "infoEmpty": "Aucune patiente trouvée",
+                    "zeroRecords": "Aucune patiente trouvée"
+                },
+                "pageLength": 10,
+                "order": [[ 2, "desc" ]]
             });
         });
     </script>

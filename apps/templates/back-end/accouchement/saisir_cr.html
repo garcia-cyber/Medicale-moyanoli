@@ -1,4 +1,3 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,6 +5,238 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Compte-rendu Accouchement | {{ consultation.triage.patient.noms }}</title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hospital-blue: #0066cc;
+            --hospital-blue-dark: #004c99;
+            --hospital-blue-light: #e6f2ff;
+            --hospital-green: #00a651;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --white: #ffffff;
+            --bg-light: #f8f9fa;
+            --danger: #e74c3c;
+        }
+        
+        * { box-sizing: border-box; }
+        
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .page-header {
+            background: var(--white);
+            padding: 24px 32px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--hospital-blue);
+        }
+        
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .page-title i {
+            color: var(--hospital-blue);
+            font-size: 1.8rem;
+        }
+        
+        .page-subtitle {
+            margin-top: 8px;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            padding-left: 44px;
+        }
+        
+        .card {
+            background: var(--white);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .card-header {
+            background: var(--hospital-blue-light);
+            padding: 16px 24px;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+        
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--hospital-blue-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+        
+        .card-title i { color: var(--hospital-blue); }
+        
+        .card-body { padding: 24px; }
+        
+        .patient-info {
+            background: var(--bg-light);
+            padding: 16px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+        
+        .patient-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        
+        .patient-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        
+        .patient-item i {
+            color: var(--hospital-blue);
+            font-size: 1.2rem;
+            margin-top: 2px;
+        }
+        
+        .patient-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        
+        .patient-value {
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+        
+        .form-section { margin-bottom: 24px; }
+        
+        .form-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-label i { color: var(--hospital-blue); }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            outline: none;
+            background: var(--white);
+            color: var(--text-dark);
+        }
+        
+        .form-control:focus {
+            border-color: var(--hospital-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+        
+        select.form-control {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%232c3e50'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 18px;
+            padding-right: 40px;
+        }
+        
+        select.form-control option {
+            padding: 10px;
+            color: var(--text-dark);
+            background: var(--white);
+        }
+        
+        textarea.form-control {
+            resize: vertical;
+            min-height: 180px;
+            line-height: 1.6;
+        }
+        
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .col-md-6 {
+            flex: 1;
+            min-width: 280px;
+        }
+        
+        .btn {
+            padding: 12px 28px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            border: none;
+        }
+        
+        .btn-success {
+            background: var(--hospital-green);
+            color: var(--white);
+        }
+        
+        .btn-success:hover {
+            background: var(--hospital-green);
+            opacity: 0.9;
+        }
+        
+        .btn-secondary {
+            background: var(--white);
+            color: var(--text-dark);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--bg-light);
+        }
+        
+        .alert-info {
+            background: var(--hospital-blue-light);
+            border-left: 4px solid var(--hospital-blue);
+            color: var(--hospital-blue-dark);
+            padding: 16px 20px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+        }
+        
+        .required {
+            color: var(--danger);
+            margin-left: 4px;
+        }
+    </style>
 </head>
 <body>
     <div class="main-wrapper">
@@ -14,59 +245,134 @@
         
         <div class="page-wrapper">
             <div class="content container-fluid">
-                <div class="card p-4 shadow-sm">
-                    <h3 class="text-primary mb-4">
-                        <i class="fa fa-file-medical"></i> Compte-rendu d'Accouchement
+                <!-- En-tête -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-file-medical"></i>
+                        Compte-rendu d'Accouchement
                     </h3>
-                    <hr>
-                    
-                    <div class="row mb-4">
-                        <div class="col-md-6">
-                            <p class="mb-1"><strong>Patient :</strong> {{ consultation.triage.patient.noms }}</p>
-                            <p class="mb-1"><strong>Date Consultation :</strong> {{ consultation.triage.date_prelevement|date:"d/m/Y H:i" }}</p>
+                    <p class="page-subtitle">
+                        <i class="fa fa-user"></i>
+                        {{ consultation.triage.patient.noms }}
+                    </p>
+                </div>
+
+                <!-- Alerte -->
+                <div class="alert-info">
+                    <i class="fa fa-info-circle"></i>
+                    <div>
+                        <strong>Compte-rendu médical</strong>
+                        <br>
+                        <span style="font-size: 0.9rem;">Veuillez remplir soigneusement tous les champs.</span>
+                    </div>
+                </div>
+
+                <!-- Infos patient -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fa fa-user"></i>
+                            Informations de la patiente
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="patient-info">
+                            <div class="patient-grid">
+                                <div class="patient-item">
+                                    <i class="fa fa-user"></i>
+                                    <div>
+                                        <div class="patient-label">Nom</div>
+                                        <div class="patient-value">{{ consultation.triage.patient.noms }}</div>
+                                    </div>
+                                </div>
+                                <div class="patient-item">
+                                    <i class="fa fa-calendar"></i>
+                                    <div>
+                                        <div class="patient-label">Date</div>
+                                        <div class="patient-value">{{ consultation.triage.date_prelevement|date:"d/m/Y H:i" }}</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-
-                    <form method="POST">
-                        {% csrf_token %}
-                        <div class="row">
-                            <div class="col-md-6 form-group">
-                                <label class="font-weight-bold">Forfait Maternité</label>
-                                <select name="prestation_id" class="form-control" required>
-                                    <option value="">-- Sélectionner le forfait --</option>
-                                    {% for p in prestations %}
-                                        <option value="{{ p.id }}">{{ p.libelle }} - {{ p.prix }} USD</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-
-                            <div class="col-md-6 form-group">
-                                <label class="font-weight-bold">Type d'accouchement</label>
-                                <select name="type_accouchement" class="form-control" required>
-                                    <option value="NATUREL">Accouchement Simple (Voie basse)</option>
-                                    <option value="CESARIENNE">Accouchement par Césarienne</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="font-weight-bold">Détails de l'intervention / Rapport</label>
-                            <textarea name="details_acte" class="form-control" rows="8" placeholder="Saisissez ici les détails complets de l'accouchement..." required></textarea>
-                        </div>
-
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-success px-4">
-                                <i class="fa fa-check-circle"></i> Enregistrer et Terminer
-                            </button>
-                            <a href="{% url 'service_liste_attente' %}" class="btn btn-secondary">
-                                <i class="fa fa-arrow-left"></i> Retour
-                            </a>
-                        </div>
-                    </form>
                 </div>
+
+                <!-- Formulaire -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fa fa-file-medical-alt"></i>
+                            Détails de l'accouchement
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST">
+                            {% csrf_token %}
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-section">
+                                        <label class="form-label">
+                                            <i class="fa fa-file-invoice-dollar"></i>
+                                            Forfait Maternité <span class="required">*</span>
+                                        </label>
+                                        <select name="prestation_id" class="form-control" required>
+                                            <option value="">-- Sélectionner --</option>
+                                            {% for p in prestations %}
+                                                <option value="{{ p.id }}">{{ p.libelle }} - {{ p.prix }} USD</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <div class="form-section">
+                                        <label class="form-label">
+                                            <i class="fa fa-procedure"></i>
+                                            Type d'accouchement <span class="required">*</span>
+                                        </label>
+                                        <select name="type_accouchement" class="form-control" required>
+                                            <option value="">-- Sélectionner --</option>
+                                            <option value="NATUREL">Accouchement Simple (Voie basse)</option>
+                                            <option value="CESARIENNE">Césarienne</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-section">
+                                <label class="form-label">
+                                    <i class="fa fa-file-alt"></i>
+                                    Détails / Rapport <span class="required">*</span>
+                                </label>
+                                <textarea 
+                                    name="details_acte" 
+                                    class="form-control" 
+                                    rows="8" 
+                                    placeholder="Déroulement, durée, complications, état mère et bébé..." 
+                                    required
+                                ></textarea>
+                            </div>
+                            
+                            <div style="margin-top: 24px; display: flex; gap: 12px;">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fa fa-check-circle"></i>
+                                    Enregistrer
+                                </button>
+                                
+                                <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-secondary">
+                                    <i class="fa fa-arrow-left"></i>
+                                    Retour
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>
+    
     {% include 'back-end/includes/js.html' %}
 </body>
 </html>

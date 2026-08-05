@@ -4,8 +4,247 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi Accouchements | KITOKO</title>
+    <title>Suivi Accouchements | </title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hospital-blue: #0066cc;
+            --hospital-blue-dark: #004c99;
+            --hospital-blue-light: #e6f2ff;
+            --hospital-green: #00a651;
+            --hospital-green-light: #e6f7ee;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --white: #ffffff;
+            --bg-light: #f8f9fa;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: var(--white);
+            padding: 24px 32px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--hospital-blue);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-title i {
+            color: var(--hospital-blue);
+            font-size: 1.8rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header {
+            background: var(--hospital-blue-light);
+            padding: 16px 24px;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--hospital-blue-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .card-title i { color: var(--hospital-blue); }
+
+        .card-body { padding: 24px; }
+
+        .search-box { margin-bottom: 20px; }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s;
+            background: var(--white);
+            color: var(--text-dark);
+        }
+
+        .search-box input:focus {
+            border-color: var(--hospital-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+
+        .table-responsive { overflow-x: auto; }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .custom-table thead { background: var(--hospital-blue-light); }
+
+        .custom-table thead th {
+            color: var(--hospital-blue-dark);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .custom-table tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+            transition: all 0.2s;
+        }
+
+        .custom-table tbody tr:hover { background: var(--bg-light); }
+
+        .custom-table tbody tr:last-child { border-bottom: none; }
+
+        .custom-table tbody td {
+            padding: 14px 16px;
+            color: var(--text-dark);
+            font-size: 0.92rem;
+            vertical-align: middle;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #10b981;
+            color: #ffffff;
+        }
+
+        .badge-warning {
+            background: #f59e0b;
+            color: #ffffff;
+        }
+
+        .badge-danger {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--hospital-blue);
+            color: var(--white);
+        }
+
+        .btn-primary:hover { background: var(--hospital-blue-dark); }
+
+        .btn-warning {
+            background: var(--warning);
+            color: var(--white);
+        }
+
+        .btn-warning:hover { opacity: 0.9; }
+
+        .btn-success {
+            background: var(--hospital-green);
+            color: var(--white);
+        }
+
+        .btn-success:hover { background: #048542; }
+
+        .btn-info {
+            background: #17a2b8;
+            color: var(--white);
+        }
+
+        .btn-info:hover { background: #138496; }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: var(--white);
+        }
+
+        .btn-secondary:hover { background: #5a6268; }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3.5rem;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .amount-paid {
+            color: var(--hospital-green);
+            font-weight: 600;
+        }
+
+        .amount-debt {
+            color: var(--danger);
+            font-weight: 600;
+        }
+    </style>
 </head>
 <body>
     <div class="main-wrapper">
@@ -14,21 +253,34 @@
         
         <div class="page-wrapper">
             <div class="content container-fluid">
-                <div class="d-flex justify-content-between mb-4">
-                    <h3>Gestion des Accouchements - {{ fonctionKey }}</h3>
+
+                <!-- En-tête de page -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-baby"></i>
+                        Gestion des Accouchements
+                    </h3>
                 </div>
 
-                <div class="card shadow-sm">
+                <!-- Carte -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fa fa-list"></i>
+                            Liste des comptes-rendus
+                        </h4>
+                    </div>
                     <div class="card-body">
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <input type="text" id="searchPatient" class="form-control" placeholder="🔍 Rechercher une patiente...">
-                            </div>
+
+                        <!-- Barre de recherche -->
+                        <div class="search-box">
+                            <input type="text" id="searchPatient" placeholder="🔍 Rechercher une patiente...">
                         </div>
 
+                        <!-- Tableau -->
                         <div class="table-responsive">
-                            <table class="table table-striped table-hover" id="tableCR">
-                                <thead class="thead-light">
+                            <table class="custom-table" id="tableCR">
+                                <thead>
                                     <tr>
                                         <th>Date</th>
                                         <th>Patiente</th>
@@ -37,6 +289,7 @@
                                             <th>Forfait</th>
                                             <th>Prix</th>
                                             <th>Réduction</th>
+                                            <th>Reste à payer</th>
                                             <th>Statut Paiement</th>
                                         {% endif %}
                                         <th class="text-center">Actions</th>
@@ -54,49 +307,100 @@
                                             <td>{{ cr.prestation.prix }} USD</td>
                                             <td>
                                                 {% if cr.paiement and cr.paiement.montant_reduction > 0 %}
-                                                    <span class="text-primary font-weight-bold">- {{ cr.paiement.montant_reduction }} USD</span>
+                                                    <span style="color: var(--hospital-blue); font-weight: bold;">
+                                                        - {{ cr.paiement.montant_reduction }} USD
+                                                    </span>
                                                 {% else %}
-                                                    <span class="text-muted">0.00</span>
+                                                    <span style="color: var(--text-muted);">0.00</span>
                                                 {% endif %}
                                             </td>
                                             <td>
                                                 {% if cr.paiement %}
                                                     {% if cr.paiement.reste_a_payer > 0 %}
-                                                        <span class="badge badge-danger">Dette : {{ cr.paiement.reste_a_payer }}</span>
+                                                        <span class="amount-debt">
+                                                            {{ cr.paiement.reste_a_payer }} USD
+                                                        </span>
                                                     {% else %}
-                                                        <span class="badge badge-success">Soldé</span>
+                                                        <span class="amount-paid">
+                                                            0.00 USD
+                                                        </span>
                                                     {% endif %}
                                                 {% else %}
-                                                    <span class="badge badge-warning">À payer : {{ cr.prestation.prix }}</span>
+                                                    <span class="amount-debt">
+                                                        {{ cr.prestation.prix }} USD
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cr.paiement %}
+                                                    {% if cr.paiement.reste_a_payer > 0 %}
+                                                        <span class="badge badge-danger">
+                                                            <i class="fa fa-exclamation-circle"></i>
+                                                            Dette
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="badge badge-success">
+                                                            <i class="fa fa-check-circle"></i>
+                                                            Payé
+                                                        </span>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span class="badge badge-warning">
+                                                        <i class="fa fa-exclamation-triangle"></i>
+                                                        Non payé
+                                                    </span>
                                                 {% endif %}
                                             </td>
                                         {% endif %}
 
-                                        <td class="text-center">
-                                            {% if fonctionKey|lower == 'medecin' %}
-                                                <a href="{% url 'saisir_fiche_accouchement' cr.consultation.id %}" class="btn btn-sm btn-primary" title="Saisir CR">
-                                                    <i class="fa fa-plus"></i> CR
-                                                </a>
-                                            {% endif %}
-
-                                            {% if fonctionKey|lower == 'receptionniste' %}
-                                                {% if not cr.paiement or cr.paiement.reste_a_payer > 0 %}
-                                                    <a href="{% url 'payer_accouchement' cr.id %}" class="btn btn-sm btn-warning" title="Payer">
-                                                        <i class="fa fa-money-bill"></i> Payer
+                                        <td style="text-align: center;">
+                                            <div class="actions-group">
+                                                {% if fonctionKey|lower == 'medecin' %}
+                                                    <a href="{% url 'saisir_fiche_accouchement' cr.consultation.id %}" 
+                                                       class="btn btn-primary" 
+                                                       title="Saisir CR">
+                                                        <i class="fa fa-plus"></i> CR
                                                     </a>
-                                                {% else %}
-                                                    <button class="btn btn-sm btn-success" disabled>Payé</button>
                                                 {% endif %}
-                                            {% endif %}
-                                            
-                                            <a href="{% url 'voir_cr_accouchement' cr.consultation.id %}" class="btn btn-sm btn-info" title="Voir">
-                                                <i class="fa fa-eye"></i>
-                                            </a>
+
+                                                {% if fonctionKey|lower == 'receptionniste' %}
+                                                    {% if not cr.paiement or cr.paiement.reste_a_payer > 0 %}
+                                                        <a href="{% url 'payer_accouchement' cr.id %}" 
+                                                           class="btn btn-warning" 
+                                                           title="Payer">
+                                                            <i class="fa fa-money-bill"></i> Payer
+                                                        </a>
+                                                    {% else %}
+                                                        <button class="btn btn-success" disabled>
+                                                            <i class="fa fa-check"></i> Payé
+                                                        </button>
+                                                    {% endif %}
+                                                {% endif %}
+                                                
+                                                <a href="{% url 'voir_cr_accouchement' cr.consultation.id %}" 
+                                                   class="btn btn-info" 
+                                                   title="Voir">
+                                                    <i class="fa fa-eye"></i>
+                                                </a>
+
+                                                <a href="{% url 'imprimer_cr_accouchement' cr.id %}" 
+                                                   class="btn btn-secondary" 
+                                                   title="Imprimer"
+                                                   target="_blank">
+                                                    <i class="fa fa-print"></i>
+                                                </a>
+                                            </div>
                                         </td>
                                     </tr>
                                     {% empty %}
                                     <tr>
-                                        <td colspan="{% if fonctionKey|lower == 'medecin' %}5{% else %}8{% endif %}" class="text-center">Aucun compte-rendu disponible.</td>
+                                        <td colspan="{% if fonctionKey|lower == 'medecin' %}6{% else %}9{% endif %}" 
+                                            style="text-align: center; color: var(--text-muted);">
+                                            <div class="empty-state">
+                                                <i class="fa fa-inbox"></i>
+                                                <p style="margin: 0; font-size: 1rem;">Aucun compte-rendu disponible.</p>
+                                            </div>
+                                        </td>
                                     </tr>
                                     {% endfor %}
                                 </tbody>
@@ -104,6 +408,7 @@
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
@@ -118,6 +423,7 @@
             });
         });
     </script>
+    
     {% include 'back-end/includes/js.html' %}
 </body>
 </html>

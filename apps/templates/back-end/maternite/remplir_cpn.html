@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remplir CPN {{ cpn.numero_consultation }} - {{ maternite.patient.noms }} - Moyanoli Médicale</title>
+    {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-blue: #0ea5e9;
+            --primary-dark: #0284c7;
+            --soft-blue: #e0f2fe;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --bg-light: #f8fafc;
+            --success-green: #10b981;
+        }
+        
+        body {
+            background: #f1f5f9;
+        }
+        
+        .page-header {
+            background: #ffffff;
+            padding: 24px 30px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--primary-blue);
+        }
+        
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .page-title i {
+            color: var(--primary-blue);
+        }
+        
+        .page-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 6px;
+        }
+        
+        .form-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--soft-blue) 0%, #ffffff 100%);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+        
+        .card-title i {
+            color: var(--primary-blue);
+        }
+        
+        .card-body {
+            padding: 24px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 0;
+        }
+        
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .form-label i {
+            margin-right: 6px;
+            color: var(--primary-blue);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            background: #ffffff;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary-blue);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+        
+        .form-control::placeholder {
+            color: var(--text-muted);
+        }
+        
+        textarea.form-control {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .btn-submit {
+            background: var(--primary-blue);
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-submit:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+        }
+        
+        .btn-retour {
+            background: #f1f5f9;
+            color: var(--text-dark);
+            border: 1.5px solid #cbd5e1;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        
+        .btn-retour:hover {
+            background: #e2e8f0;
+        }
+        
+        .info-banner {
+            background: var(--soft-blue);
+            border-left: 4px solid var(--primary-blue);
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .info-banner i {
+            color: var(--primary-blue);
+            font-size: 1.2rem;
+        }
+        
+        .info-banner-text {
+            color: var(--text-dark);
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+                <!-- En-tête de page -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-stethoscope"></i>
+                        Consultation Prénatale N°{{ cpn.numero_consultation }}
+                    </h3>
+                    <p class="page-subtitle">
+                        <i class="fa fa-user"></i> Patiente: <strong>{{ maternite.patient.noms }}</strong> 
+                        | ID: {{ maternite.patient.code_patient }}
+                    </p>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-10 offset-md-1">
+                        <div class="form-card">
+                            <div class="card-header">
+                                <h4 class="card-title">
+                                    <i class="fa fa-clipboard-list"></i>
+                                    Données cliniques de la consultation
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <!-- Banner info -->
+                                <div class="info-banner">
+                                    <i class="fa fa-info-circle"></i>
+                                    <span class="info-banner-text">
+                                        <strong>Information :</strong> Remplissez soigneusement tous les champs cliniques pour cette consultation prénatale.
+                                    </span>
+                                </div>
+
+                                <form method="POST">
+                                    {% csrf_token %}
+                                    
+                                    <div class="form-grid">
+                                        <!-- Poids -->
+                                        <div class="form-group">
+                                            <label class="form-label" for="poids">
+                                                <i class="fa fa-weight"></i> Poids (kg)
+                                            </label>
+                                            <input type="number" 
+                                                   step="0.01" 
+                                                   min="0" 
+                                                   name="poids" 
+                                                   id="poids"
+                                                   class="form-control" 
+                                                   placeholder="ex: 65.50" 
+                                                   value="{% if cpn.poids %}{{ cpn.poids }}{% endif %}" 
+                                                   required>
+                                        </div>
+
+                                        <!-- Tension artérielle -->
+                                        <div class="form-group">
+                                            <label class="form-label" for="tension">
+                                                <i class="fa fa-heartbeat"></i> Tension artérielle
+                                            </label>
+                                            <input type="text" 
+                                                   name="tension" 
+                                                   id="tension"
+                                                   class="form-control" 
+                                                   placeholder="ex: 120/80" 
+                                                   value="{% if cpn.tension_arterielle %}{{ cpn.tension_arterielle }}{% endif %}" 
+                                                   required>
+                                        </div>
+
+                                        <!-- Hauteur utérine -->
+                                        <div class="form-group">
+                                            <label class="form-label" for="hauteur">
+                                                <i class="fa fa-ruler-vertical"></i> Hauteur utérine (cm)
+                                            </label>
+                                            <input type="number" 
+                                                   min="0" 
+                                                   name="hauteur" 
+                                                   id="hauteur"
+                                                   class="form-control" 
+                                                   placeholder="ex: 24" 
+                                                   value="{% if cpn.hauteur_uterine %}{{ cpn.hauteur_uterine }}{% endif %}" 
+                                                   required>
+                                        </div>
+
+                                        <!-- BCF -->
+                                        <div class="form-group">
+                                            <label class="form-label" for="bcf">
+                                                <i class="fa fa-heart"></i> Bruits cardiaques fœtaux (BCF)
+                                            </label>
+                                            <input type="text" 
+                                                   name="bcf" 
+                                                   id="bcf"
+                                                   class="form-control" 
+                                                   placeholder="ex: 140/min" 
+                                                   value="{% if cpn.bruits_cardiaques_foetaux %}{{ cpn.bruits_cardiaques_foetaux }}{% endif %}" 
+                                                   required>
+                                        </div>
+                                    </div>
+
+                                    <!-- Notes médicales -->
+                                    <div class="form-group" style="margin-top: 20px;">
+                                        <label class="form-label" for="notes">
+                                            <i class="fa fa-file-alt"></i> Notes médicales
+                                        </label>
+                                        <textarea name="notes" 
+                                                  id="notes"
+                                                  class="form-control" 
+                                                  rows="4"
+                                                  placeholder="Observations cliniques, recommandations, etc.">{{ cpn.notes|default:'' }}</textarea>
+                                    </div>
+
+                                    <!-- Prestation -->
+                                    <div class="form-group" style="margin-top: 20px;">
+                                        <label class="form-label" for="prestation">
+                                            <i class="fa fa-money-bill-wave"></i> Prestation de consultation
+                                        </label>
+                                        <select name="prestation" 
+                                                id="prestation"
+                                                class="form-control" 
+                                                required>
+                                            <option value="">-- Sélectionner une prestation --</option>
+                                            {% for prestation in prestations %}
+                                                <option value="{{ prestation.id }}" 
+                                                        {% if cpn.prestation and cpn.prestation.id == prestation.id %}selected{% endif %}>
+                                                    {{ prestation.libelle }} - {{ prestation.prix }} USD
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                        <small style="color: var(--text-muted); font-size: 0.8rem; margin-top: 6px; display: block;">
+                                            <i class="fa fa-info-circle"></i> Cette prestation sera utilisée pour la facturation en caisse.
+                                        </small>
+                                    </div>
+
+                                    <!-- Actions -->
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn-submit">
+                                            <i class="fa fa-save"></i>
+                                            Enregistrer la consultation
+                                        </button>
+                                        <a href="{% url 'detail_maternite' maternite.id %}" 
+                                           class="btn-retour">
+                                            <i class="fa fa-arrow-left"></i>
+                                            Retour au dossier
+                                        </a>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+</body>
+</html>

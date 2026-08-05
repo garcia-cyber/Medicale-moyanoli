@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facture CPN n°{{ cpn.numero_consultation }} - {{ patient.noms }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f9fafb;
+            padding: 40px 20px;
+        }
+        
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .invoice-header {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            color: #ffffff;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .invoice-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .invoice-header p {
+            font-size: 0.875rem;
+            opacity: 0.9;
+        }
+        
+        .invoice-body {
+            padding: 40px;
+        }
+        
+        .info-section {
+            margin-bottom: 32px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 16px;
+        }
+        
+        .info-box {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 4px solid #2563eb;
+        }
+        
+        .info-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .info-value {
+            font-size: 1rem;
+            color: #1f2937;
+            font-weight: 600;
+        }
+        
+        .payments-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 24px;
+        }
+        
+        .payments-table thead th {
+            background: #f9fafb;
+            padding: 14px 16px;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6b7280;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        
+        .payments-table tbody td {
+            padding: 16px;
+            border-bottom: 1px solid #e5e7eb;
+            color: #1f2937;
+            font-size: 0.95rem;
+        }
+        
+        .payments-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .summary-section {
+            background: linear-gradient(135deg, #fef3c7 0%, #ffffff 100%);
+            border: 2px solid #f59e0b;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 32px;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(245, 158, 11, 0.2);
+        }
+        
+        .summary-row:last-child {
+            border-bottom: none;
+            margin-top: 12px;
+            padding-top: 16px;
+            border-top: 2px solid #f59e0b;
+        }
+        
+        .summary-label {
+            font-size: 0.95rem;
+            color: #78350f;
+            font-weight: 500;
+        }
+        
+        .summary-value {
+            font-size: 1rem;
+            color: #78350f;
+            font-weight: 700;
+        }
+        
+        .summary-value.total {
+            font-size: 1.5rem;
+            color: #d97706;
+        }
+        
+        .invoice-footer {
+            background: #f9fafb;
+            padding: 24px 40px;
+            text-align: center;
+            border-top: 1px solid #e5e7eb;
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+        
+        .btn-print {
+            display: inline-block;
+            margin-top: 24px;
+            padding: 14px 32px;
+            background: #2563eb;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        
+        .btn-print:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
+        }
+        
+        .btn-back {
+            display: inline-block;
+            margin-top: 16px;
+            margin-left: 12px;
+            padding: 14px 32px;
+            background: #ffffff;
+            color: #1f2937;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        
+        .btn-back:hover {
+            background: #f9fafb;
+            border-color: #6b7280;
+        }
+        
+        .actions {
+            text-align: center;
+            margin-top: 32px;
+        }
+        
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            
+            .invoice-container {
+                box-shadow: none;
+            }
+            
+            .actions {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-container">
+        <!-- En-tête -->
+        <div class="invoice-header">
+            <h1>
+                <i class="fa fa-file-invoice"></i>
+                Facture - CPN n°{{ cpn.numero_consultation }}
+            </h1>
+            <p>Consultation Prénatale</p>
+        </div>
+        
+        <!-- Corps -->
+        <div class="invoice-body">
+            <!-- Informations patient -->
+            <div class="info-section">
+                <h3 style="font-size: 1.125rem; color: #1f2937; margin-bottom: 16px;">
+                    <i class="fa fa-user"></i> Informations patiente
+                </h3>
+                <div class="info-grid">
+                    <div class="info-box">
+                        <div class="info-label">Nom complet</div>
+                        <div class="info-value">{{ patient.noms }}</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">ID Patient</div>
+                        <div class="info-value">{{ patient.code_patient }}</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">Date de la consultation</div>
+                        <div class="info-value">{{ cpn.date_prevue|date:"d/m/Y" }}</div>
+                    </div>
+                    <div class="info-box">
+                        <div class="info-label">Numéro CPN</div>
+                        <div class="info-value">{{ cpn.numero_consultation }} / 7</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tableau des paiements -->
+            <div class="info-section">
+                <h3 style="font-size: 1.125rem; color: #1f2937; margin-bottom: 16px;">
+                    <i class="fa fa-receipt"></i> Historique des paiements
+                </h3>
+                
+                {% if paiements %}
+                <table class="payments-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Montant versé</th>
+                            <th>Réduction</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for paiement in paiements %}
+                        <tr>
+                            <td>{{ paiement.date_paiement|date:"d/m/Y H:i" }}</td>
+                            <td>{{ paiement.montant_verse }} USD</td>
+                            <td>{{ paiement.montant_reduction }} USD</td>
+                            <td style="font-weight: 600;">{{ paiement.montant_verse|add:paiement.montant_reduction }} USD</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div style="text-align: center; padding: 40px; color: #6b7280;">
+                    <i class="fa fa-inbox" style="font-size: 3rem; margin-bottom: 16px; opacity: 0.3;"></i>
+                    <p>Aucun paiement enregistré pour cette consultation</p>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Résumé financier -->
+            <div class="summary-section">
+                <div class="summary-row">
+                    <span class="summary-label">
+                        <i class="fa fa-coins"></i> Prix total de la consultation
+                    </span>
+                    <span class="summary-value">{{ cpn.prestation.prix|default:"0" }} USD</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">
+                        <i class="fa fa-check-circle"></i> Total payé
+                    </span>
+                    <span class="summary-value">{{ total_paye }} USD</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">
+                        <i class="fa fa-exclamation-circle"></i> Reste à payer
+                    </span>
+                    <span class="summary-value total">{{ reste }} USD</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pied de page -->
+        <div class="invoice-footer">
+            <p><strong>Moyanoli Médicale</strong></p>
+            <p>Document généré le {% now "d/m/Y à H:i" %}</p>
+            <p style="margin-top: 12px; font-size: 0.75rem; opacity: 0.7;">
+                Ceci est un document informatif. Pour toute question, contactez notre service de caisse.
+            </p>
+        </div>
+    </div>
+    
+    <!-- Boutons d'action -->
+    <div class="actions">
+        <button onclick="window.print()" class="btn-print">
+            <i class="fa fa-print"></i>
+            Imprimer la facture
+        </button>
+        
+        <a href="{% url 'liste_cpn_a_payer' %}" class="btn-back">
+            <i class="fa fa-arrow-left"></i>
+            Retour à la liste
+        </a>
+    </div>
+</body>
+</html>

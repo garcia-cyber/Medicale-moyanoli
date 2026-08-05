@@ -6,6 +6,204 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Détails Compte-rendu | KITOKO</title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hospital-blue: #0066cc;
+            --hospital-blue-dark: #004c99;
+            --hospital-blue-light: #e6f2ff;
+            --hospital-green: #00a651;
+            --hospital-green-light: #e6f7ee;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --white: #ffffff;
+            --bg-light: #f8f9fa;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: var(--white);
+            padding: 24px 32px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--hospital-blue);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-title i {
+            color: var(--hospital-blue);
+            font-size: 1.8rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header {
+            background: var(--hospital-blue-light);
+            padding: 16px 24px;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--hospital-blue-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .card-title i { color: var(--hospital-blue); }
+
+        .card-body { padding: 24px; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .info-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        .financial-summary {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .financial-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .financial-row:last-child {
+            border-bottom: none;
+        }
+
+        .financial-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .financial-value {
+            font-size: 1rem;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        .financial-value.total {
+            font-size: 1.2rem;
+            color: var(--hospital-blue-dark);
+        }
+
+        .amount-paid {
+            color: var(--hospital-green);
+            font-weight: 700;
+        }
+
+        .amount-debt {
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        .details-box {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            line-height: 1.8;
+            color: var(--text-dark);
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--hospital-blue);
+            color: var(--white);
+        }
+
+        .btn-primary:hover { background: var(--hospital-blue-dark); }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: var(--white);
+        }
+
+        .btn-secondary:hover { background: #5a6268; }
+
+        @media (max-width: 768px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="main-wrapper">
@@ -14,58 +212,124 @@
         
         <div class="page-wrapper">
             <div class="content container-fluid">
-                <div class="page-header mb-4">
-                    <h3>Détails du Compte-rendu d'Accouchement</h3>
+
+                <!-- En-tête de page -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-file-medical"></i>
+                        Détails du Compte-rendu d'Accouchement
+                    </h3>
                 </div>
 
+                <!-- Informations Patient + Récapitulatif Financier -->
                 <div class="row">
                     <div class="col-12 col-md-6 mb-3">
                         <div class="card shadow-sm h-100">
-                            <div class="card-header bg-light"><strong>Informations Patient</strong></div>
+                            <div class="card-header">
+                                <h4 class="card-title">
+                                    <i class="fa fa-user"></i>
+                                    Informations de la Patiente
+                                </h4>
+                            </div>
                             <div class="card-body">
-                                <p><strong>Nom :</strong> {{ cr.consultation.triage.patient.noms }}</p>
-                                <p><strong>Date Création :</strong> {{ cr.date_creation|date:"d/m/Y H:i" }}</p>
-                                <p><strong>Auteur :</strong> {{ cr.auteur.username }}</p>
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <div class="info-label">Nom complet</div>
+                                        <div class="info-value">{{ cr.consultation.triage.patient.noms }}</div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">Date Création</div>
+                                        <div class="info-value">{{ cr.date_creation|date:"d/m/Y H:i" }}</div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">Auteur</div>
+                                        <div class="info-value">{{ cr.auteur.username }}</div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">Type d'accouchement</div>
+                                        <div class="info-value">{{ cr.get_type_accouchement_display }}</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Récapitulatif Financier -->
                     <div class="col-12 col-md-6 mb-3">
                         <div class="card shadow-sm h-100">
-                            <div class="card-header bg-light"><strong>Récapitulatif Financier</strong></div>
+                            <div class="card-header">
+                                <h4 class="card-title">
+                                    <i class="fa fa-calculator"></i>
+                                    Récapitulatif Financier
+                                </h4>
+                            </div>
                             <div class="card-body">
-                                <p><strong>Prestation :</strong> {{ cr.prestation.nom }}</p>
-                                <p><strong>Prix Initial :</strong> {{ cr.prestation.prix }} USD</p>
-                                <p><strong>Réduction :</strong> 
-                                    {% if cr.paiement.montant_reduction %} {{ cr.paiement.montant_reduction }} {% else %} 0.00 {% endif %} USD
-                                </p>
-                                <p><strong>Reste à payer :</strong> 
-                                    <span class="text-danger font-weight-bold">
-                                        {% if cr.paiement %}{{ cr.paiement.reste_a_payer }}{% else %}{{ cr.prestation.prix }}{% endif %} USD
-                                    </span>
-                                </p>
+                                <div class="financial-summary">
+                                    <div class="financial-row">
+                                        <span class="financial-label">Prestation</span>
+                                        <span class="financial-value">{{ cr.prestation.nom }}</span>
+                                    </div>
+                                    <div class="financial-row">
+                                        <span class="financial-label">Prix Initial</span>
+                                        <span class="financial-value">{{ cr.prestation.prix }} USD</span>
+                                    </div>
+                                    <div class="financial-row">
+                                        <span class="financial-label">Réduction</span>
+                                        <span class="financial-value {% if cr.paiement and cr.paiement.montant_reduction > 0 %}amount-paid{% endif %}">
+                                            {% if cr.paiement and cr.paiement.montant_reduction > 0 %}
+                                                - {{ cr.paiement.montant_reduction }} USD
+                                            {% else %}
+                                                0.00 USD
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    <div class="financial-row">
+                                        <span class="financial-label">Reste à payer</span>
+                                        <span class="financial-value total {% if cr.paiement and cr.paiement.reste_a_payer == 0 %}amount-paid{% else %}amount-debt{% endif %}">
+                                            {% if cr.paiement %}
+                                                {{ cr.paiement.reste_a_payer }} USD
+                                            {% else %}
+                                                {{ cr.prestation.prix }} USD
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- Observations Médicales -->
                 <div class="card shadow-sm mt-2">
-                    <div class="card-header bg-primary text-white">Observations Médicales</div>
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fa fa-notes-medical"></i>
+                            Observations Médicales
+                        </h4>
+                    </div>
                     <div class="card-body">
-                        <div class="p-3 bg-light border rounded">
-                            {{ cr.notes|linebreaks }} 
+                        <div class="details-box">
+                            {% if cr.notes %}
+                                {{ cr.notes|linebreaks }}
+                            {% else %}
+                                <p style="margin: 0; color: var(--text-muted);">Aucune observation médicale renseignée.</p>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
 
-                <div class="mt-4 d-flex flex-wrap gap-2">
-                    <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-secondary mb-2">
-                        <i class="fa fa-arrow-left"></i> Retour à la liste
+                <!-- Boutons d'action -->
+                <div class="actions-group">
+                    <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-secondary">
+                        <i class="fa fa-arrow-left"></i>
+                        Retour à la liste
                     </a>
-                    <button onclick="window.print()" class="btn btn-primary mb-2">
-                        <i class="fa fa-print"></i> Imprimer
+                    <button onclick="window.print()" class="btn btn-primary">
+                        <i class="fa fa-print"></i>
+                        Imprimer
                     </button>
                 </div>
+
             </div>
         </div>
     </div>

@@ -212,6 +212,13 @@
                             <li><a href="{% url 'liste_admissions_maternite' %}">Suivi des Admissions</a></li>
                             <li><a href="{% url 'liste_cr_accouchement' %}">Accouchements</a></li>
                             <li><a href="{% url 'liste_fiches_accouchement' %}">Fiche Accouchements</a></li>
+                            <!-- Dans ton sidebar.html, ajoute ce lien -->
+<li class="sidebar-item">
+    <a href="{% url 'liste_cpn_a_payer' %}" class="sidebar-link">
+        <i class="fa fa-cash-register"></i>
+        <span>CPN à payer</span>
+    </a>
+</li>
                                             </ul>
 
                                            

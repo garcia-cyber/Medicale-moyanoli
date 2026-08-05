@@ -4,86 +4,712 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liste Fiches Accouchement | KITOKO</title>
+    <title>Liste Fiches Accouchement | Moyanoli</title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --hospital-blue: #0066cc;
+            --hospital-blue-dark: #004c99;
+            --hospital-blue-light: #e6f2ff;
+            --hospital-green: #00a651;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --white: #ffffff;
+            --bg-light: #f8f9fa;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: var(--white);
+            padding: 24px 32px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--hospital-blue);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-title i {
+            color: var(--hospital-blue);
+            font-size: 1.8rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header {
+            background: var(--hospital-blue-light);
+            padding: 16px 24px;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--hospital-blue-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .card-title i { color: var(--hospital-blue); }
+
+        .card-body { padding: 24px; }
+
+        .search-form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .search-form input {
+            flex: 1;
+            max-width: 400px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            outline: none;
+            background: var(--white);
+            color: var(--text-dark);
+        }
+
+        .search-form input:focus {
+            border-color: var(--hospital-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .custom-table thead {
+            background: var(--hospital-blue-light);
+        }
+
+        .custom-table thead th {
+            color: var(--hospital-blue-dark);
+            font-size: 0.80rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .custom-table tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+            transition: all 0.2s;
+        }
+
+        .custom-table tbody tr:hover {
+            background: var(--bg-light);
+        }
+
+        .custom-table tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .custom-table tbody td {
+            padding: 12px 10px;
+            color: var(--text-dark);
+            font-size: 0.85rem;
+            vertical-align: top;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.70rem;
+            font-weight: 600;
+        }
+
+        .badge-info {
+            background: #17a2b8;
+            color: #ffffff;
+        }
+
+        .badge-success {
+            background: #10b981;
+            color: #ffffff;
+        }
+
+        .badge-warning {
+            background: #f39c12;
+            color: #ffffff;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.80rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--hospital-blue);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: var(--hospital-blue-dark);
+        }
+
+        .btn-success {
+            background: var(--hospital-green);
+            color: var(--white);
+        }
+
+        .btn-success:hover {
+            background: #048542;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .page-link {
+            padding: 8px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-dark);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .page-link:hover {
+            background: var(--hospital-blue-light);
+            border-color: var(--hospital-blue);
+            color: var(--hospital-blue-dark);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3.5rem;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+        }
+
+        .info-section {
+            background: var(--bg-light);
+            padding: 10px;
+            border-radius: 4px;
+            margin: 6px 0;
+            font-size: 0.80rem;
+        }
+
+        .info-section-title {
+            font-weight: 700;
+            color: var(--hospital-blue-dark);
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px solid #e8e8e8;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: var(--text-muted);
+            min-width: 120px;
+        }
+
+        .info-value {
+            color: var(--text-dark);
+            flex: 1;
+        }
+
+        .details-text {
+            background: var(--white);
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            font-size: 0.80rem;
+            line-height: 1.5;
+            max-height: 100px;
+            overflow-y: auto;
+            margin: 4px 0;
+        }
+
+        .details-text-strong {
+            background: var(--hospital-blue-light);
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid var(--hospital-blue);
+            font-size: 0.80rem;
+            line-height: 1.5;
+            max-height: 100px;
+            overflow-y: auto;
+            margin: 4px 0;
+        }
+
+        .actions-cell {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white;
+            }
+            .card {
+                box-shadow: none;
+                border: none;
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="main-wrapper">
-    {% include 'back-end/includes/header.html' %}
-    {% include 'back-end/includes/sidebar.html' %}
-    
-    <div class="page-wrapper">
-        <div class="content container-fluid">
-            <div class="card shadow-sm">
-                <div class="card-body">
-                    <h4 class="text-primary mb-4"><i class="fa fa-list"></i> Fiches d'Accouchement</h4>
-                    
-                    <form method="GET" class="mb-4">
-                        <div class="input-group">
-                            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Rechercher par patient ou notes...">
-                            <div class="input-group-append">
-                                <button type="submit" class="btn btn-primary"><i class="fa fa-search"></i></button>
-                            </div>
-                        </div>
-                    </form>
-                    
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-striped table-hover">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th>Patient</th>
-                                    <th>Prestation</th>
-                                    <th>Type</th>
-                                    <th>Sexe Bébé</th>
-                                    <th>Poids</th>
-                                    <th>Apgar</th>
-                                    <th>Date</th>
-                                    <th class="text-center">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for fiche in page_obj %}
-                                <tr>
-                                    <td><strong>{{ fiche.consultation.triage.patient.noms }}</strong></td>
-                                    <td>{{ fiche.prestation.libelle }}</td>
-                                    <td>{{ fiche.get_type_accouchement_display }}</td>
-                                    <td>{{ fiche.get_sexe_bebe_display }}</td>
-                                    <td>{{ fiche.poids_bebe }} kg</td>
-                                    <td>{{ fiche.score_apgar|default:"-" }}</td>
-                                    <td>{{ fiche.date_creation|date:"d/m/Y H:i" }}</td>
-                                    <td class="text-center">
-                                        <a href="{% url 'detail_fiche_accouchement' fiche.id %}" class="btn btn-sm btn-info">
-                                            <i class="fa fa-eye"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                                {% empty %}
-                                <tr>
-                                    <td colspan="8" class="text-center text-muted">Aucune fiche trouvée.</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+
+                <!-- En-tête de page -->
+                <div class="page-header no-print">
+                    <h3 class="page-title">
+                        <i class="fa fa-list"></i>
+                        Fiches d'Accouchement
+                    </h3>
+                </div>
+
+                <!-- Carte principale -->
+                <div class="card">
+                    <div class="card-header no-print">
+                        <h4 class="card-title">
+                            <i class="fa fa-clipboard-list"></i>
+                            Liste des fiches
+                        </h4>
                     </div>
-                    
-                    <nav class="mt-3">
-                        <ul class="pagination justify-content-center flex-wrap">
+                    <div class="card-body">
+
+                        <!-- Barre de recherche -->
+                        <form method="GET" class="search-form no-print">
+                            <input type="text" name="q" value="{{ query }}" placeholder="🔍 Rechercher par patient...">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa fa-search"></i>
+                                Rechercher
+                            </button>
+                        </form>
+
+                        <!-- Tableau -->
+                        <div class="table-responsive">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 8%;">Date</th>
+                                        <th style="width: 10%;">Patiente</th>
+                                        <th style="width: 40%;">Informations Complètes</th>
+                                        <th style="width: 10%;">Prestation</th>
+                                        <th style="width: 10%;">Auteur</th>
+                                        <th style="width: 7%;" class="no-print">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for fiche in page_obj %}
+                                    <tr>
+                                        <td>{{ fiche.date_creation|date:"d/m/Y H:i" }}</td>
+                                        <td><strong>{{ fiche.consultation.triage.patient.noms }}</strong></td>
+                                        <td>
+                                            <!-- Section 1: IDENTITÉ -->
+                                            <div class="info-section">
+                                                <div class="info-section-title"><i class="fa fa-info-circle"></i> IDENTITÉ</div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Type:</span>
+                                                    <span class="info-value">{{ fiche.get_type_accouchement_display }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Sexe:</span>
+                                                    <span class="info-value">
+                                                        {% if fiche.sexe_bebe == 'M' %}
+                                                            <span class="badge badge-info">M</span>
+                                                        {% else %}
+                                                            <span class="badge badge-success">F</span>
+                                                        {% endif %}
+                                                    </span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Poids:</span>
+                                                    <span class="info-value">{{ fiche.poids_bebe }} kg</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Apgar:</span>
+                                                    <span class="info-value">{{ fiche.score_apgar|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Heure naissance:</span>
+                                                    <span class="info-value">{{ fiche.heure_naissance|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Age gestationnel:</span>
+                                                    <span class="info-value">{{ fiche.age_gestationnel|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Groupe sanguin:</span>
+                                                    <span class="info-value">{{ fiche.groupe_sanguin|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">A crié:</span>
+                                                    <span class="info-value">{{ fiche.crier|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Mode:</span>
+                                                    <span class="info-value">{{ fiche.mode_accouchement|default:"-" }}</span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Section 2: ATCD MÈRE -->
+                                            <div class="info-section">
+                                                <div class="info-section-title"><i class="fa fa-female"></i> ATCD MÈRE</div>
+                                                <div class="info-row">
+                                                    <span class="info-label">PGAD:</span>
+                                                    <span class="info-value">{{ fiche.pgad|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">CPN:</span>
+                                                    <span class="info-value">{{ fiche.cpn|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">IUG:</span>
+                                                    <span class="info-value">{{ fiche.iug|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">RPM:</span>
+                                                    <span class="info-value">{{ fiche.rpm|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Fièvre:</span>
+                                                    <span class="info-value">{{ fiche.fievre|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Aspect LA:</span>
+                                                    <span class="info-value">{{ fiche.aspect_la|default:"-" }}</span>
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Pathologie morbide:</strong><br>
+                                                    {{ fiche.pathologie_morbide|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Médicaments reçus:</strong><br>
+                                                    {{ fiche.medicament_recu|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                            </div>
+
+                                            <!-- Section 3: TRANSFERT & HABILLEMENT -->
+                                            <div class="info-section">
+                                                <div class="info-section-title"><i class="fa fa-ambulance"></i> TRANSFERT</div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Mode transfert:</span>
+                                                    <span class="info-value">{{ fiche.mode_transfert|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Habillement:</span>
+                                                    <span class="info-value">{{ fiche.habillement|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">CA:</span>
+                                                    <span class="info-value">{{ fiche.ca|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Selle:</span>
+                                                    <span class="info-value">{{ fiche.selle|default:"-" }}</span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Section 4: EXAMEN PHYSIQUE -->
+                                            <div class="info-section">
+                                                <div class="info-section-title"><i class="fa fa-stethoscope"></i> EXAMEN PHYSIQUE</div>
+                                                <div class="details-text">
+                                                    <strong>Crâne:</strong><br>
+                                                    {{ fiche.crane|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Conjonctive:</span>
+                                                    <span class="info-value">{{ fiche.conjonctive|default:"-" }}</span>
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Poumons:</strong><br>
+                                                    {{ fiche.poumons|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Saturation O2:</span>
+                                                    <span class="info-value">{{ fiche.saturation|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Silverman:</span>
+                                                    <span class="info-value">{{ fiche.indice_silverman|default:"-" }}</span>
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Membres:</strong><br>
+                                                    {{ fiche.membre|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Organes génitaux:</strong><br>
+                                                    {{ fiche.organes_genitaux|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Autres organes:</strong><br>
+                                                    {{ fiche.autres_organes|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Autres informations:</strong><br>
+                                                    {{ fiche.autres_informations|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                            </div>
+
+                                            <!-- Section 5: NEUROLOGIQUE -->
+                                            <div class="info-section">
+                                                <div class="info-section-title"><i class="fa fa-brain"></i> NEUROLOGIQUE</div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Vigilance:</span>
+                                                    <span class="info-value">{{ fiche.vigilance|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Cri:</span>
+                                                    <span class="info-value">{{ fiche.cri|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Motilité spontanée:</span>
+                                                    <span class="info-value">{{ fiche.motilite_spontanee|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Motilité provoquée:</span>
+                                                    <span class="info-value">{{ fiche.motilite_provoquee|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Attitude repos:</span>
+                                                    <span class="info-value">{{ fiche.attitude_repos|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Manoeuvre écharpe:</span>
+                                                    <span class="info-value">{{ fiche.manoeuvre_echarpe|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Retour flexion:</span>
+                                                    <span class="info-value">{{ fiche.retour_flexion_avantbras|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Angle poplité:</span>
+                                                    <span class="info-value">{{ fiche.angle_poplite|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Talon-oreille:</span>
+                                                    <span class="info-value">{{ fiche.talon_oreille|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Redressement tête:</span>
+                                                    <span class="info-value">{{ fiche.redressement_tete|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Redressement globale:</span>
+                                                    <span class="info-value">{{ fiche.redressement_globale|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Tiré-assis:</span>
+                                                    <span class="info-value">{{ fiche.manœuvre_tire_assis|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Succion-déglutition:</span>
+                                                    <span class="info-value">{{ fiche.succion_deglutition|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Tendance mordre:</span>
+                                                    <span class="info-value">{{ fiche.tendance_mordre|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Grasping:</span>
+                                                    <span class="info-value">{{ fiche.grasping|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Moro:</span>
+                                                    <span class="info-value">{{ fiche.moro|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Extension croisée:</span>
+                                                    <span class="info-value">{{ fiche.extension_croisee|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Galant:</span>
+                                                    <span class="info-value">{{ fiche.galant|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Incurvation:</span>
+                                                    <span class="info-value">{{ fiche.incurvation|default:"-" }}</span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Section 6: APPRÉCIATION -->
+                                            <div class="info-section">
+                                                <div class="info-section-title"><i class="fa fa-clipboard-check"></i> APPRÉCIATION</div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Age clinique:</span>
+                                                    <span class="info-value">{{ fiche.age_clinique|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">FINNSTROM:</span>
+                                                    <span class="info-value">{{ fiche.finnstrom|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">THOMPSON:</span>
+                                                    <span class="info-value">{{ fiche.thompson|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Terme:</span>
+                                                    <span class="info-value">{{ fiche.appreciation_terme|default:"-" }}</span>
+                                                </div>
+                                                <div class="info-row">
+                                                    <span class="info-label">Poids:</span>
+                                                    <span class="info-value">{{ fiche.appreciation_poids|default:"-" }}</span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Section 7: DIAGNOSTIC & CONDUITE -->
+                                            <div class="info-section">
+                                                <div class="info-section-title"><i class="fa fa-diagnoses"></i> DIAGNOSTIC & CONDUITE</div>
+                                                <div class="details-text-strong">
+                                                    <strong>Diagnostic:</strong><br>
+                                                    {{ fiche.diagnostic|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Programme:</strong><br>
+                                                    {{ fiche.programme|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text-strong">
+                                                    <strong>Conduite à tenir:</strong><br>
+                                                    {{ fiche.conduite_a_tenir|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Examens demandés:</strong><br>
+                                                    {{ fiche.examens_demandes|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                                <div class="details-text">
+                                                    <strong>Notes / Complications:</strong><br>
+                                                    {{ fiche.notes|default:"Non renseigné"|linebreaks }}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>{{ fiche.prestation.libelle|default:"-" }}</td>
+                                        <td>{{ fiche.auteur.get_full_name|default:fiche.auteur.username }}</td>
+                                        <td class="no-print">
+                                            <div class="actions-cell">
+                                                <a href="{% url 'imprimer_fiche_accouchement' fiche.id %}" 
+                                                   class="btn btn-success" 
+                                                   title="Imprimer cette fiche"
+                                                   target="_blank">
+                                                    <i class="fa fa-print"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6" style="text-align: center; color: var(--text-muted);">
+                                            <div class="empty-state">
+                                                <i class="fa fa-inbox"></i>
+                                                <p style="margin: 0; font-size: 1rem;">Aucune fiche trouvée.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if page_obj.has_previous or page_obj.has_next %}
+                        <nav class="pagination no-print">
                             {% if page_obj.has_previous %}
-                                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ query }}">Précédent</a></li>
+                                <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}" class="page-link">
+                                    <i class="fa fa-chevron-left"></i> Précédent
+                                </a>
                             {% endif %}
                             
-                            <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+                            <span class="page-link" style="background: var(--hospital-blue-light); border-color: var(--hospital-blue);">
+                                <strong>Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</strong>
+                            </span>
                             
                             {% if page_obj.has_next %}
-                                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ query }}">Suivant</a></li>
+                                <a href="?page={{ page_obj.next_page_number }}&q={{ query }}" class="page-link">
+                                    Suivant <i class="fa fa-chevron-right"></i>
+                                </a>
                             {% endif %}
-                        </ul>
-                    </nav>
+                        </nav>
+                        {% endif %}
+
+                    </div>
                 </div>
+
             </div>
         </div>
     </div>
-</div>
-{% include 'back-end/includes/js.html' %}
+    {% include 'back-end/includes/js.html' %}
 </body>
 </html>

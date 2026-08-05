@@ -4,62 +4,369 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Détail Fiche Accouchement | KITOKO</title>
+    <title>Liste Fiches Accouchement | KITOKO</title>
     {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* Ajustement responsive pour la table */
-        .table-custom th { width: 40%; background-color: #f8f9fa; }
-        @media (max-width: 768px) {
-            .table-custom th { width: 50%; }
+        :root {
+            --hospital-blue: #0066cc;
+            --hospital-blue-dark: #004c99;
+            --hospital-blue-light: #e6f2ff;
+            --hospital-green: #00a651;
+            --hospital-green-light: #e6f7ee;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --white: #ffffff;
+            --bg-light: #f8f9fa;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .page-header {
+            background: var(--white);
+            padding: 24px 32px;
+            border-radius: 4px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            border-left: 5px solid var(--hospital-blue);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-title i {
+            color: var(--hospital-blue);
+            font-size: 1.8rem;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header {
+            background: var(--hospital-blue-light);
+            padding: 16px 24px;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--hospital-blue-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .card-title i { color: var(--hospital-blue); }
+
+        .card-body { padding: 24px; }
+
+        .search-form {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .search-form input {
+            flex: 1;
+            max-width: 400px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s;
+            background: var(--white);
+            color: var(--text-dark);
+        }
+
+        .search-form input:focus {
+            border-color: var(--hospital-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .custom-table thead {
+            background: var(--hospital-blue-light);
+        }
+
+        .custom-table thead th {
+            color: var(--hospital-blue-dark);
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 2px solid var(--hospital-blue);
+        }
+
+        .custom-table tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+            transition: all 0.2s;
+        }
+
+        .custom-table tbody tr:hover {
+            background: var(--bg-light);
+        }
+
+        .custom-table tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .custom-table tbody td {
+            padding: 14px 16px;
+            color: var(--text-dark);
+            font-size: 0.92rem;
+            vertical-align: middle;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-info {
+            background: #17a2b8;
+            color: #ffffff;
+        }
+
+        .badge-success {
+            background: #10b981;
+            color: #ffffff;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--hospital-blue);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: var(--hospital-blue-dark);
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: var(--white);
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .page-link {
+            padding: 8px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-dark);
+            text-decoration: none;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .page-link:hover {
+            background: var(--hospital-blue-light);
+            border-color: var(--hospital-blue);
+            color: var(--hospital-blue-dark);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3.5rem;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+        }
+
+        .actions-group {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
         }
     </style>
 </head>
 <body>
-<div class="main-wrapper">
-    {% include 'back-end/includes/header.html' %}
-    {% include 'back-end/includes/sidebar.html' %}
-    
-    <div class="page-wrapper">
-        <div class="content container-fluid">
-            
-            <div class="page-header mb-4">
-                <h3><i class="fa fa-file-medical"></i> Détails de la Fiche</h3>
-            </div>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+        
+        <div class="page-wrapper">
+            <div class="content container-fluid">
 
-            <div class="card p-3 p-md-4 shadow-sm">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="text-primary m-0">Accouchement de : <strong>{{ fiche.consultation.triage.patient.noms }}</strong></h5>
-                    <button onclick="window.print()" class="btn btn-sm btn-outline-primary">
-                        <i class="fa fa-print"></i> Imprimer
-                    </button>
-                </div>
-                <hr>
-
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped table-custom">
-                        <tbody>
-                            <tr><th>Patient</th><td>{{ fiche.consultation.triage.patient.noms }}</td></tr>
-                            <tr><th>Prestation</th><td>{{ fiche.prestation.libelle }}</td></tr>
-                            <tr><th>Type d'accouchement</th><td>{{ fiche.get_type_accouchement_display }}</td></tr>
-                            <tr><th>Sexe bébé</th><td>{{ fiche.get_sexe_bebe_display }}</td></tr>
-                            <tr><th>Poids bébé</th><td>{{ fiche.poids_bebe }} kg</td></tr>
-                            <tr><th>Score Apgar</th><td>{{ fiche.score_apgar|default:"-" }}</td></tr>
-                            <tr><th>Notes</th><td>{{ fiche.notes|default:"-" }}</td></tr>
-                            <tr><th>Auteur</th><td>{{ fiche.auteur }}</td></tr>
-                            <tr><th>Date</th><td>{{ fiche.date_creation|date:"d/m/Y H:i" }}</td></tr>
-                        </tbody>
-                    </table>
+                <!-- En-tête de page -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-list"></i>
+                        Fiches d'Accouchement
+                    </h3>
                 </div>
 
-                <div class="mt-4">
-                    <a href="{% url 'liste_fiches_accouchement' %}" class="btn btn-secondary">
-                        <i class="fa fa-arrow-left"></i> Retour à la liste
-                    </a>
+                <!-- Carte principale -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fa fa-clipboard-list"></i>
+                            Liste des fiches
+                        </h4>
+                    </div>
+                    <div class="card-body">
+
+                        <!-- Barre de recherche -->
+                        <form method="GET" class="search-form">
+                            <input type="text" name="q" value="{{ query }}" placeholder="🔍 Rechercher par patient...">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa fa-search"></i>
+                                Rechercher
+                            </button>
+                        </form>
+
+                        <!-- Tableau -->
+                        <div class="table-responsive">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Patiente</th>
+                                        <th>Type</th>
+                                        <th>Sexe</th>
+                                        <th>Poids (kg)</th>
+                                        <th>Apgar</th>
+                                        <th>Prestation</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for fiche in page_obj %}
+                                    <tr>
+                                        <td>{{ fiche.date_creation|date:"d/m/Y H:i" }}</td>
+                                        <td><strong>{{ fiche.consultation.triage.patient.noms }}</strong></td>
+                                        <td>{{ fiche.get_type_accouchement_display }}</td>
+                                        <td>
+                                            {% if fiche.sexe_bebe == 'M' %}
+                                                <span class="badge badge-info">
+                                                    <i class="fa fa-male"></i> M
+                                                </span>
+                                            {% else %}
+                                                <span class="badge badge-success">
+                                                    <i class="fa fa-female"></i> F
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ fiche.poids_bebe }}</td>
+                                        <td>{{ fiche.score_apgar|default:"-" }}</td>
+                                        <td>{{ fiche.prestation.libelle }}</td>
+                                        <td style="text-align: center;">
+                                            <div class="actions-group">
+                                                <a href="{% url 'detail_fiche_accouchement' fiche.id %}" 
+                                                   class="btn btn-info" 
+                                                   title="Voir détails">
+                                                    <i class="fa fa-eye"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="8" style="text-align: center; color: var(--text-muted);">
+                                            <div class="empty-state">
+                                                <i class="fa fa-inbox"></i>
+                                                <p style="margin: 0; font-size: 1rem;">Aucune fiche trouvée.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        {% if page_obj.has_previous or page_obj.has_next %}
+                        <nav class="pagination">
+                            {% if page_obj.has_previous %}
+                                <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}" class="page-link">
+                                    <i class="fa fa-chevron-left"></i> Précédent
+                                </a>
+                            {% endif %}
+                            
+                            <span class="page-link" style="background: var(--hospital-blue-light); border-color: var(--hospital-blue);">
+                                <strong>Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</strong>
+                            </span>
+                            
+                            {% if page_obj.has_next %}
+                                <a href="?page={{ page_obj.next_page_number }}&q={{ query }}" class="page-link">
+                                    Suivant <i class="fa fa-chevron-right"></i>
+                                </a>
+                            {% endif %}
+                        </nav>
+                        {% endif %}
+
+                    </div>
                 </div>
+
             </div>
         </div>
     </div>
-</div>
-{% include 'back-end/includes/js.html' %}
+    {% include 'back-end/includes/js.html' %}
 </body>
 </html>

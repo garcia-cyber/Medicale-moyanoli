@@ -1,0 +1,266 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compte-rendu d'Accouchement - {{ cr.consultation.triage.patient.noms }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            padding: 40px 20px;
+            color: #2c3e50;
+        }
+
+        .invoice-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        .invoice-header {
+            background: #0066cc;
+            color: #ffffff;
+            padding: 24px 32px;
+            text-align: center;
+        }
+
+        .invoice-header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .invoice-header p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        .invoice-body {
+            padding: 32px;
+        }
+
+        .section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0066cc;
+            border-bottom: 2px solid #0066cc;
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .info-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .details-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            line-height: 1.6;
+        }
+
+        .invoice-footer {
+            background: #f8f9fa;
+            padding: 20px 32px;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            border: none;
+            transition: all 0.2s;
+            margin: 0 8px;
+        }
+
+        .btn-primary {
+            background: #0066cc;
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: #004c99;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: #2c3e50;
+            border: 1px solid #bdc3c7;
+        }
+
+        .btn-secondary:hover {
+            background: #f8f9fa;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+
+            .invoice-container {
+                box-shadow: none;
+                border: none;
+            }
+
+            .actions {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-container">
+        <!-- En-tête -->
+        <div class="invoice-header">
+            <h1>
+                <i class="fa fa-baby"></i>
+                Compte-rendu d'Accouchement
+            </h1>
+            <p>Maternité Moyanoli</p>
+        </div>
+
+        <!-- Corps -->
+        <div class="invoice-body">
+            <!-- Informations patiente -->
+            <div class="section">
+                <div class="section-title">
+                    <i class="fa fa-user"></i>
+                    Informations de la patiente
+                </div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Nom complet</div>
+                        <div class="info-value">{{ cr.consultation.triage.patient.noms }}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Date d'accouchement</div>
+                        <div class="info-value">{{ cr.date_creation|date:"d/m/Y H:i" }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détails de l'accouchement -->
+            <div class="section">
+                <div class="section-title">
+                    <i class="fa fa-procedure"></i>
+                    Détails de l'accouchement
+                </div>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">Type d'accouchement</div>
+                        <div class="info-value">{{ cr.get_type_accouchement_display }}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Forfait maternité</div>
+                        <div class="info-value">{{ cr.prestation.nom }}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Prix du forfait</div>
+                        <div class="info-value">{{ cr.prestation.prix }} USD</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Auteur du CR</div>
+                        <div class="info-value">
+                            {% if cr.auteur %}
+                                {{ cr.auteur.get_full_name|default:cr.auteur.username }}
+                            {% else %}
+                                Non renseigné
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rapport détaillé -->
+            <div class="section">
+                <div class="section-title">
+                    <i class="fa fa-file-medical"></i>
+                    Rapport détaillé de l'intervention
+                </div>
+                <div class="details-box">
+                    {{ cr.details_acte|linebreaks }}
+                </div>
+            </div>
+
+            <!-- Pied de page -->
+            <div class="invoice-footer">
+                <p>
+                    <strong>Document généré le {{ now|date:"d/m/Y à H:i" }}</strong>
+                </p>
+                <p style="margin-top: 8px;">
+                    Ce document est un compte-rendu médical officiel.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Boutons d'action -->
+    <div class="actions">
+        <button onclick="window.print()" class="btn btn-primary">
+            <i class="fa fa-print"></i>
+            Imprimer
+        </button>
+        
+        <a href="{% url 'liste_cr_accouchement' %}" class="btn btn-secondary">
+            <i class="fa fa-arrow-left"></i>
+            Retour à la liste
+        </a>
+    </div>
+</body>
+</html>

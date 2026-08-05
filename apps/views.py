@@ -3734,19 +3734,347 @@ def admettre_maternite(request, patient_id):
 # ========================================================================================
 @login_required
 def liste_admissions_maternite(request):
-    # Récupère tous les dossiers, ordonnés du plus récent au plus ancien
     admissions = Maternite.objects.all().order_by('-date_admission')
+
+    # Pour chaque admission, calculer le nombre de CPN remplies et non payées
+    for admission in admissions:
+        # Consultations remplies (prestation définie) et non payées
+        admission.cpn_non_payees_count = admission.consultations_prenatales.filter(
+            est_payee=False,
+            prestation__isnull=False  # ← IMPORTANT : seulement si remplie
+        ).count()
+        
+        # Première consultation remplie et non payée
+        admission.first_cpn_non_payee = admission.consultations_prenatales.filter(
+            est_payee=False,
+            prestation__isnull=False
+        ).first()
 
     role = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
 
     context = {
         'admissions': admissions,
-        'segment': 'liste_maternite' ,
-        'fonctionKey' : fonctionKey
+        'segment': 'liste_maternite',
+        'fonctionKey': fonctionKey
     }
     return render(request, 'back-end/maternite/liste_maternite.html', context)
+#
+# ====================================================================================================
+# datail de la maternite 
+# ====================================================================================================
+@login_required
+def detail_maternite(request, maternite_id):
+    """
+    Affiche le détail d'un dossier de maternité avec :
+    - les CPN
+    - l'accouchement de la grossesse actuelle
+    """
+    maternite = get_object_or_404(Maternite, pk=maternite_id)
+    patient = maternite.patient
 
+    # CPN de ce dossier
+    consultations = ConsultationPrenatale.objects.filter(
+        dossier_maternite=maternite
+    ).order_by('numero_consultation')
+
+    # Dernière consultation médicale de cette patiente (grossesse actuelle)
+    derniere_consultation = Consultation.objects.filter(
+        triage__patient=patient
+    ).order_by('-date_creation').first()
+
+    # Compte-rendu et fiche associés à cette consultation
+    compte_rendu = None
+    fiche_accouchement = None
+
+    if derniere_consultation:
+        try:
+            compte_rendu = CompteRenduAccouchement.objects.get(
+                consultation=derniere_consultation
+            )
+            fiche_accouchement = FicheAccouchement.objects.filter(
+                consultation=derniere_consultation
+            ).first()
+        except CompteRenduAccouchement.DoesNotExist:
+            compte_rendu = None
+
+    # Statut de paiement du forfait maternité
+    accouchement_paye = Paiement.objects.filter(
+        dossier_maternite=maternite,
+        service='MATERNITE'
+    ).exists()
+
+    # Rôle / fonction
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
+
+    context = {
+        'maternite': maternite,
+        'consultations': consultations,
+        'segment': 'detail_maternite',
+        'fonctionKey': fonctionKey,
+        'compte_rendu': compte_rendu,
+        'fiche_accouchement': fiche_accouchement,
+        'accouchement_paye': accouchement_paye,
+        'derniere_consultation': derniere_consultation,
+    }
+    return render(request, 'back-end/maternite/detail_maternite.html', context)
+#
+# ================================================================================================================
+# remplir cpn
+# ================================================================================================================
+@login_required
+def remplir_cpn(request, maternite_id, numero_cpn):
+    maternite = get_object_or_404(Maternite, pk=maternite_id)
+    
+    # Crée ou récupère la consultation
+    cpn, created = ConsultationPrenatale.objects.get_or_create(
+        dossier_maternite=maternite,
+        numero_consultation=numero_cpn,
+    )
+    
+    if request.method == 'POST':
+        # Enregistre les données cliniques
+        cpn.poids = request.POST.get('poids') or None
+        cpn.tension_arterielle = request.POST.get('tension') or None
+        cpn.hauteur_uterine = request.POST.get('hauteur') or None
+        cpn.bruits_cardiaques_foetaux = request.POST.get('bcf') or None
+        cpn.notes = request.POST.get('notes') or None
+        cpn.effectue_par = request.user
+        
+        # Enregistre la prestation
+        prestation_id = request.POST.get('prestation')
+        if prestation_id:
+            cpn.prestation = get_object_or_404(
+                Prestation, 
+                pk=prestation_id,
+                categorie='CONS_MAT',
+                actif=True
+            )
+        
+        # SAUVEGARDE → consultation enregistrée dans la BDD
+        cpn.save()
+        
+        return redirect('detail_maternite', maternite_id=maternite.id)
+    
+    # GET : affiche le formulaire
+    prestations = Prestation.objects.filter(
+        categorie='CONS_MAT',
+        actif=True
+    )
+
+    # Gestion de la fonction / rôle de l'utilisateur connecté
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
+    
+    context = {
+        'cpn': cpn,
+        'maternite': maternite,
+        'prestations': prestations,
+        'fonctionKey': fonctionKey
+    }
+    return render(request, 'back-end/maternite/remplir_cpn.html', context)
+
+# ==========================================================================================
+# cree cpn automatiquement 
+# ==========================================================================================
+@login_required
+def creer_cpn(request, maternite_id):
+    """
+    Crée automatiquement les 7 consultations prénatales avec des dates différentes.
+    """
+    from datetime import timedelta
+    
+    maternite = get_object_or_404(Maternite, pk=maternite_id)
+    
+    existing_count = maternite.consultations_prenatales.count()
+    
+    if existing_count == 0:
+        # Date de départ : aujourd'hui
+        from datetime import date
+        date_base = date.today()
+        
+        # Créer les 7 consultations avec des dates espacées de 4 semaines
+        for i in range(1, 8):
+            date_prevue = date_base + timedelta(weeks=(i - 1) * 4)
+            
+            ConsultationPrenatale.objects.create(
+                dossier_maternite=maternite,
+                numero_consultation=i,
+                date_prevue=date_prevue,  # ← Date différente pour chaque CPN
+            )
+        
+        message = "Les 7 consultations prénatales ont été créées avec succès."
+    else:
+        message = f"Les consultations existent déjà ({existing_count} au total)."
+    
+    from django.contrib import messages
+    messages.success(request, message)
+    
+    return redirect('detail_maternite', maternite_id=maternite.id)
+
+# ====================================================================================
+# paiement du cpn
+# ====================================================================================
+@login_required
+def payer_cpn(request, cpn_id):
+    """
+    Vue pour la caisse : payer une consultation prénatale spécifique.
+    """
+    cpn = get_object_or_404(
+        ConsultationPrenatale.objects.select_related(
+            'prestation', 
+            'dossier_maternite__patient'
+        ), 
+        pk=cpn_id
+    )
+    
+    # Vérifier si déjà payée (solde = 0)
+    if cpn.est_payee or cpn.reste_a_payer <= 0:
+        messages.warning(request, f"La CPN n°{cpn.numero_consultation} de {cpn.patient.noms} est déjà complètement payée.")
+        return redirect('liste_cpn_a_payer')
+    
+    # Récupérer le prix de la prestation
+    prix_base = cpn.prestation.prix if cpn.prestation else Decimal('0.00')
+    
+    # Calculer ce qui a déjà été payé et le reste
+    total_deja_paye = cpn.total_deja_paye
+    reste_a_payer = cpn.reste_a_payer
+    
+    if request.method == 'POST':
+        mode_paiement = request.POST.get('mode_paiement', 'espece')
+        observations = request.POST.get('observations', '')
+        reduction = request.POST.get('reduction', 0)
+        motif_reduction = request.POST.get('motif_reduction', '')
+        montant_verse = request.POST.get('montant_verse', 0)
+        
+        # Convertir en Decimal
+        try:
+            reduction = Decimal(str(reduction)) if reduction else Decimal('0.00')
+            montant_verse = Decimal(str(montant_verse)) if montant_verse else Decimal('0.00')
+        except (ValueError, TypeError, InvalidOperation):
+            messages.error(request, "Montants invalides. Veuillez vérifier les valeurs saisies.")
+            return redirect('payer_cpn', cpn_id=cpn_id)
+        
+        # ==================== VALIDATION (basée sur reste_a_payer, pas prix_base) ====================
+        # Vérifier que la réduction n'est pas supérieure au reste à payer
+        if reduction > reste_a_payer:
+            messages.error(
+                request, 
+                f"La réduction ({reduction} USD) ne peut pas être supérieure au reste à payer ({reste_a_payer} USD)."
+            )
+            return redirect('payer_cpn', cpn_id=cpn_id)
+        
+        # Vérifier que le montant versé + réduction ne dépasse pas le reste à payer
+        total_paye = montant_verse + reduction
+        if total_paye > reste_a_payer:
+            messages.error(
+                request, 
+                f"Le montant total payé ({total_paye} USD) dépasse le reste à payer ({reste_a_payer} USD). "
+                f"Montant versé: {montant_verse} USD, Réduction: {reduction} USD"
+            )
+            return redirect('payer_cpn', cpn_id=cpn_id)
+        
+        # Vérifier que le montant versé n'est pas négatif
+        if montant_verse < 0:
+            messages.error(request, "Le montant versé ne peut pas être négatif.")
+            return redirect('payer_cpn', cpn_id=cpn_id)
+        
+        # Vérifier que la réduction n'est pas négative
+        if reduction < 0:
+            messages.error(request, "La réduction ne peut pas être négative.")
+            return redirect('payer_cpn', cpn_id=cpn_id)
+        
+        # ==================== CRÉER LE PAIEMENT ====================
+        Paiement.objects.create(
+            patient=cpn.patient,
+            service='CONS_PRENATALE',
+            consultation_prenatale=cpn,
+            montant_verse=montant_verse,
+            montant_reduction=reduction,
+            devise='USD',
+            caissier=request.user,
+        )
+        
+        # Message personnalisé selon le paiement
+        nouveau_reste = reste_a_payer - reduction - montant_verse
+        if nouveau_reste <= 0:
+            messages.success(request, f"CPN n°{cpn.numero_consultation} de {cpn.patient.noms} complètement payée !")
+        else:
+            messages.success(request, f"Paiement enregistré. Reste à payer: {nouveau_reste} USD")
+        
+        return redirect('liste_cpn_a_payer')
+    
+    # Gestion de la fonction / rôle de l'utilisateur connecté
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
+    
+    context = {
+        'cpn': cpn,
+        'patient': cpn.patient,
+        'prix_base': prix_base,
+        'total_deja_paye': total_deja_paye,
+        'reste_a_payer': reste_a_payer,
+        'fonctionKey': fonctionKey,
+    }
+    return render(request, 'back-end/maternite/payer_cpn.html', context)
+
+
+# =====================================================================================================
+# LISTE DE PAIEMENT DE PRESTATION
+# =====================================================================================================
+@login_required
+def liste_cpn_a_payer(request):
+    """
+    Liste toutes les consultations prénatales avec dette (reste à payer > 0).
+    """
+    # CPN avec dette (reste_a_payer > 0)
+    cpn_a_payer = ConsultationPrenatale.objects.filter(
+        est_payee=False
+    ).select_related(
+        'dossier_maternite__patient',
+        'prestation'
+    ).order_by('date_prevue')
+    
+    # Filtrer celles qui ont vraiment une dette
+    cpn_with_debt = [cpn for cpn in cpn_a_payer if cpn.reste_a_payer > 0]
+    
+    # Gestion de la fonction / rôle
+    role = Fonction.objects.filter(userKey=request.user).first()
+    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
+    
+    context = {
+        'cpn_a_payer': cpn_with_debt,
+        'fonctionKey': fonctionKey,
+    }
+    return render(request, 'back-end/maternite/liste_cpn_a_payer.html', context)
+# ======================================================================================
+#  imprimer cpn
+# =======================================================================================
+@login_required
+def imprimer_facture_cpn(request, cpn_id):
+    """
+    Affiche la facture d'une consultation prénatale.
+    """
+    cpn = get_object_or_404(
+        ConsultationPrenatale.objects.select_related(
+            'prestation',
+            'dossier_maternite__patient'
+        ),
+        pk=cpn_id
+    )
+    
+    # Récupérer tous les paiements pour cette CPN
+    paiements = cpn.paiements.all().order_by('-date_paiement')
+    
+    context = {
+        'cpn': cpn,
+        'patient': cpn.patient,
+        'paiements': paiements,
+        'total_paye': cpn.total_deja_paye,
+        'reste': cpn.reste_a_payer,
+    }
+    return render(request, 'back-end/maternite/facture_cpn.html', context)
 #
 # ====================================================================================
 # AJOUTE CONSULTATION
@@ -4905,19 +5233,92 @@ def voir_rapport(request, bloc_id):
 @login_required
 def saisir_fiche_accouchement_view(request, consultation_id):
     consultation = get_object_or_404(Consultation, id=consultation_id)
-    # Récupère uniquement les prestations de type MAT (forfait maternité)
     prestations = Prestation.objects.filter(categorie='MAT')
 
     if request.method == 'POST':
+        # Récupération de tous les champs
         prestation_id = request.POST.get('prestation_id')
         type_acc = request.POST.get('type_accouchement')
         sexe_bebe = request.POST.get('sexe_bebe')
         poids_bebe = request.POST.get('poids_bebe')
         score_apgar = request.POST.get('score_apgar')
+        heure_naissance = request.POST.get('heure_naissance')
+        age_gestationnel = request.POST.get('age_gestationnel')
+        groupe_sanguin = request.POST.get('groupe_sanguin')
+        crier = request.POST.get('crier')
+        mode_accouchement = request.POST.get('mode_accouchement')
+        
+        # ATCD Mère
+        pgad = request.POST.get('pgad')
+        cpn = request.POST.get('cpn')
+        iug = request.POST.get('iug')
+        rpm = request.POST.get('rpm')
+        fievre = request.POST.get('fievre')
+        aspect_la = request.POST.get('aspect_la')
+        pathologie_morbide = request.POST.get('pathologie_morbide')
+        medicament_recu = request.POST.get('medicament_recu')
+        
+        # Transfert
+        mode_transfert = request.POST.get('mode_transfert')
+        habillement = request.POST.get('habillement')
+        ca = request.POST.get('ca')
+        selle = request.POST.get('selle')
+        
+        # Examen physique
+        crane = request.POST.get('crane')
+        conjonctive = request.POST.get('conjonctive')
+        poumons = request.POST.get('poumons')
+        saturation = request.POST.get('saturation')
+        indice_silverman = request.POST.get('indice_silverman')
+        membre = request.POST.get('membre')
+        organes_genitaux = request.POST.get('organes_genitaux')
+        autres_organes = request.POST.get('autres_organes')
+        autres_informations = request.POST.get('autres_informations')
+        
+        # Neurologique - Comportement
+        vigilance = request.POST.get('vigilance')
+        cri = request.POST.get('cri')
+        motilite_spontanee = request.POST.get('motilite_spontanee')
+        motilite_provoquee = request.POST.get('motilite_provoquee')
+        
+        # Tonus - Passive
+        attitude_repos = request.POST.get('attitude_repos')
+        manoeuvre_echarpe = request.POST.get('manoeuvre_echarpe')
+        retour_flexion_avantbras = request.POST.get('retour_flexion_avantbras')
+        angle_poplite = request.POST.get('angle_poplite')
+        talon_oreille = request.POST.get('talon_oreille')
+        
+        # Tonus - Active
+        redressement_tete = request.POST.get('redressement_tete')
+        redressement_globale = request.POST.get('redressement_globale')
+        manœuvre_tire_assis = request.POST.get('manœuvre_tire_assis')
+        
+        # Réflexes
+        succion_deglutition = request.POST.get('succion_deglutition')
+        tendance_mordre = request.POST.get('tendance_mordre')
+        grasping = request.POST.get('grasping')
+        moro = request.POST.get('moro')
+        extension_croisee = request.POST.get('extension_croisee')
+        galant = request.POST.get('galant')
+        incurvation = request.POST.get('incurvation')
+        
+        # Appréciation
+        age_clinique = request.POST.get('age_clinique')
+        finnstrom = request.POST.get('finnstrom')
+        thompson = request.POST.get('thompson')
+        appreciation_terme = request.POST.get('appreciation_terme')
+        appreciation_poids = request.POST.get('appreciation_poids')
+        
+        # Diagnostic
+        diagnostic = request.POST.get('diagnostic')
+        programme = request.POST.get('programme')
+        conduite_a_tenir = request.POST.get('conduite_a_tenir')
+        examens_demandes = request.POST.get('examens_demandes')
+        
         notes = request.POST.get('notes')
 
         # Vérification des champs obligatoires
-        if not prestation_id or not type_acc or not poids_bebe:
+        if not prestation_id or not type_acc or not sexe_bebe or not poids_bebe:
             messages.error(request, "Veuillez remplir tous les champs obligatoires.")
             return redirect('saisir_fiche_accouchement', consultation_id=consultation.id)
 
@@ -4930,19 +5331,72 @@ def saisir_fiche_accouchement_view(request, consultation_id):
                 type_accouchement=type_acc,
                 sexe_bebe=sexe_bebe,
                 poids_bebe=poids_bebe,
-                score_apgar=score_apgar if score_apgar else None,
+                score_apgar=score_apgar,
+                heure_naissance=heure_naissance,
+                age_gestationnel=age_gestationnel,
+                groupe_sanguin=groupe_sanguin,
+                crier=crier,
+                mode_accouchement=mode_accouchement,
+                pgad=pgad,
+                cpn=cpn,
+                iug=iug,
+                rpm=rpm,
+                fievre=fievre,
+                aspect_la=aspect_la,
+                pathologie_morbide=pathologie_morbide,
+                medicament_recu=medicament_recu,
+                mode_transfert=mode_transfert,
+                habillement=habillement,
+                ca=ca,
+                selle=selle,
+                crane=crane,
+                conjonctive=conjonctive,
+                poumons=poumons,
+                saturation=saturation,
+                indice_silverman=indice_silverman,
+                membre=membre,
+                organes_genitaux=organes_genitaux,
+                autres_organes=autres_organes,
+                autres_informations=autres_informations,
+                vigilance=vigilance,
+                cri=cri,
+                motilite_spontanee=motilite_spontanee,
+                motilite_provoquee=motilite_provoquee,
+                attitude_repos=attitude_repos,
+                manoeuvre_echarpe=manoeuvre_echarpe,
+                retour_flexion_avantbras=retour_flexion_avantbras,
+                angle_poplite=angle_poplite,
+                talon_oreille=talon_oreille,
+                redressement_tete=redressement_tete,
+                redressement_globale=redressement_globale,
+                manœuvre_tire_assis=manœuvre_tire_assis,
+                succion_deglutition=succion_deglutition,
+                tendance_mordre=tendance_mordre,
+                grasping=grasping,
+                moro=moro,
+                extension_croisee=extension_croisee,
+                galant=galant,
+                incurvation=incurvation,
+                age_clinique=age_clinique,
+                finnstrom=finnstrom,
+                thompson=thompson,
+                appreciation_terme=appreciation_terme,
+                appreciation_poids=appreciation_poids,
+                diagnostic=diagnostic,
+                programme=programme,
+                conduite_a_tenir=conduite_a_tenir,
+                examens_demandes=examens_demandes,
                 notes=notes,
                 auteur=request.user
             )
             messages.success(request, "Fiche d'accouchement enregistrée avec succès.")
-            return redirect('service_liste_attente')
+            return redirect('liste_fiches_accouchement')  # ✅ CORRIGÉ
 
         except Prestation.DoesNotExist:
             messages.error(request, "La prestation sélectionnée est invalide.")
         except Exception as e:
             messages.error(request, f"Erreur lors de l'enregistrement : {e}")
 
-    # Récupération du rôle de l'utilisateur
     role_obj = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role_obj.fonctionKey.roleName if (role_obj and role_obj.fonctionKey) else "Invité"
 
@@ -4951,31 +5405,58 @@ def saisir_fiche_accouchement_view(request, consultation_id):
         'prestations': prestations,
         'fonctionKey': fonctionKey
     })
-
-
 #
 # ======================================================================================================
 #
 # ======================================================================================================
 @login_required
 def saisir_cr_accouchement_view(request, consultation_id):
+    """
+    Saisie du compte-rendu d'accouchement.
+    Autorise un seul CR par consultation, mais plusieurs CR par patiente (grossesses différentes).
+    """
     consultation = get_object_or_404(Consultation, id=consultation_id)
-    # On récupère les prestations de la catégorie MAT (Forfait Maternité)
+    patient = consultation.triage.patient
     prestations = Prestation.objects.filter(categorie='MAT')
+    
+    # Vérifier si un CR existe déjà pour CETTE consultation
+    try:
+        cr_existant = CompteRenduAccouchement.objects.get(consultation=consultation)
+        messages.warning(request, "Un compte-rendu existe déjà pour CETTE grossesse.")
+        return redirect('liste_cr_accouchement')
+    except CompteRenduAccouchement.DoesNotExist:
+        pass  # Pas de CR, on peut créer
+    
+    # Optionnel : Vérifier les accouchements précédents
+    anciens_cr = CompteRenduAccouchement.objects.filter(
+        consultation__triage__patient=patient
+    ).count()
+    
+    if anciens_cr > 0:
+        messages.info(request, f"Cette patiente a déjà {anciens_cr} accouchement(s) enregistré(s).")
     
     if request.method == 'POST':
         prestation_id = request.POST.get('prestation_id')
         type_acc = request.POST.get('type_accouchement')
         details = request.POST.get('details_acte')
         
+        # Validation des champs
         if not prestation_id:
             messages.error(request, "Veuillez sélectionner un forfait de maternité.")
+            return redirect('saisir_cr_accouchement', consultation_id=consultation.id)
+        
+        if not type_acc:
+            messages.error(request, "Veuillez sélectionner le type d'accouchement.")
+            return redirect('saisir_cr_accouchement', consultation_id=consultation.id)
+        
+        if not details:
+            messages.error(request, "Veuillez remplir les détails de l'intervention.")
             return redirect('saisir_cr_accouchement', consultation_id=consultation.id)
 
         try:
             with transaction.atomic():
-                # 1. Enregistrement du Compte-rendu
-                CompteRenduAccouchement.objects.create(
+                # Création du compte-rendu
+                cr = CompteRenduAccouchement.objects.create(
                     consultation=consultation,
                     prestation=Prestation.objects.get(id=prestation_id),
                     type_accouchement=type_acc,
@@ -4983,56 +5464,67 @@ def saisir_cr_accouchement_view(request, consultation_id):
                     auteur=request.user
                 )
                 
-                # 2. Marquer l'orientation comme traitée
-                # On cherche l'orientation liée à cette consultation
-                orientation = consultation.orientation
-                if orientation:
-                    orientation.est_admis = True
-                    orientation.save()
+                # Marquer l'orientation comme traitée (si existe)
+                try:
+                    orientation = consultation.orientation
+                    if orientation:
+                        orientation.est_admis = True
+                        orientation.save()
+                except:
+                    pass
             
             messages.success(request, "Compte-rendu d'accouchement enregistré avec succès.")
-            return redirect('service_liste_attente')
+            return redirect('liste_cr_accouchement')
             
+        except Prestation.DoesNotExist:
+            messages.error(request, "La prestation sélectionnée n'existe pas.")
+            return redirect('saisir_cr_accouchement', consultation_id=consultation.id)
         except Exception as e:
             messages.error(request, f"Erreur critique : {str(e)}")
+            return redirect('saisir_cr_accouchement', consultation_id=consultation.id)
+    
     role_obj = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role_obj.fonctionKey.roleName if (role_obj and role_obj.fonctionKey) else "Invité"
 
-    return render(request, 'back-end/accouchement/saisir_cr.html', {
+    context = {
         'consultation': consultation,
-        'prestations': prestations ,
-        'fonctionKey' : fonctionKey
-    })
-
+        'prestations': prestations,
+        'fonctionKey': fonctionKey,
+        'anciens_cr_count': anciens_cr,
+    }
+    return render(request, 'back-end/accouchement/saisir_cr.html', context)
 #
-# ====================================================================================================
-# LISTE DES FICHES ACCOUCHEMENT 
-# =====================================================================================================
+# ============================================================
+# LISTE DES FICHES D'ACCOUCHEMENT
+# ============================================================
 @login_required
 def liste_fiches_accouchement_view(request):
     query = request.GET.get('q', '')
-    fiches = FicheAccouchement.objects.all().order_by('-date_creation')
+    
+    fiches = FicheAccouchement.objects.select_related(
+        'consultation__triage__patient',
+        'prestation',
+        'auteur'
+    ).order_by('-date_creation')
 
-    # Recherche par patient ou notes
     if query:
         fiches = fiches.filter(
             Q(consultation__triage__patient__noms__icontains=query) |
+            Q(diagnostic__icontains=query) |
             Q(notes__icontains=query)
         )
 
-    # Pagination : 10 fiches par page
     paginator = Paginator(fiches, 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
-    # Récupération du rôle de l'utilisateur
     role_obj = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role_obj.fonctionKey.roleName if (role_obj and role_obj.fonctionKey) else "Invité"
 
     return render(request, 'back-end/accouchement/liste_fiches.html', {
         'page_obj': page_obj,
-        'query': query , 
-        'fonctionKey' : fonctionKey
+        'query': query,
+        'fonctionKey': fonctionKey
     })
 
 #
@@ -5041,28 +5533,54 @@ def liste_fiches_accouchement_view(request):
 # ===================================================================================================== 
 @login_required
 def detail_fiche_accouchement_view(request, fiche_id):
-    fiche = get_object_or_404(FicheAccouchement, id=fiche_id)
-
+    fiche = get_object_or_404(
+        FicheAccouchement.objects.select_related(
+            'consultation__triage__patient',
+            'prestation',
+            'auteur'
+        ),
+        pk=fiche_id
+    )
+    
     role_obj = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role_obj.fonctionKey.roleName if (role_obj and role_obj.fonctionKey) else "Invité"
-
+    
     return render(request, 'back-end/accouchement/detail_fiche.html', {
-        'fiche': fiche , 
-        'fonctionKey' : fonctionKey
+        'fiche': fiche,
+        'fonctionKey': fonctionKey
     })
 
+# ====================================================================================================
+# IMPRIMER FICHE ACCOUCHEMENT 
+# ====================================================================================================
+@login_required
+def imprimer_fiche_accouchement(request, fiche_id):
+    fiche = get_object_or_404(
+        FicheAccouchement.objects.select_related(
+            'consultation__triage__patient',
+            'prestation',
+            'auteur'
+        ),
+        pk=fiche_id
+    )
+    
+    return render(request, 'back-end/accouchement/imprimer_fiche.html', {
+        'fiche': fiche
+    })
 
 #
 # ======================================================================================================
-#
+# liste des accouchement 
 # ======================================================================================================
 @login_required
 def liste_cr_accouchement_view(request):
-    # Ajout de 'prestation' dans le select_related
+    # Récupérer tous les CR avec les relations utiles
     liste_cr = CompteRenduAccouchement.objects.select_related(
-        'consultation__triage__patient', 'auteur', 'prestation'
+        'consultation__triage__patient',
+        'auteur',
+        'prestation'
     ).order_by('-date_creation')
-    
+
     role_obj = Fonction.objects.filter(userKey=request.user).first()
     fonctionKey = role_obj.fonctionKey.roleName if (role_obj and role_obj.fonctionKey) else "Invité"
 
@@ -5070,6 +5588,20 @@ def liste_cr_accouchement_view(request):
         'liste_cr': liste_cr,
         'fonctionKey': fonctionKey
     })
+
+# ====================================================================================================
+# facture ou imprimer accouchement
+# ====================================================================================================
+@login_required
+def imprimer_cr_accouchement(request, cr_id):
+    cr = get_object_or_404(
+        CompteRenduAccouchement.objects.select_related(
+            'consultation__triage__patient',
+            'prestation'
+        ),
+        pk=cr_id
+    )
+    return render(request, 'back-end/accouchement/imprimer_cr.html', {'cr': cr})
 
 #
 # ====================================================================================================

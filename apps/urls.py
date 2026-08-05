@@ -178,6 +178,19 @@ path('medecin/modifier-consultation/<int:consultation_id>/', views.modifier_cons
     path('maternite/liste/', views.liste_admissions_maternite, name='liste_admissions_maternite'),
     path('maternite/payer/<int:dossier_id>/', views.payer_dossier_maternite, name='payer_dossier_maternite'),
     path('consultation/ajouter/<int:dossier_id>/', views.ajouter_consultation, name='ajouter_consultation'),
+    path(
+    'maternite/<int:maternite_id>/',
+    views.detail_maternite,
+    name='detail_maternite'
+),
+    path('maternite/<int:maternite_id>/cpn/<int:numero_cpn>/remplir/', 
+     views.remplir_cpn, 
+     name='remplir_cpn'),
+
+     path('maternite/<int:maternite_id>/creer-cpn/', views.creer_cpn, name='creer_cpn'),
+     path('caisse/payer-cpn/<int:cpn_id>/', views.payer_cpn, name='payer_cpn'),
+     path('caisse/cpn-a-payer/', views.liste_cpn_a_payer, name='liste_cpn_a_payer'),
+     path('maternite/facture-cpn/<int:cpn_id>/', views.imprimer_facture_cpn, name='imprimer_facture_cpn'),
 
     # ====================================
     # DECES
@@ -228,8 +241,15 @@ path('medecin/modifier-consultation/<int:consultation_id>/', views.modifier_cons
     path('accouchement/liste-cr/', views.liste_cr_accouchement_view, name='liste_cr_accouchement'),
     path('accouchement/payer/<int:cr_id>/', views.payer_accouchement_view, name='payer_accouchement'),
     path('voir-cr/<int:consultation_id>/', views.voir_cr_accouchement_view, name='voir_cr_accouchement'),
+    
     path('accouchement/fiches/', views.liste_fiches_accouchement_view, name='liste_fiches_accouchement'),
     path('accouchement/fiche/<int:fiche_id>/', views.detail_fiche_accouchement_view, name='detail_fiche_accouchement'),
+    path('accouchement/imprimer/<int:cr_id>/',
+     views.imprimer_cr_accouchement,
+     name='imprimer_cr_accouchement'),
+     path('accouchement/fiche/<int:fiche_id>/imprimer/', views.imprimer_fiche_accouchement, name='imprimer_fiche_accouchement'),
+
+     
 
 
     # ========================================

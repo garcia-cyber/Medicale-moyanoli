@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détail Maternité - {{ maternite.patient.noms }} - Moyanoli Médicale</title>
+    {% include 'back-end/includes/css.html' %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-blue: #0ea5e9;
+            --primary-dark: #0284c7;
+            --soft-blue: #e0f2fe;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --bg-light: #f8fafc;
+            --success-green: #10b981;
+            --success-light: #d1fae5;
+            --warning-orange: #f59e0b;
+            --warning-light: #fef3c7;
+            --purple-light: #f3e8ff;
+            --purple-dark: #7c3aed;
+        }
+
+        body { background: #f1f5f9; }
+
+        .page-header {
+            background: #ffffff;
+            padding: 24px 30px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--primary-blue);
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-title i { color: var(--primary-blue); }
+
+        .page-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 6px;
+        }
+
+        .info-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--soft-blue) 0%, #ffffff 100%);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .card-title i { color: var(--primary-blue); }
+
+        .card-body { padding: 24px; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .info-item {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary-blue);
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .info-value {
+            font-size: 1rem;
+            color: var(--text-dark);
+            font-weight: 600;
+        }
+
+        .badge-blood {
+            background: #fef2f2;
+            color: #dc2626;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-gratuit {
+            background: var(--success-light);
+            color: var(--success-green);
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .table-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+
+        .table-header {
+            background: linear-gradient(135deg, var(--soft-blue) 0%, #ffffff 100%);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+        }
+
+        .table-title i { color: var(--primary-blue); }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .custom-table thead { background: #f8fafc; }
+
+        .custom-table thead th {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        .custom-table tbody tr {
+            border-bottom: 1px solid #f1f5f9;
+            transition: all 0.2s ease;
+        }
+
+        .custom-table tbody tr:hover { background: #fafafe; }
+
+        .custom-table tbody tr:last-child { border-bottom: none; }
+
+        .custom-table tbody td {
+            padding: 18px 20px;
+            color: var(--text-dark);
+            font-size: 0.92rem;
+            vertical-align: middle;
+        }
+
+        .badge-status {
+            background: var(--success-light);
+            color: var(--success-green);
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-status-non {
+            background: #fef3c7;
+            color: #d97706;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-prix {
+            background: var(--soft-blue);
+            color: var(--primary-dark);
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-prix i { color: var(--primary-blue); }
+
+        .btn-action {
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            background: #ffffff;
+            color: var(--primary-blue);
+            border: 1.5px solid var(--primary-blue);
+        }
+
+        .btn-action:hover {
+            background: var(--primary-blue);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.2);
+        }
+
+        .btn-payer {
+            background: var(--success-green);
+            color: #ffffff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-payer:hover {
+            background: #059669;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-details {
+            background: var(--purple-light);
+            color: var(--purple-dark);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-details:hover {
+            background: #e9d5ff;
+            transform: translateY(-1px);
+        }
+
+        .btn-retour {
+            background: #f1f5f9;
+            color: var(--text-dark);
+            border: 1.5px solid #cbd5e1;
+            margin-top: 24px;
+        }
+
+        .btn-retour:hover {
+            background: #e2e8f0;
+            color: var(--text-dark);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state i {
+            font-size: 3.5rem;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+        }
+
+        .stats-info {
+            background: #f8fafc;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-info i { color: var(--primary-blue); }
+
+        .tooltip-info {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-top: 4px;
+        }
+
+        .tooltip-info i { margin-right: 4px; }
+
+        .badge-note {
+            background: var(--purple-light);
+            color: var(--purple-dark);
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .badge-note i { font-size: 0.7rem; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: #ffffff;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 700px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--purple-light) 0%, #ffffff 100%);
+            padding: 24px 30px;
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0;
+        }
+
+        .modal-title i { color: var(--purple-dark); }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: #f1f5f9;
+            color: var(--text-dark);
+        }
+
+        .modal-body { padding: 30px; }
+
+        .detail-section { margin-bottom: 24px; }
+        .detail-section:last-child { margin-bottom: 0; }
+
+        .detail-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-label i { color: var(--purple-dark); }
+
+        .detail-value {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 8px;
+            border-left: 3px solid var(--purple-dark);
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        .detail-value-empty {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        {% include 'back-end/includes/header.html' %}
+        {% include 'back-end/includes/sidebar.html' %}
+
+        <div class="page-wrapper">
+            <div class="content container-fluid">
+
+                <!-- En-tête de page -->
+                <div class="page-header">
+                    <h3 class="page-title">
+                        <i class="fa fa-heartbeat"></i>
+                        Détail Maternité - {{ maternite.patient.noms }}
+                    </h3>
+                    <p class="page-subtitle">
+                        <i class="fa fa-calendar-alt"></i>
+                        Dossier admis le {{ maternite.date_admission|date:"d/m/Y" }}
+                    </p>
+                </div>
+
+                <!-- Carte informations du dossier -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="info-card">
+                            <div class="card-header">
+                                <h4 class="card-title">
+                                    <i class="fa fa-folder-open"></i>
+                                    Informations du dossier
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <div class="info-grid">
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fa fa-user"></i> Patiente
+                                        </div>
+                                        <div class="info-value">
+                                            {{ maternite.patient.noms }}
+                                        </div>
+                                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
+                                            ID: {{ maternite.patient.code_patient }}
+                                        </div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fa fa-tint"></i> Groupe sanguin
+                                        </div>
+                                        <div class="info-value">
+                                            <span class="badge badge-blood">
+                                                <i class="fa fa-tint"></i>
+                                                {{ maternite.groupe_sanguin }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fa fa-baby"></i> Terme prévu
+                                        </div>
+                                        <div class="info-value">
+                                            {{ maternite.terme_prevu|date:"d/m/Y" }}
+                                        </div>
+                                    </div>
+                                    <div class="info-item">
+                                        <div class="info-label">
+                                            <i class="fa fa-gift"></i> Frais d'ouverture
+                                        </div>
+                                        <div class="info-value">
+                                            <span class="badge badge-gratuit">
+                                                <i class="fa fa-check-circle"></i>
+                                                Gratuit
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Liste des consultations prénatales -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="table-card">
+                            <div class="table-header">
+                                <h4 class="table-title">
+                                    <i class="fa fa-stethoscope"></i>
+                                    Consultations prénatales (CPN)
+                                </h4>
+                                <div class="stats-info">
+                                    <i class="fa fa-clipboard-list"></i>
+                                    <span>{{ consultations.count }} consultation(s)</span>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table custom-table display" id="cpnTable">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 6%;">N°</th>
+                                            <th style="width: 12%;">Date prévue</th>
+                                            <th style="width: 7%;">Poids</th>
+                                            <th style="width: 7%;">Tension</th>
+                                            <th style="width: 7%;">HU</th>
+                                            <th style="width: 6%;">BCF</th>
+                                            <th style="width: 10%;">Prestation</th>
+                                            <th style="width: 8%;">Prix</th>
+                                            <th style="width: 8%;">Notes</th>
+                                            <th style="width: 8%;">État</th>
+                                            <th style="width: 11%; text-align: right;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for cpn in consultations %}
+                                        <tr>
+                                            <td>
+                                                <strong style="color: var(--primary-blue); font-size: 1.1rem;">
+                                                    {{ cpn.numero_consultation }}
+                                                </strong>
+                                            </td>
+                                            <td>
+                                                <i class="fa fa-calendar" style="margin-right: 6px; opacity: 0.5;"></i>
+                                                {% if cpn.date_prevue %}
+                                                    {{ cpn.date_prevue|date:"d/m/Y" }}
+                                                {% else %}
+                                                    {{ cpn.date_consultation|date:"d/m/Y" }}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.poids %}
+                                                    <strong>{{ cpn.poids }}</strong>
+                                                {% else %}
+                                                    <span style="color: var(--text-muted);">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.tension_arterielle %}
+                                                    {{ cpn.tension_arterielle }}
+                                                {% else %}
+                                                    <span style="color: var(--text-muted);">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.hauteur_uterine %}
+                                                    {{ cpn.hauteur_uterine }}
+                                                {% else %}
+                                                    <span style="color: var(--text-muted);">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.bruits_cardiaques_foetaux %}
+                                                    {{ cpn.bruits_cardiaques_foetaux }}
+                                                {% else %}
+                                                    <span style="color: var(--text-muted);">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.prestation %}
+                                                    <div style="display: flex; flex-direction: column;">
+                                                        <span style="font-weight: 600; font-size: 0.85rem;">
+                                                            {{ cpn.prestation.nom|default:"CPN" }}
+                                                        </span>
+                                                        <span style="font-size: 0.7rem; color: var(--text-muted);">
+                                                            {{ cpn.prestation.categorie|default:"-" }}
+                                                        </span>
+                                                    </div>
+                                                {% else %}
+                                                    <span style="color: var(--text-muted);">Non définie</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.prestation and cpn.prestation.prix %}
+                                                    <span class="badge-prix">
+                                                        <i class="fa fa-money-bill"></i>
+                                                        {{ cpn.prestation.prix }} USD
+                                                    </span>
+                                                {% else %}
+                                                    <span style="color: var(--text-muted);">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.notes %}
+                                                    <span class="badge badge-note">
+                                                        <i class="fa fa-sticky-note"></i>
+                                                        {{ cpn.notes|truncatechars:20 }}
+                                                    </span>
+                                                {% else %}
+                                                    <span style="color: var(--text-muted);">-</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if cpn.est_payee %}
+                                                    <span class="badge badge-status">
+                                                        <i class="fa fa-check-circle"></i>
+                                                        Payée
+                                                    </span>
+                                                    {% if cpn.mode_paiement %}
+                                                        <div class="tooltip-info">
+                                                            <i class="fa fa-wallet"></i>
+                                                            {{ cpn.mode_paiement }}
+                                                        </div>
+                                                    {% endif %}
+                                                    {% if cpn.date_paiement %}
+                                                        <div class="tooltip-info">
+                                                            <i class="fa fa-clock"></i>
+                                                            {{ cpn.date_paiement|date:"d/m/Y" }}
+                                                        </div>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span class="badge badge-status-non">
+                                                        <i class="fa fa-clock"></i>
+                                                        Non payée
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="text-align: right;">
+                                                {% if fonctionKey == 'infirmier' or fonctionKey == 'medecin' %}
+                                                    {% if cpn.poids is None %}
+                                                        <a href="{% url 'remplir_cpn' maternite.id cpn.numero_consultation %}"
+                                                           class="btn-action">
+                                                            <i class="fa fa-plus"></i>
+                                                            Remplir
+                                                        </a>
+                                                    {% else %}
+                                                        <a href="{% url 'remplir_cpn' maternite.id cpn.numero_consultation %}"
+                                                           class="btn-action">
+                                                            <i class="fa fa-edit"></i>
+                                                            Modifier
+                                                        </a>
+                                                    {% endif %}
+                                                {% elif fonctionKey == 'receptionniste' or fonctionKey == 'caisse' %}
+                                                    {% if not cpn.est_payee %}
+                                                        <a href="{% url 'payer_cpn' cpn.id %}"
+                                                           class="btn-payer">
+                                                            <i class="fa fa-credit-card"></i>
+                                                            Payer
+                                                        </a>
+                                                    {% else %}
+                                                        <span style="color: var(--text-muted); font-size: 0.8rem;">
+                                                            <i class="fa fa-check-circle"></i>
+                                                            Payée
+                                                        </span>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span style="color: var(--text-muted); font-size: 0.8rem;">
+                                                        <i class="fa fa-eye"></i>
+                                                        Voir
+                                                    </span>
+                                                {% endif %}
+                                                {% if cpn.notes or cpn.observations %}
+                                                    <button class="btn-details"
+                                                            onclick="openModal({{ cpn.id }}, '{{ cpn.numero_consultation }}', '{{ cpn.notes|default:""|escapejs }}', '{{ cpn.observations|default:""|escapejs }}')"
+                                                            style="margin-top: 6px;">
+                                                        <i class="fa fa-info-circle"></i>
+                                                        Détails
+                                                    </button>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="11">
+                                                <div class="empty-state">
+                                                    <i class="fa fa-clipboard-list"></i>
+                                                    <p style="font-size: 1rem; margin: 0;">
+                                                        Aucune consultation prénatale enregistrée pour ce dossier.
+                                                    </p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section Accouchement -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="table-card">
+                            <div class="table-header" style="background: linear-gradient(135deg, #f3e8ff 0%, #ffffff 100%);">
+                                <h4 class="table-title">
+                                    <i class="fa fa-baby" style="color: var(--purple-dark);"></i>
+                                    Accouchement
+                                </h4>
+                                {% if compte_rendu %}
+                                    <div class="stats-info" style="background: var(--success-light); color: var(--success-green);">
+                                        <i class="fa fa-check-circle"></i>
+                                        <span>Accouchement enregistré</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="card-body">
+                                {% if compte_rendu %}
+                                    <!-- Accouchement déjà enregistré -->
+                                    <div class="info-grid">
+                                        <div class="info-item" style="border-left-color: var(--success-green);">
+                                            <div class="info-label">
+                                                <i class="fa fa-check-circle" style="color: var(--success-green);"></i>
+                                                Statut
+                                            </div>
+                                            <div class="info-value" style="color: var(--success-green);">
+                                                Accouchement enregistré
+                                            </div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">
+                                                <i class="fa fa-procedure"></i> Type d'accouchement
+                                            </div>
+                                            <div class="info-value">
+                                                {{ compte_rendu.get_type_accouchement_display }}
+                                            </div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">
+                                                <i class="fa fa-file-invoice-dollar"></i> Forfait maternité
+                                            </div>
+                                            <div class="info-value">
+                                                {{ compte_rendu.prestation.nom }} - {{ compte_rendu.prestation.prix }} USD
+                                            </div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">
+                                                <i class="fa fa-calendar"></i> Date d'accouchement
+                                            </div>
+                                            <div class="info-value">
+                                                {{ compte_rendu.date_creation|date:"d/m/Y H:i" }}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Fiche bébé -->
+                                    {% if fiche_accouchement %}
+                                        <div style="margin-top: 24px; padding: 24px; background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%); border-radius: 12px; border: 2px solid #86efac;">
+                                            <h5 style="margin: 0 0 16px 0; color: var(--success-green); font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+                                                <i class="fa fa-baby"></i>
+                                                Informations du nouveau-né
+                                            </h5>
+                                            <div class="info-grid">
+                                                <div class="info-item" style="border-left-color: #3b82f6;">
+                                                    <div class="info-label">
+                                                        <i class="fa fa-baby"></i> Sexe du bébé
+                                                    </div>
+                                                    <div class="info-value">
+                                                        {% if fiche_accouchement.sexe_bebe == 'M' %}
+                                                            <i class="fa fa-mars" style="color: #3b82f6; margin-right: 6px;"></i> Masculin
+                                                        {% else %}
+                                                            <i class="fa fa-venus" style="color: #ec4899; margin-right: 6px;"></i> Féminin
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="info-item" style="border-left-color: #f59e0b;">
+                                                    <div class="info-label">
+                                                        <i class="fa fa-weight"></i> Poids à la naissance
+                                                    </div>
+                                                    <div class="info-value">
+                                                        {{ fiche_accouchement.poids_bebe }} kg
+                                                    </div>
+                                                </div>
+                                                <div class="info-item" style="border-left-color: #ef4444;">
+                                                    <div class="info-label">
+                                                        <i class="fa fa-heartbeat"></i> Score Apgar
+                                                    </div>
+                                                    <div class="info-value">
+                                                        {{ fiche_accouchement.score_apgar|default:"-" }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% if fiche_accouchement.notes %}
+                                                <div style="margin-top: 16px; padding: 16px; background: #ffffff; border-radius: 8px; border-left: 3px solid var(--purple-dark);">
+                                                    <div class="detail-label" style="margin-bottom: 8px;">
+                                                        <i class="fa fa-comment-dots"></i>
+                                                        Notes / Complications
+                                                    </div>
+                                                    <div style="color: var(--text-dark); line-height: 1.6;">
+                                                        {{ fiche_accouchement.notes }}
+                                                    </div>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        <!-- Bouton pour créer la fiche bébé -->
+                                        <div style="margin-top: 24px; padding: 24px; background: linear-gradient(135deg, #fef3c7 0%, #ffffff 100%); border-radius: 12px; border-left: 4px solid var(--warning-orange);">
+                                            <div style="display: flex; align-items: start; gap: 12px;">
+                                                <i class="fa fa-exclamation-triangle" style="color: var(--warning-orange); font-size: 1.5rem; margin-top: 2px;"></i>
+                                                <div style="flex: 1;">
+                                                    <h5 style="margin: 0 0 8px 0; color: #92400e; font-size: 1.1rem;">
+                                                        Fiche d'accouchement non remplie
+                                                    </h5>
+                                                    <p style="margin: 0 0 16px 0; color: #92400e; font-size: 0.9rem;">
+                                                        Veuillez compléter les informations du bébé (sexe, poids, score Apgar, etc.)
+                                                    </p>
+                                                    <a href="{% url 'saisir_fiche_accouchement' derniere_consultation.id %}"
+   class="btn-action"
+   style="background: var(--warning-orange); color: #ffffff; border: none;">
+    <i class="fa fa-plus"></i> Créer la fiche bébé
+</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+
+                                    <!-- Paiement -->
+                                    {% if accouchement_paye %}
+                                        <div style="margin-top: 24px; padding: 20px; background: var(--success-light); border-radius: 12px; border: 2px solid var(--success-green);">
+                                            <div style="display: flex; align-items: center; gap: 12px;">
+                                                <i class="fa fa-check-circle" style="color: var(--success-green); font-size: 2rem;"></i>
+                                                <div>
+                                                    <h5 style="margin: 0; color: var(--success-green); font-size: 1.1rem;">
+                                                        Forfait maternité payé
+                                                    </h5>
+                                                    <p style="margin: 4px 0 0 0; color: #065f46; font-size: 0.9rem;">
+                                                        L'accouchement a été entièrement réglé.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <div style="margin-top: 24px; padding: 20px; background: linear-gradient(135deg, var(--soft-blue) 0%, #ffffff 100%); border-radius: 12px; border: 2px solid var(--primary-blue);">
+                                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+                                                <div style="display: flex; align-items: center; gap: 12px;">
+                                                    <i class="fa fa-credit-card" style="color: var(--primary-blue); font-size: 2rem;"></i>
+                                                    <div>
+                                                        <h5 style="margin: 0; color: var(--primary-dark); font-size: 1.1rem;">
+                                                            Forfait maternité à payer
+                                                        </h5>
+                                                        <p style="margin: 4px 0 0 0; color: var(--text-muted); font-size: 0.9rem;">
+                                                            {{ compte_rendu.prestation.prix }} USD à régler à la caisse
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <a href="{% url 'payer_accouchement' derniere_consultation.id %}"
+                                                   class="btn-payer"
+                                                   style="padding: 12px 24px; font-size: 0.95rem;">
+                                                    <i class="fa fa-credit-card"></i>
+                                                    Payer maintenant
+                                                </a>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+
+                                {% else %}
+                                    <!-- Pas encore d'accouchement -->
+                                    <div class="empty-state">
+                                        <i class="fa fa-baby-carriage" style="font-size: 4rem; color: #a78bfa; margin-bottom: 20px;"></i>
+                                        <h3 style="color: var(--text-dark); margin: 0 0 12px 0; font-size: 1.3rem;">
+                                            Aucun accouchement enregistré
+                                        </h3>
+                                        <p style="color: var(--text-muted); margin: 0 0 24px 0; font-size: 0.95rem;">
+                                            La patiente n'a pas encore accouché dans ce dossier.
+                                        </p>
+
+                                        {% if derniere_consultation %}
+                                            <a href="{% url 'saisir_cr_accouchement' derniere_consultation.id %}"
+                                               class="btn-action"
+                                               style="background: var(--purple-light); color: var(--purple-dark); border: 1.5px solid var(--purple-dark);">
+                                                <i class="fa fa-file-medical"></i>
+                                                Enregistrer l'accouchement
+                                            </a>
+                                        {% else %}
+                                            <div style="color: var(--warning-orange); font-size: 0.95rem;">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                Aucune consultation prénatale trouvée. Veuillez d'abord créer une CPN.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bouton retour -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <a href="{% url 'liste_admissions_maternite' %}"
+                           class="btn-action btn-retour">
+                            <i class="fa fa-arrow-left"></i>
+                            Retour à la liste
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour afficher notes et observations -->
+    <div id="cpnModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">
+                    <i class="fa fa-file-medical"></i>
+                    Détails de la CPN n°<span id="modalCpnNumber"></span>
+                </h4>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-section">
+                    <div class="detail-label">
+                        <i class="fa fa-sticky-note"></i>
+                        Notes médicales
+                    </div>
+                    <div class="detail-value" id="modalNotes">
+                        <span class="detail-value-empty">Aucune note médicale</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">
+                        <i class="fa fa-comment-dots"></i>
+                        Observations
+                    </div>
+                    <div class="detail-value" id="modalObservations">
+                        <span class="detail-value-empty">Aucune observation</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+    <script>
+        $(document).ready(function() {
+            $('#cpnTable').DataTable({
+                "language": {
+                    "search": "🔍 Rechercher :",
+                    "lengthMenu": "Afficher _MENU_",
+                    "info": "_START_ à _END_ sur _TOTAL_",
+                    "paginate": {
+                        "next": "Suivant →",
+                        "previous": "← Précédent"
+                    },
+                    "infoEmpty": "Aucune consultation trouvée",
+                    "zeroRecords": "Aucune consultation trouvée"
+                },
+                "pageLength": 10,
+                "order": [[ 0, "asc" ]]
+            });
+        });
+
+        // Modal functions
+        function openModal(cpnId, cpnNumber, notes, observations) {
+            document.getElementById('modalCpnNumber').textContent = cpnNumber;
+
+            if (notes && notes.trim() !== '') {
+                document.getElementById('modalNotes').innerHTML = notes.replace(/\n/g, '<br>');
+            } else {
+                document.getElementById('modalNotes').innerHTML = '<span class="detail-value-empty">Aucune note médicale</span>';
+            }
+
+            if (observations && observations.trim() !== '') {
+                document.getElementById('modalObservations').innerHTML = observations.replace(/\n/g, '<br>');
+            } else {
+                document.getElementById('modalObservations').innerHTML = '<span class="detail-value-empty">Aucune observation</span>';
+            }
+
+            document.getElementById('cpnModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('cpnModal').style.display = 'none';
+        }
+
+        // Fermer le modal si on clique en dehors
+        window.onclick = function(event) {
+            var modal = document.getElementById('cpnModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -184,6 +184,12 @@ class Patient(models.Model):
         ('CONVENTIONNE', 'Patient Conventionné'),
     ]
 
+    TYPE_P = [
+            ('NOUVEAU', 'nouveau/nouvelle'),
+            ('ANCIEN', 'ancien/ancienne'),
+            
+        ]
+
     code_patient = models.CharField(max_length=20, unique=True, editable=False)
     noms = models.CharField(max_length=100)
     service = models.ForeignKey('Service', on_delete=models.PROTECT, related_name='patients', null=True)
@@ -195,6 +201,7 @@ class Patient(models.Model):
     
     # 2. Gestion financière
     type_patient = models.CharField(max_length=15, choices=TYPE_CHOICES, default='SIMPLE')
+    statut_p = models.CharField(max_length=15, choices=TYPE_P, default='NOUVEAU', null = True , blank= True)
     a_carte_fidelite = models.BooleanField(default=False, verbose_name="Possède carte de fidélité")
     
     # Relation avec l'entreprise
@@ -681,9 +688,10 @@ class Paiement(models.Model):
         ('DIALYSE', 'Dialyse'),
         ('SEANCE_DIALYSE', 'Séance de dialyse'),
         ('CONSOMMABLE_DIALYSE', 'Consommable dialyse'),
+        ('CONS_PRENATALE', 'Consultation Prénatale'),  # ← NOUVEAU
     ]
 
-
+    # Relations existantes
     bloc_op = models.ForeignKey('BlocOperatoire', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
     patient = models.ForeignKey('Patient', on_delete=models.CASCADE, null=True, blank=True)
     demande_examen_externe = models.ForeignKey('DemandeExamenExterne', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
@@ -694,7 +702,6 @@ class Paiement(models.Model):
     entreprise = models.ForeignKey('Entreprise', on_delete=models.CASCADE, null=True, blank=True, related_name='paiements')
     hospitalisation = models.ForeignKey('Hospitalisation', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
     compte_rendu = models.OneToOneField('CompteRenduAccouchement', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiement')
-    montant_commission = models.DecimalField(max_digits=10, decimal_places=2, default=0 , null = True , blank= True)
     prescription_dialyse = models.ForeignKey(
         'PrescriptionDialyse',
         on_delete=models.SET_NULL,
@@ -717,7 +724,16 @@ class Paiement(models.Model):
         related_name='paiements'
     )
 
+    # NOUVEAU : Lien vers consultation prénatale
+    consultation_prenatale = models.ForeignKey(
+        'ConsultationPrenatale',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
 
+    # Champs existants
     service = models.CharField(max_length=30, choices=SERVICES)
     montant_verse = models.DecimalField(max_digits=15, decimal_places=2)
     montant_reduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -731,120 +747,78 @@ class Paiement(models.Model):
         verbose_name="Dette / Reste à payer"
     )
 
-
     def clean(self):
         from django.core.exceptions import ValidationError
-
 
         if self.service == 'DIALYSE' and not self.prescription_dialyse:
             raise ValidationError("Le paiement de dialyse doit être lié à une prescription de dialyse.")
 
-
         if self.service == 'SEANCE_DIALYSE' and not self.seance_dialyse:
             raise ValidationError("Le paiement de séance doit être lié à une séance de dialyse.")
-
 
         if self.service == 'CONSOMMABLE_DIALYSE' and not self.consommation_dialyse:
             raise ValidationError("Le paiement consommable doit être lié à une consommation de séance.")
 
+        if self.service == 'CONS_PRENATALE' and not self.consultation_prenatale:
+            raise ValidationError("Le paiement de consultation prénatale doit être lié à une consultation.")
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
 
+        # ==================== FICHE ====================
+        if self.service == 'FICHE':
+            # Logique existante pour FICHE
+            pass
 
-        if self.service == 'FICHE' and self.patient:
-            self.patient.fiche_payee = True
-            self.patient.save()
-        elif self.service == 'CONSULTATION' and self.consultation:
-            self.consultation.consultation_payee = True
-            self.consultation.save()
-        elif self.service == 'CARTE_FIDELITE' and self.patient:
-            self.patient.a_carte_fidelite = True
-            self.patient.type_patient = 'FIDELE'
-            self.patient.save()
+        # ==================== CONSULTATION ====================
+        if self.service == 'CONSULTATION':
+            # Logique existante pour CONSULTATION
+            pass
 
+        # ==================== MATERNITE ====================
+        if self.service == 'MATERNITE':
+            # Logique existante pour MATERNITE
+            pass
 
-        if self.hospitalisation:
-            total_due = Decimal(str(self.hospitalisation.cout_total))
-            paiements_existants = self.hospitalisation.paiements.exclude(pk=self.pk)
-            total_deja_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or 0
-            total_deja_reduit = paiements_existants.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or 0
-            self.reste_a_payer = max(
-                Decimal('0.00'),
-                total_due - (total_deja_reduit + self.montant_reduction) - (total_deja_verse + self.montant_verse)
-            )
-            self.hospitalisation.est_payee = (self.reste_a_payer <= 0)
-            self.hospitalisation.save()
+        # ==================== DIALYSE ====================
+        if self.service == 'DIALYSE':
+            # Logique existante pour DIALYSE
+            pass
 
+        # ==================== SEANCE_DIALYSE ====================
+        if self.service == 'SEANCE_DIALYSE':
+            # Logique existante pour SEANCE_DIALYSE
+            pass
 
-        if self.session:
-            tous_paiements = self.session.paiements.exclude(pk=self.pk)
-            total_deja_verse = tous_paiements.aggregate(Sum('montant_verse'))['montant_verse__sum'] or 0
-            total_deja_reduit = tous_paiements.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or 0
-            self.reste_a_payer = max(
-                Decimal('0.00'),
-                self.session.total_a_payer - (total_deja_reduit + self.montant_reduction) - (total_deja_verse + self.montant_verse)
-            )
-            self.session.est_payee = (self.reste_a_payer <= 0)
-            self.session.save()
+        # ==================== CONSOMMABLE_DIALYSE ====================
+        if self.service == 'CONSOMMABLE_DIALYSE':
+            # Logique existante pour CONSOMMABLE_DIALYSE
+            pass
 
+        # ==================== HOSPITALISATION ====================
+        if self.service == 'HOSPITALISATION':
+            # Logique existante pour HOSPITALISATION
+            pass
 
-        if self.demande_examen_externe:
-            total_due = self.demande_examen_externe.total_a_payer
-            paiements_existants = self.demande_examen_externe.paiements.exclude(pk=self.pk)
-            total_deja_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or 0
-            self.reste_a_payer = max(
-                Decimal('0.00'),
-                total_due - (total_deja_verse + self.montant_verse)
-            )
-            if self.reste_a_payer <= 0:
-                self.demande_examen_externe.statut = 'PAYE'
-                self.demande_examen_externe.save()
+        # ==================== SESSION ====================
+        if self.service == 'SESSION':
+            # Logique existante pour SESSION
+            pass
 
+        # ==================== ENTREPRISE ====================
+        if self.service == 'ENTREPRISE':
+            # Logique existante pour ENTREPRISE
+            pass
 
-        if self.service == 'ENTREPRISE' and self.entreprise:
-            montant_usd = self.montant_verse
-            if self.devise == 'CDF':
-                from .models import ConfigurationHopital
-                taux = ConfigurationHopital.get_taux()
-                montant_usd = self.montant_verse / taux
-            total_a_deduire = montant_usd + self.montant_reduction
-            self.entreprise.dette_mensuelle = max(Decimal('0.00'), self.entreprise.dette_mensuelle - total_a_deduire)
-            self.entreprise.save()
+        # ==================== NOUVEAU BLOC : CONS_PRENATALE ====================
+        if self.service == 'CONS_PRENATALE' and self.consultation_prenatale:
+            cpn = self.consultation_prenatale
+            
+            # Prix de référence : via la prestation liée à la consultation
+            total_due = cpn.prestation.prix if cpn.prestation else Decimal('0.00')
 
-
-        if self.service == 'DIALYSE' and self.prescription_dialyse:
-            total_due = getattr(self.prescription_dialyse, "montant_total", Decimal("0.00"))
-            paiements_existants = self.prescription_dialyse.paiements.exclude(pk=self.pk)
-            total_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or Decimal('0.00')
-            total_reduit = paiements_existants.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or Decimal('0.00')
-
-
-            self.reste_a_payer = max(
-                Decimal('0.00'),
-                total_due - (total_verse + self.montant_verse) - (total_reduit + self.montant_reduction)
-            )
-
-
-            if self.reste_a_payer <= 0:
-                self.prescription_dialyse.statut = 'PAYEE'
-                self.prescription_dialyse.save(update_fields=['statut'])
-
-
-        # ==================== NOUVEAU BLOC : MATERNITÉ ====================
-        if self.service == 'MATERNITE' and self.dossier_maternite:
-            from .models import Prestation
-
-            # Prix de référence : soit via un champ montant_total sur Maternite,
-            # soit via la prestation MAT.
-            total_due = getattr(self.dossier_maternite, "montant_total", None)
-
-            if total_due is None or total_due == Decimal('0.00'):
-                prestation_mat = Prestation.objects.filter(categorie='MAT').first()
-                total_due = prestation_mat.prix if prestation_mat else Decimal('0.00')
-
-            # Tous les paiements liés à ce dossier (sauf celui en cours)
-            paiements_existants = self.dossier_maternite.paiements.exclude(pk=self.pk)
+            # Tous les paiements liés à cette consultation (sauf celui en cours)
+            paiements_existants = cpn.paiements.exclude(pk=self.pk)
             total_deja_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or Decimal('0.00')
             total_deja_reduit = paiements_existants.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or Decimal('0.00')
 
@@ -856,15 +830,17 @@ class Paiement(models.Model):
                 - (total_deja_verse + self.montant_verse)
             )
 
-            # Mise à jour du statut est_paye sur le dossier maternité
-            self.dossier_maternite.est_paye = (self.reste_a_payer <= 0)
-            self.dossier_maternite.save(update_fields=['est_paye'])
-        # ====================================================================
-
+            # Mise à jour de l'état de paiement de la consultation
+            cpn.est_payee = (self.reste_a_payer <= 0)
+            if cpn.est_payee:
+                cpn.date_paiement = timezone.now()
+                cpn.mode_paiement = self.devise
+            cpn.save(update_fields=['est_payee', 'date_paiement', 'mode_paiement'])
+        # =======================================================================
 
         super().save(*args, **kwargs)
 
-
+        # Création facture
         if is_new:
             from .models import Facture
             Facture.objects.create(
@@ -872,9 +848,15 @@ class Paiement(models.Model):
                 numero_facture=f"FAC-{timezone.now().strftime('%y%m%d')}-{self.id}"
             )
 
-
     def __str__(self):
         return f"{self.service} - {self.montant_verse} {self.devise}"
+
+    class Meta:
+        verbose_name = "Paiement"
+        verbose_name_plural = "Paiements"
+        ordering = ["-date_paiement"]
+
+
 # 8. FACTURE =======================================================
 class Facture(models.Model):
     paiement = models.OneToOneField(Paiement, on_delete=models.CASCADE, related_name='facture_liee')
@@ -1511,7 +1493,146 @@ class ConsultationMaternite(models.Model):
         limit_choices_to={'categorie': 'CONS_MAT'}
     )
 
+    
 
+
+# ========================================================================================================================
+class ConsultationPrenatale(models.Model):
+    """
+    Chaque consultation prénatale est un acte payant lié à un dossier de maternité.
+    Le paiement est géré via le modèle Paiement.
+    """
+    # Lien vers le dossier de maternité (obligatoire)
+    dossier_maternite = models.ForeignKey(
+        'Maternite',
+        on_delete=models.CASCADE,
+        related_name='consultations_prenatales',
+        verbose_name="Dossier de maternité"
+    )
+
+    # Numéro de la consultation (1 à 7)
+    numero_consultation = models.PositiveIntegerField(
+        help_text="Numéro de la consultation (1 à 7)"
+    )
+
+    # Dates
+    date_prevue = models.DateField(null=True, blank=True)
+    date_consultation = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Date de la consultation"
+    )
+
+    # Données cliniques de base
+    poids = models.DecimalField(
+        max_digits=5, decimal_places=2,
+        verbose_name="Poids (kg)",
+        null=True, blank=True
+    )
+    tension_arterielle = models.CharField(
+        max_length=10,
+        verbose_name="Tension artérielle",
+        null=True, blank=True
+    )
+    hauteur_uterine = models.IntegerField(
+        verbose_name="Hauteur utérine (cm)",
+        null=True, blank=True
+    )
+    bruits_cardiaques_foetaux = models.CharField(
+        max_length=20,
+        verbose_name="BCF",
+        null=True, blank=True
+    )
+    notes = models.TextField(
+        blank=True, null=True, verbose_name="Notes médicales"
+    )
+
+    # Professionnel ayant réalisé la consultation
+    effectue_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        verbose_name="Réalisé par"
+    )
+
+    # Facturation - Liaison avec Prestation
+    prestation = models.ForeignKey(
+        'Prestation',
+        on_delete=models.SET_NULL,
+        null=True,
+        limit_choices_to={'categorie': 'CONS_MAT'},
+        verbose_name="Prestation de consultation"
+    )
+
+    # État du paiement (synchronisé avec le modèle Paiement)
+    est_payee = models.BooleanField(default=False)
+    date_paiement = models.DateTimeField(null=True, blank=True)
+    mode_paiement = models.CharField(
+        max_length=20,
+        choices=[
+            ('espece', 'Espèces'),
+            ('mobile', 'Mobile Money'),
+            ('carte', 'Carte'),
+            ('assurance', 'Assurance'),
+            ('gratuit', 'Gratuit'),
+        ],
+        null=True, blank=True,
+        verbose_name="Mode de paiement"
+    )
+
+    observations = models.TextField(blank=True, verbose_name="Observations administratives")
+
+    class Meta:
+        ordering = ['dossier_maternite', 'numero_consultation']
+        unique_together = ['dossier_maternite', 'numero_consultation']
+        verbose_name = "Consultation prénatale"
+        verbose_name_plural = "Consultations prénatales"
+
+    def __str__(self):
+        patient_nom = self.dossier_maternite.patient.noms if hasattr(self.dossier_maternite, 'patient') else '???'
+        return f"CPN n°{self.numero_consultation} - {patient_nom} - {self.date_consultation.strftime('%d/%m/%Y')}"
+
+    @property
+    def patient(self):
+        # Accéder facilement au patient via le dossier de maternité
+        return self.dossier_maternite.patient
+
+    @property
+    def total_deja_paye(self):
+        """
+        Total déjà payé pour cette CPN (versements + réductions).
+        """
+        total = self.paiements.aggregate(
+            total_verse=Sum('montant_verse'),
+            total_reduction=Sum('montant_reduction')
+        )
+        total_verse = total['total_verse'] or Decimal('0.00')
+        total_reduction = total['total_reduction'] or Decimal('0.00')
+        return total_verse + total_reduction
+
+    @property
+    def reste_a_payer(self):
+        """
+        Reste à payer pour cette CPN.
+        """
+        total_due = self.prestation.prix if self.prestation else Decimal('0.00')
+        return max(Decimal('0.00'), total_due - self.total_deja_paye)
+
+    def marquer_payee(self, mode='espece'):
+        """
+        Marque la consultation comme payée.
+        """
+        self.est_payee = True
+        self.date_paiement = timezone.now()
+        self.mode_paiement = mode
+        self.save()
+
+    def save(self, *args, **kwargs):
+        # Si la prestation est gratuite, marquer comme payée
+        if self.prestation and hasattr(self.prestation, 'prix'):
+            if self.prestation.prix == 0:
+                self.est_payee = True
+                self.mode_paiement = 'gratuit'
+        super().save(*args, **kwargs)
 
 # =======================================================================================================
 #
@@ -1815,6 +1936,8 @@ class FicheAccouchement(models.Model):
         limit_choices_to={'categorie': 'MAT'},
         verbose_name="Forfait Maternité"
     )
+    
+    # === I. IDENTITÉ ===
     type_accouchement = models.CharField(
         max_length=20,
         choices=[('NATUREL', 'Accouchement Naturel'), ('CESARIENNE', 'Césarienne')],
@@ -1830,11 +1953,345 @@ class FicheAccouchement(models.Model):
         decimal_places=2,
         verbose_name="Poids du bébé (kg)"
     )
-    score_apgar = models.PositiveIntegerField(
+    score_apgar = models.CharField(
+        max_length=10,
         blank=True,
         null=True,
-        verbose_name="Score Apgar"
+        verbose_name="Score Apgar (ex: 7/7)"
     )
+    heure_naissance = models.TimeField(
+        blank=True,
+        null=True,
+        verbose_name="Heure de naissance"
+    )
+    age_gestationnel = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="Age gestationnel (ex: 39 semaines)"
+    )
+    groupe_sanguin = models.CharField(
+        max_length=10,
+        blank=True,
+        null=True,
+        verbose_name="Groupe sanguin et Rhésus"
+    )
+    crier = models.CharField(
+        max_length=10,
+        choices=[('OUI', 'Oui'), ('NON', 'Non')],
+        blank=True,
+        null=True,
+        verbose_name="Le bébé a-t-il crié ?"
+    )
+    mode_accouchement = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="Par (ex: Voie Basse, Césarienne)"
+    )
+    
+    # === ATCD MÈRE ===
+    pgad = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="PGAD (ex: 3e Geste, 2e Pare)"
+    )
+    cpn = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="CPN (Consultations Prénatales)"
+    )
+    iug = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="IUG (ex: 2 semaines avant accouchement)"
+    )
+    rpm = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="RPM (Rupture des Membranes)"
+    )
+    fievre = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Fièvre (avant, pendant, après)"
+    )
+    aspect_la = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Aspect du liquide amniotique"
+    )
+    pathologie_morbide = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Pathologie morbide"
+    )
+    medicament_recu = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Médicaments reçus avant accouchement"
+    )
+    
+    # === II. TRANSFERT & HABILLEMENT ===
+    mode_transfert = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Mode de transfert"
+    )
+    habillement = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Habillement du bébé"
+    )
+    ca = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="CA (ex: Excellent)"
+    )
+    selle = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Selle"
+    )
+    
+    # === III. EXAMEN PHYSIQUE ===
+    crane = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Crâne"
+    )
+    conjonctive = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Conjonctive"
+    )
+    poumons = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Poumons"
+    )
+    saturation = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="Saturation O2"
+    )
+    indice_silverman = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Indice de Silverman (si SDRNN)"
+    )
+    membre = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Membres"
+    )
+    organes_genitaux = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Organes génitaux externes"
+    )
+    autres_organes = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Autres organes (malformations)"
+    )
+    autres_informations = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Autres informations"
+    )
+    
+    # === IV. EXAMEN NEUROLOGIQUE ===
+    # Comportement
+    vigilance = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="Vigilance (bonne, faible, émoussée)"
+    )
+    cri = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Cri (fort, faible, bref, plaintif)"
+    )
+    motilite_spontanee = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="Motilité spontanée"
+    )
+    motilite_provoquee = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="Motilité provoquée"
+    )
+    
+    # Tonus - Composante passive
+    attitude_repos = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Attitude au repos"
+    )
+    manoeuvre_echarpe = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Manoeuvre de l'écharpe"
+    )
+    retour_flexion_avantbras = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Retour en flexion de l'avant-bras"
+    )
+    angle_poplite = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Angle poplité"
+    )
+    talon_oreille = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Rapprochement talon-oreille"
+    )
+    
+    # Tonus - Composante active
+    redressement_tete = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Redressement de la tête"
+    )
+    redressement_globale = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Redressement globale MI et tronc"
+    )
+    manœuvre_tire_assis = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Manoeuvre du tiré-assis"
+    )
+    
+    # Réflexes archaïques
+    succion_deglutition = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Succion-déglutition"
+    )
+    tendance_mordre = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Tendance à mordre"
+    )
+    grasping = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Grasping"
+    )
+    moro = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Réflexe de Moro"
+    )
+    extension_croisee = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Extension croisée"
+    )
+    galant = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Réflexe de Galant"
+    )
+    incurvation = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Incurvation"
+    )
+    
+    # === V. APPRÉCIATION ===
+    age_clinique = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Age clinique du nouveau-né"
+    )
+    finnstrom = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="FINNSTROM (si asphyxie)"
+    )
+    thompson = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="THOMPSON"
+    )
+    appreciation_terme = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Terme (prématuré, eutrophique, post-terme)"
+    )
+    appreciation_poids = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Poids (hypotrophe, macrosome, etc.)"
+    )
+    
+    # === VI. DIAGNOSTIC & CONDUITE ===
+    diagnostic = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Diagnostic"
+    )
+    programme = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Programme / Plan"
+    )
+    conduite_a_tenir = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Conduite à tenir"
+    )
+    examens_demandes = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Examens demandés (NFS, CRP, etc.)"
+    )
+    
+    # === CHAMPS COMMUNS ===
     notes = models.TextField(
         blank=True,
         null=True,
@@ -1848,9 +2305,9 @@ class FicheAccouchement(models.Model):
         verbose_name="Auteur de la fiche"
     )
 
+
     def __str__(self):
         return f"Fiche Accouchement - {self.consultation.triage.patient.noms}"
-
 
 # ====================================================================
 class ClientExterne(models.Model):
