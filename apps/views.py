@@ -3664,130 +3664,339 @@ def modifier_consultation(request, sv_id):
 # modification de la consultation par le medecin
 # =======================================================================================================
 @login_required
-def modifier_consultation_medecin(request, consultation_id):
-    """Modifier une consultation existante (examens + prescriptions)"""
+def modifier_consultation_medecin(
+    request,
+    consultation_id
+):
+    """
+    Modifier une consultation existante :
+    - données cliniques ;
+    - examens ;
+    - ordonnance d'urgence.
+    """
+
     consultation = get_object_or_404(
-        Consultation.objects.select_related('triage__patient', 'medecin'),
+        Consultation.objects.select_related(
+            'triage__patient',
+            'medecin'
+        ),
         pk=consultation_id
     )
-    
-    # Vérifier les permissions
-    role_obj = Fonction.objects.filter(userKey=request.user).first()
-    fonction_key = role_obj.fonctionKey.roleName if role_obj else None
-    
-    # Seuls admin, medecin ou chef peuvent modifier
-    if fonction_key not in ['admin', 'medecin', 'chef']:
-        messages.error(request, "❌ Vous n'avez pas la permission de modifier cette consultation.")
-        return redirect('liste_consultations')
-    
-    # Récupérer les examens et prescriptions existants
-    examens_existants = DemandeExamen.objects.filter(
-        consultation=consultation
-    ).select_related('prestation')
-    
-    prescription_urgence = Ordonnance.objects.filter(
-        consultation=consultation,
-        type_ordonnance='URGENCE'
-    ).first()
-    
-    lignes_medocs = LigneMedicament.objects.filter(
-        ordonnance=prescription_urgence
-    ) if prescription_urgence else []
-    
+
+    # Vérification des permissions
+    role_obj = (
+        Fonction.objects
+        .filter(
+            userKey=request.user
+        )
+        .first()
+    )
+
+    fonction_key = (
+        role_obj.fonctionKey.roleName
+        if role_obj and role_obj.fonctionKey
+        else None
+    )
+
+    roles_autorises = [
+        'admin',
+        'medecin',
+        'chef',
+    ]
+
+    if fonction_key not in roles_autorises:
+
+        messages.error(
+            request,
+            "Vous n'avez pas la permission "
+            "de modifier cette consultation."
+        )
+
+        return redirect(
+            'liste_consultations'
+        )
+
+    # Examens existants
+    examens_existants = (
+        DemandeExamen.objects
+        .filter(
+            consultation=consultation
+        )
+        .select_related(
+            'prestation'
+        )
+    )
+
+    # Ordonnance d'urgence existante
+    prescription_urgence = (
+        Ordonnance.objects
+        .filter(
+            consultation=consultation,
+            type_ordonnance='URGENCE'
+        )
+        .first()
+    )
+
+    lignes_medocs = (
+        LigneMedicament.objects
+        .filter(
+            ordonnance=prescription_urgence
+        )
+        if prescription_urgence
+        else []
+    )
+
     if request.method == 'POST':
+
         try:
+
             with transaction.atomic():
-                # A. Mise à jour des données cliniques
-                consultation.motif_consultation = request.POST.get('motif_consultation', '')
-                consultation.antecedent = request.POST.get('antecedent', '')
-                consultation.histoire_maladie = request.POST.get('histoire_maladie', '')
-                consultation.complement_d_anamnese = request.POST.get('complement_d_anamnese', '')
-                consultation.examen_physique = request.POST.get('examen_physique', '')
-                consultation.hypothese_diagnostique = request.POST.get('hypothese_diagnostique', '')
+
+                # ==================================================
+                # A. MISE À JOUR DES DONNÉES CLINIQUES
+                # ==================================================
+
+                consultation.motif_consultation = (
+                    request.POST.get(
+                        'motif_consultation',
+                        ''
+                    )
+                )
+
+                consultation.antecedent = (
+                    request.POST.get(
+                        'antecedent',
+                        ''
+                    )
+                )
+
+                consultation.histoire_maladie = (
+                    request.POST.get(
+                        'histoire_maladie',
+                        ''
+                    )
+                )
+
+                consultation.complement_d_anamnese = (
+                    request.POST.get(
+                        'complement_d_anamnese',
+                        ''
+                    )
+                )
+
+                consultation.examen_physique = (
+                    request.POST.get(
+                        'examen_physique',
+                        ''
+                    )
+                )
+
+                consultation.hypothese_diagnostique = (
+                    request.POST.get(
+                        'hypothese_diagnostique',
+                        ''
+                    )
+                )
+
                 consultation.save()
-                
-                # B. Gestion des Examens
-                examens_ids = request.POST.getlist('examens_ids')
-                
-                # Supprimer les examens qui ne sont plus dans la sélection
+
+                # ==================================================
+                # B. GESTION DES EXAMENS
+                # ==================================================
+
+                examens_ids = request.POST.getlist(
+                    'examens_ids'
+                )
+
+                examens_ids = [
+                    str(examen_id)
+                    for examen_id in examens_ids
+                ]
+
+                # Supprimer les anciens examens
+                # qui ne sont plus sélectionnés
                 for examen in examens_existants:
-                    if str(examen.prestation.id) not in examens_ids:
+
+                    if str(
+                        examen.prestation_id
+                    ) not in examens_ids:
+
                         examen.delete()
-                
-                # Ajouter les nouveaux examens
-                for e_id in examens_ids:
-                    prestation = get_object_or_404(Prestation, id=e_id)
-                    
-                    # Vérifier si l'examen existe déjà
-                    examen_existant = examens_existants.filter(prestation=prestation).first()
-                    
-                    if not examen_existant:
-                        # Nouvel examen
-                        qty_value = request.POST.get(f'qty_{e_id}', 1)
+
+                # Ajouter ou modifier les examens
+                for examen_id in examens_ids:
+
+                    prestation = get_object_or_404(
+                        Prestation,
+                        id=examen_id,
+                        actif=True
+                    )
+
+                    examen_existant = (
+                        DemandeExamen.objects
+                        .filter(
+                            consultation=consultation,
+                            prestation=prestation
+                        )
+                        .first()
+                    )
+
+                    qty_value = request.POST.get(
+                        f'qty_{examen_id}',
+                        1
+                    )
+
+                    try:
+
+                        qty_value = int(
+                            qty_value
+                        )
+
+                    except (
+                        TypeError,
+                        ValueError
+                    ):
+
+                        qty_value = 1
+
+                    if qty_value < 1:
+
+                        qty_value = 1
+
+                    if examen_existant:
+
+                        if (
+                            examen_existant.quantite
+                            != qty_value
+                        ):
+
+                            examen_existant.quantite = (
+                                qty_value
+                            )
+
+                            examen_existant.save(
+                                update_fields=[
+                                    'quantite'
+                                ]
+                            )
+
+                    else:
+
                         DemandeExamen.objects.create(
                             consultation=consultation,
                             prestation=prestation,
                             quantite=qty_value,
                             statut='EN_ATTENTE'
                         )
-                    else:
-                        # Modifier la quantité si changée
-                        qty_value = request.POST.get(f'qty_{e_id}', examen_existant.quantite)
-                        if qty_value != examen_existant.quantite:
-                            examen_existant.quantite = qty_value
-                            examen_existant.save()
-                
-                # C. Gestion de l'Ordonnance d'Urgence
-                noms_medocs = request.POST.getlist('nom_medicament')
-                posologies = request.POST.getlist('posologie')
-                durees = request.POST.getlist('duree')
-                
-                # Créer ou récupérer l'ordonnance
-                ordonnance, _ = Ordonnance.objects.get_or_create(
-                    consultation=consultation,
-                    type_ordonnance='URGENCE'
+
+                # ==================================================
+                # C. GESTION DE L'ORDONNANCE D'URGENCE
+                # ==================================================
+
+                noms_medocs = request.POST.getlist(
+                    'nom_medicament'
                 )
-                
-                # Supprimer toutes les lignes existantes
-                LigneMedicament.objects.filter(ordonnance=ordonnance).delete()
-                
-                # Recréer les lignes avec les nouvelles données
-                for i, nom in enumerate(noms_medocs):
+
+                posologies = request.POST.getlist(
+                    'posologie'
+                )
+
+                durees = request.POST.getlist(
+                    'duree'
+                )
+
+                ordonnance, created = (
+                    Ordonnance.objects.get_or_create(
+                        consultation=consultation,
+                        type_ordonnance='URGENCE'
+                    )
+                )
+
+                LigneMedicament.objects.filter(
+                    ordonnance=ordonnance
+                ).delete()
+
+                for index, nom in enumerate(
+                    noms_medocs
+                ):
+
                     if nom and nom.strip():
-                        poso = posologies[i] if i < len(posologies) else ""
-                        dur = durees[i] if i < len(durees) else ""
-                        
+
+                        posologie = (
+                            posologies[index]
+                            if index < len(posologies)
+                            else ''
+                        )
+
+                        duree = (
+                            durees[index]
+                            if index < len(durees)
+                            else ''
+                        )
+
                         LigneMedicament.objects.create(
                             ordonnance=ordonnance,
-                            nom_medicament=nom,
-                            posologie=poso,
-                            duree=dur,
+                            nom_medicament=nom.strip(),
+                            posologie=posologie,
+                            duree=duree,
                             statut='EN_COURS'
                         )
-                
+
                 messages.success(
                     request,
-                    f"✅ Consultation de {consultation.triage.patient.noms} modifiée avec succès !"
+                    f"Consultation de "
+                    f"{consultation.triage.patient.noms} "
+                    f"modifiée avec succès !"
                 )
-                return redirect('liste_consultations')
-                
-        except Exception as e:
-            messages.error(request, f"❌ Erreur lors de la modification : {str(e)}")
-    
-    # Récupérer les examens disponibles
-    examens_disponibles = Prestation.objects.filter(
-        categorie__in=['LABO', 'ECHO', 'RADIO']
-    ).order_by('categorie', 'libelle')
-    
+
+                return redirect(
+                    'liste_consultations'
+                )
+
+        except Exception as erreur:
+
+            messages.error(
+                request,
+                f"Erreur lors de la modification : "
+                f"{str(erreur)}"
+            )
+
+    # ==========================================================
+    # EXAMENS DISPONIBLES
+    # ==========================================================
+
+    examens_disponibles = (
+        Prestation.objects
+        .filter(
+            categorie__in=[
+                'LABO',
+                'ECHO',
+                'RADIO',
+                'GYNECO',
+                'DIALYSE',
+            ],
+            actif=True
+        )
+        .order_by(
+            'categorie',
+            'libelle'
+        )
+    )
+
     context = {
         'consultation': consultation,
-        'examens_existants': examens_existants,  # ✅ Liste complète des DemandesExamen
-        'lignes_medocs': lignes_medocs,  # ✅ Liste complète des LigneMedicament
+        'examens_existants': examens_existants,
+        'lignes_medocs': lignes_medocs,
         'examens_disponibles': examens_disponibles,
-        'fonctionKey': fonction_key
+        'fonctionKey': fonction_key,
     }
-    
-    return render(request, 'back-end/medecin/modifier_consultation_medecin.html', context)
+
+    return render(
+        request,
+        'back-end/medecin/'
+        'modifier_consultation_medecin.html',
+        context
+    )
 # 30
 # ==================================================================================================
 # MEDECIN   CONSULTATION PATIENT
