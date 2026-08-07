@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Modifier la campagne - Moyanoli Médicale
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --medical-blue: #126782;
+            --medical-blue-dark: #0b4d63;
+            --medical-green: #1ca68c;
+            --medical-light: #f3f8fa;
+            --medical-border: #dce8ec;
+            --text-dark: #24343b;
+            --text-muted: #72838a;
+            --danger: #dc3545;
+        }
+
+        body {
+            background: #f5f8fa;
+            color: var(--text-dark);
+        }
+
+        .page-title {
+            color: var(--medical-blue-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--medical-blue);
+            text-decoration: none;
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .hospital-card,
+        .info-panel {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.07);
+            overflow: hidden;
+        }
+
+        .hospital-card-header {
+            background: linear-gradient(
+                135deg,
+                var(--medical-blue-dark),
+                var(--medical-blue)
+            );
+            color: #ffffff;
+            padding: 22px 28px;
+        }
+
+        .hospital-card-header h4 {
+            font-size: 19px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .hospital-card-header p {
+            font-size: 13px;
+            margin: 6px 0 0;
+            opacity: 0.85;
+        }
+
+        .hospital-card-body {
+            padding: 30px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 22px;
+            padding-bottom: 12px;
+        }
+
+        .section-title i {
+            color: var(--medical-green);
+            font-size: 18px;
+        }
+
+        .campaign-current {
+            background: var(--medical-light);
+            border-left: 4px solid var(--medical-green);
+            border-radius: 7px;
+            color: var(--medical-blue-dark);
+            font-size: 14px;
+            margin-bottom: 25px;
+            padding: 14px 16px;
+        }
+
+        .form-label {
+            color: var(--text-dark);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .required {
+            color: var(--danger);
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 44px;
+            border: 1px solid #d7e2e5;
+            border-radius: 7px;
+            color: var(--text-dark);
+            font-size: 14px;
+            padding: 10px 13px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--medical-green);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .form-text {
+            display: block;
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .status-box {
+            background: var(--medical-light);
+            border: 1px solid var(--medical-border);
+            border-radius: 8px;
+            padding: 15px 17px;
+        }
+
+        .status-box .form-check {
+            margin: 0;
+        }
+
+        .status-box .form-check-label {
+            color: var(--medical-blue-dark);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .form-check-input {
+            width: 19px;
+            height: 19px;
+            cursor: pointer;
+            margin-top: 1px;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--medical-green);
+            border-color: var(--medical-green);
+        }
+
+        .info-panel {
+            padding: 22px;
+        }
+
+        .info-panel-title {
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 13px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            margin-bottom: 17px;
+        }
+
+        .info-item i {
+            color: var(--medical-green);
+            font-size: 15px;
+            margin-top: 3px;
+            width: 18px;
+        }
+
+        .info-item span {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .exam-selector {
+            background: #f8fbfc;
+            border: 1px solid var(--medical-border);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .selected-exams-box {
+            background: #f8fbfc;
+            border: 1px solid var(--medical-border);
+            border-radius: 8px;
+            min-height: 80px;
+            padding: 12px;
+        }
+
+        .selected-exam {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-left: 4px solid var(--medical-green);
+            border-radius: 7px;
+            margin-bottom: 8px;
+            padding: 11px 13px;
+        }
+
+        .selected-exam:last-child {
+            margin-bottom: 0;
+        }
+
+        .selected-exam-name {
+            color: var(--medical-blue-dark);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .selected-exam-category {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .selected-exam-price {
+            color: var(--medical-blue-dark);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .remove-exam {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 29px;
+            height: 29px;
+            border: none;
+            border-radius: 6px;
+            background: #fbe9eb;
+            color: #c0394b;
+            cursor: pointer;
+        }
+
+        .remove-exam:hover {
+            background: #c0394b;
+            color: #ffffff;
+        }
+
+        .empty-selection {
+            color: var(--text-muted);
+            font-size: 13px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-top: 1px solid var(--medical-border);
+            margin-top: 30px;
+            padding-top: 22px;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 22px;
+        }
+
+        .btn-medical-primary {
+            background: var(--medical-blue);
+            color: #ffffff;
+        }
+
+        .btn-medical-primary:hover {
+            background: var(--medical-blue-dark);
+            color: #ffffff;
+        }
+
+        .btn-medical-secondary {
+            background: #eef2f3;
+            color: #53636a;
+        }
+
+        .btn-medical-secondary:hover {
+            background: #dfe7e9;
+            color: var(--text-dark);
+        }
+
+        .btn-add-exam {
+            background: var(--medical-green);
+            border: none;
+            border-radius: 7px;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            min-height: 44px;
+            padding: 10px 15px;
+        }
+
+        .btn-add-exam:hover {
+            background: #12806d;
+            color: #ffffff;
+        }
+
+        .btn-add-exam:disabled {
+            background: #a9c8c2;
+            cursor: not-allowed;
+        }
+
+        .alert {
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+            .hospital-card-body {
+                padding: 20px;
+            }
+
+            .hospital-card-header {
+                padding: 20px;
+            }
+
+            .action-bar {
+                align-items: stretch;
+                flex-direction: column-reverse;
+            }
+
+            .action-bar a,
+            .action-bar button {
+                width: 100%;
+            }
+
+            .selected-exam {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+
+        <div class="content container-fluid">
+
+            <!-- En-tête -->
+            <div class="page-header">
+
+                <div class="row align-items-center">
+
+                    <div class="col">
+
+                        <h3 class="page-title">
+                            {{ titre_page }}
+                        </h3>
+
+                        <ul class="breadcrumb">
+
+                            <li class="breadcrumb-item">
+                                <a href="{% url 'liste_campagnes' %}">
+                                    Campagnes
+                                </a>
+                            </li>
+
+                            <li class="breadcrumb-item active">
+                                Modification
+                            </li>
+
+                        </ul>
+
+                    </div>
+
+                    <div class="col-auto">
+
+                        <a href="{% url 'liste_campagnes' %}"
+                           class="btn btn-medical
+                                  btn-medical-secondary">
+
+                            <i class="fa fa-list me-1"></i>
+                            Liste des campagnes
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+
+                    <div class="alert alert-{{ message.tags }}
+                                alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa fa-info-circle me-2"></i>
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Fermer">
+                        </button>
+
+                    </div>
+
+                {% endfor %}
+            {% endif %}
+
+            <div class="row g-4">
+
+                <!-- Formulaire principal -->
+                <div class="col-xl-8 col-lg-8">
+
+                    <div class="hospital-card">
+
+                        <div class="hospital-card-header">
+
+                            <h4>
+                                <i class="fa fa-edit me-2"></i>
+                                Modifier la campagne
+                            </h4>
+
+                            <p>
+                                Mettez à jour les informations et les examens
+                                associés à cette campagne.
+                            </p>
+
+                        </div>
+
+                        <div class="hospital-card-body">
+
+                            <div class="campaign-current">
+
+                                <i class="fa fa-bullhorn me-2"></i>
+
+                                Campagne en cours de modification :
+                                <strong>{{ campagne.nom }}</strong>
+
+                            </div>
+
+                            {% if form.non_field_errors %}
+
+                                <div class="alert alert-danger">
+
+                                    {% for error in form.non_field_errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endif %}
+
+                            <form method="POST" novalidate>
+
+                                {% csrf_token %}
+
+                                <!-- Informations générales -->
+                                <div class="section-title">
+
+                                    <i class="fa fa-id-card"></i>
+
+                                    <span>
+                                        Informations générales
+                                    </span>
+
+                                </div>
+
+                                <!-- Nom -->
+                                <div class="mb-4">
+
+                                    <label for="{{ form.nom.id_for_label }}"
+                                           class="form-label">
+
+                                        Nom de la campagne
+                                        <span class="required">*</span>
+
+                                    </label>
+
+                                    {{ form.nom }}
+
+                                    {% for error in form.nom.errors %}
+
+                                        <div class="error-message">
+                                            <i class="fa fa-exclamation-circle"></i>
+                                            {{ error }}
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                                <!-- Examens -->
+                                <div class="section-title mt-4">
+
+                                    <i class="fa fa-list-check"></i>
+
+                                    <span>
+                                        Examens inclus dans la campagne
+                                    </span>
+
+                                </div>
+
+                                <div class="mb-4">
+
+                                    <label class="form-label">
+                                        Ajouter un examen
+                                        <span class="required">*</span>
+                                    </label>
+
+                                    <div class="exam-selector">
+
+                                        <div class="row g-2">
+
+                                            <!-- Catégorie -->
+                                            <div class="col-md-5">
+
+                                                <select id="categorieSelect"
+                                                        class="form-select">
+
+                                                    <option value="">
+                                                        Choisir une catégorie
+                                                    </option>
+
+                                                    <option value="LABO">
+                                                        Laboratoire
+                                                    </option>
+
+                                                    <option value="RADIO">
+                                                        Radiographie
+                                                    </option>
+
+                                                    <option value="ECHO">
+                                                        Échographie
+                                                    </option>
+
+                                                    <option value="DIALYSE">
+                                                        Dialyse
+                                                    </option>
+
+                                                    <option value="CHIR">
+                                                        Chirurgie
+                                                    </option>
+
+                                                </select>
+
+                                            </div>
+
+                                            <!-- Examen -->
+                                            <div class="col-md-5">
+
+                                                <select id="prestationSelect"
+                                                        class="form-select"
+                                                        disabled>
+
+                                                    <option value="">
+                                                        Choisir d'abord
+                                                        une catégorie
+                                                    </option>
+
+                                                </select>
+
+                                            </div>
+
+                                            <!-- Bouton -->
+                                            <div class="col-md-2">
+
+                                                <button type="button"
+                                                        id="btnAjouter"
+                                                        class="btn-add-exam
+                                                               w-100"
+                                                        disabled>
+
+                                                    <i class="fa fa-plus"></i>
+                                                    Ajouter
+
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                        <small class="form-text">
+                                            Sélectionnez une catégorie, puis
+                                            un examen à ajouter à la campagne.
+                                        </small>
+
+                                    </div>
+
+                                    {% for error in form.prestations.errors %}
+
+                                        <div class="error-message">
+                                            <i class="fa fa-exclamation-circle"></i>
+                                            {{ error }}
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                                <!-- Examens déjà sélectionnés -->
+                                <div class="mb-4">
+
+                                    <label class="form-label">
+                                        Examens sélectionnés
+                                    </label>
+
+                                    <div id="selectionBox"
+                                         class="selected-exams-box">
+
+                                        <div id="emptySelection"
+                                             class="empty-selection">
+
+                                            <i class="fa fa-info-circle me-1"></i>
+                                            Aucun examen sélectionné.
+                                        </div>
+
+                                    </div>
+
+                                    <!-- Les champs hidden sont ajoutés
+                                         dynamiquement par JavaScript -->
+
+                                </div>
+
+                                <!-- Tarification -->
+                                <div class="section-title mt-4">
+
+                                    <i class="fa fa-money-bill-wave"></i>
+
+                                    <span>
+                                        Tarification
+                                    </span>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.prix_unitaire.id_for_label }}"
+                                            class="form-label">
+
+                                            Prix patient
+                                            <span class="required">*</span>
+
+                                        </label>
+
+                                        {{ form.prix_unitaire }}
+
+                                        {% for error in form.prix_unitaire.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.prix_couple.id_for_label }}"
+                                            class="form-label">
+
+                                            Prix couple
+                                            <span class="required">*</span>
+
+                                        </label>
+
+                                        {{ form.prix_couple }}
+
+                                        {% for error in form.prix_couple.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.devise.id_for_label }}"
+                                            class="form-label">
+
+                                            Devise
+                                            <span class="required">*</span>
+
+                                        </label>
+
+                                        {{ form.devise }}
+
+                                        {% for error in form.devise.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Période -->
+                                <div class="section-title mt-2">
+
+                                    <i class="fa fa-calendar-alt"></i>
+
+                                    <span>
+                                        Période de validité
+                                    </span>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.date_debut.id_for_label }}"
+                                            class="form-label">
+
+                                            Date de début
+                                            <span class="required">*</span>
+
+                                        </label>
+
+                                        {{ form.date_debut }}
+
+                                        {% for error in form.date_debut.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.date_fin.id_for_label }}"
+                                            class="form-label">
+
+                                            Date de fin
+                                        </label>
+
+                                        {{ form.date_fin }}
+
+                                        <small class="form-text">
+                                            Facultative.
+                                        </small>
+
+                                        {% for error in form.date_fin.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Statut -->
+                                <div class="section-title mt-2">
+
+                                    <i class="fa fa-toggle-on"></i>
+
+                                    <span>
+                                        État de la campagne
+                                    </span>
+
+                                </div>
+
+                                <div class="status-box">
+
+                                    <div class="form-check">
+
+                                        {{ form.active }}
+
+                                        <label
+                                            for="{{ form.active.id_for_label }}"
+                                            class="form-check-label">
+
+                                            Campagne active
+
+                                        </label>
+
+                                    </div>
+
+                                    <small class="form-text">
+                                        Une campagne inactive ne peut pas
+                                        accepter de nouvelles inscriptions.
+                                    </small>
+
+                                    {% for error in form.active.errors %}
+
+                                        <div class="error-message">
+                                            <i class="fa fa-exclamation-circle"></i>
+                                            {{ error }}
+                                        </div>
+
+                                    {% endfor %}
+
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="action-bar">
+
+                                    <a href="{% url 'liste_campagnes' %}"
+                                       class="btn btn-medical
+                                              btn-medical-secondary">
+
+                                        <i class="fa fa-arrow-left me-1"></i>
+                                        Annuler
+
+                                    </a>
+
+                                    <button type="submit"
+                                            class="btn btn-medical
+                                                   btn-medical-primary">
+
+                                        <i class="fa fa-save me-1"></i>
+                                        {{ bouton }}
+
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Panneau d'information -->
+                <div class="col-xl-4 col-lg-4">
+
+                    <div class="info-panel">
+
+                        <div class="info-panel-title">
+
+                            <i class="fa fa-info-circle me-2"></i>
+                            Informations importantes
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-list-check"></i>
+
+                            <span>
+                                Une campagne peut contenir plusieurs examens
+                                médicaux.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-edit"></i>
+
+                            <span>
+                                Les examens déjà liés sont affichés
+                                automatiquement lors de la modification.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-times-circle"></i>
+
+                            <span>
+                                Cliquez sur la croix d'un examen pour le
+                                retirer de la campagne.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-toggle-on"></i>
+
+                            <span>
+                                Désactivez la campagne si elle ne doit plus
+                                accepter de nouveaux patients.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item mb-0">
+
+                            <i class="fa fa-shield-alt"></i>
+
+                            <span>
+                                Le créateur initial de la campagne est conservé.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% include 'back-end/includes/js.html' %}
+
+<!-- Données des prestations disponibles -->
+<script>
+    const prestationsDisponibles = [
+        {% for prestation in prestations_disponibles %}
+        {
+            id: "{{ prestation.id }}",
+            libelle: "{{ prestation.libelle|escapejs }}",
+            categorie: "{{ prestation.categorie|escapejs }}",
+            categorieLabel:
+                "{{ prestation.get_categorie_display|escapejs }}",
+            prix: "{{ prestation.prix|default:''|escapejs }}"
+        },
+        {% endfor %}
+    ];
+</script>
+
+<!-- Données des prestations déjà liées -->
+<script>
+    const prestationsInitiales = [
+        {% for relation in prestations_selectionnees %}
+        {
+            id: "{{ relation.prestation.id }}",
+            libelle: "{{ relation.prestation.libelle|escapejs }}",
+            categorie: "{{ relation.prestation.categorie|escapejs }}",
+            categorieLabel:
+                "{{ relation.prestation.get_categorie_display|escapejs }}",
+            prix: "{{ relation.prestation.prix|default:''|escapejs }}"
+        },
+        {% endfor %}
+    ];
+</script>
+
+<script>
+    document.addEventListener(
+        'DOMContentLoaded',
+        function () {
+
+            const categorieSelect =
+                document.getElementById(
+                    'categorieSelect'
+                );
+
+            const prestationSelect =
+                document.getElementById(
+                    'prestationSelect'
+                );
+
+            const btnAjouter =
+                document.getElementById(
+                    'btnAjouter'
+                );
+
+            const selectionBox =
+                document.getElementById(
+                    'selectionBox'
+                );
+
+            const emptySelection =
+                document.getElementById(
+                    'emptySelection'
+                );
+
+            const prestationsAjoutees =
+                new Map();
+
+
+            function afficherSelectionVide() {
+
+                emptySelection.style.display =
+                    prestationsAjoutees.size === 0
+                        ? 'block'
+                        : 'none';
+            }
+
+
+            function creerChampCache(id) {
+
+                const input =
+                    document.createElement(
+                        'input'
+                    );
+
+                input.type = 'hidden';
+                input.name = 'prestations';
+                input.value = id;
+                input.dataset.prestationId = id;
+
+                return input;
+            }
+
+
+            function chargerPrestations(categorie) {
+
+                prestationSelect.innerHTML = '';
+                btnAjouter.disabled = true;
+
+                if (!categorie) {
+
+                    prestationSelect.disabled = true;
+
+                    const option =
+                        document.createElement(
+                            'option'
+                        );
+
+                    option.value = '';
+                    option.textContent =
+                        "Choisir d'abord une catégorie";
+
+                    prestationSelect.appendChild(
+                        option
+                    );
+
+                    return;
+                }
+
+                const optionInitiale =
+                    document.createElement(
+                        'option'
+                    );
+
+                optionInitiale.value = '';
+                optionInitiale.textContent =
+                    'Choisir un examen';
+
+                prestationSelect.appendChild(
+                    optionInitiale
+                );
+
+                const resultats =
+                    prestationsDisponibles.filter(
+                        function (prestation) {
+
+                            return (
+                                prestation.categorie === categorie
+                                && !prestationsAjoutees.has(
+                                    String(prestation.id)
+                                )
+                            );
+                        }
+                    );
+
+                resultats.forEach(
+                    function (prestation) {
+
+                        const option =
+                            document.createElement(
+                                'option'
+                            );
+
+                        option.value =
+                            prestation.id;
+
+                        option.textContent =
+                            prestation.libelle;
+
+                        prestationSelect.appendChild(
+                            option
+                        );
+                    }
+                );
+
+                prestationSelect.disabled =
+                    resultats.length === 0;
+            }
+
+
+            function afficherPrestation(prestation) {
+
+                const id =
+                    String(prestation.id);
+
+                if (prestationsAjoutees.has(id)) {
+                    return;
+                }
+
+                prestationsAjoutees.set(
+                    id,
+                    prestation
+                );
+
+                const ligne =
+                    document.createElement(
+                        'div'
+                    );
+
+                ligne.className =
+                    'selected-exam';
+
+                ligne.dataset.id = id;
+
+                const categorie =
+                    prestation.categorieLabel
+                    || prestation.categorie
+                    || 'Catégorie non définie';
+
+                const prix =
+                    prestation.prix
+                    ? prestation.prix
+                    : 'Inclus dans la campagne';
+
+                ligne.innerHTML = `
+                    <div class="flex-grow-1">
+                        <div class="selected-exam-name">
+                            ${prestation.libelle}
+                        </div>
+
+                        <div class="selected-exam-category">
+                            <i class="fa fa-folder me-1"></i>
+                            ${categorie}
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="selected-exam-price">
+                            ${prix}
+                        </span>
+
+                        <button type="button"
+                                class="remove-exam"
+                                title="Retirer cet examen">
+
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                `;
+
+                const champCache =
+                    creerChampCache(id);
+
+                ligne.appendChild(
+                    champCache
+                );
+
+                selectionBox.appendChild(
+                    ligne
+                );
+
+                const boutonSupprimer =
+                    ligne.querySelector(
+                        '.remove-exam'
+                    );
+
+                boutonSupprimer.addEventListener(
+                    'click',
+                    function () {
+
+                        prestationsAjoutees.delete(
+                            id
+                        );
+
+                        ligne.remove();
+
+                        afficherSelectionVide();
+
+                        chargerPrestations(
+                            categorieSelect.value
+                        );
+                    }
+                );
+
+                afficherSelectionVide();
+            }
+
+
+            categorieSelect.addEventListener(
+                'change',
+                function () {
+
+                    chargerPrestations(
+                        this.value
+                    );
+                }
+            );
+
+
+            prestationSelect.addEventListener(
+                'change',
+                function () {
+
+                    btnAjouter.disabled =
+                        this.value === '';
+                }
+            );
+
+
+            btnAjouter.addEventListener(
+                'click',
+                function () {
+
+                    const id =
+                        String(
+                            prestationSelect.value
+                        );
+
+                    const prestation =
+                        prestationsDisponibles.find(
+                            function (item) {
+
+                                return String(item.id) === id;
+                            }
+                        );
+
+                    if (prestation) {
+
+                        afficherPrestation(
+                            prestation
+                        );
+
+                        prestationSelect.value = '';
+                        btnAjouter.disabled = true;
+
+                        chargerPrestations(
+                            categorieSelect.value
+                        );
+                    }
+                }
+            );
+
+
+            // Afficher les examens déjà liés à la campagne
+            prestationsInitiales.forEach(
+                function (prestation) {
+
+                    afficherPrestation(
+                        prestation
+                    );
+                }
+            );
+
+            afficherSelectionVide();
+
+        }
+    );
+</script>
+
+</body>
+</html>

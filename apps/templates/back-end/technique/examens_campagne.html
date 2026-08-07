@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+
+{% load static %}
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Examens - {{ campagne.nom }}
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --secondary-color: #1ca68c;
+            --bg-light: #f4f8f8;
+            --border-color: #dce8e8;
+            --text-dark: #263238;
+            --text-muted: #78909c;
+        }
+
+        body {
+            background: #f5f8f9;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--primary-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .campaign-header {
+            align-items: center;
+            background: linear-gradient(
+                135deg,
+                var(--primary-color),
+                var(--primary-dark)
+            );
+            border-radius: 12px;
+            box-shadow: 0 5px 18px rgba(0, 96, 100, 0.18);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding: 25px;
+        }
+
+        .campaign-header h4 {
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0 0 7px;
+        }
+
+        .campaign-header p {
+            font-size: 14px;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .campaign-icon {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            font-size: 32px;
+            height: 70px;
+            justify-content: center;
+            width: 70px;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 12px;
+            margin-top: 12px;
+            padding: 6px 12px;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 96, 100, 0.05);
+            padding: 18px;
+        }
+
+        .summary-title {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .summary-value {
+            color: var(--primary-dark);
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .summary-icon {
+            color: var(--secondary-color);
+            float: right;
+            font-size: 24px;
+        }
+
+        .patient-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.06);
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .patient-header {
+            align-items: center;
+            background: #f4fafa;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            padding: 18px 22px;
+        }
+
+        .patient-information {
+            align-items: center;
+            display: flex;
+            gap: 13px;
+        }
+
+        .patient-avatar {
+            align-items: center;
+            background: #dff3f0;
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: flex;
+            font-size: 20px;
+            height: 45px;
+            justify-content: center;
+            width: 45px;
+        }
+
+        .patient-name {
+            color: var(--primary-dark);
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .patient-code {
+            color: var(--text-muted);
+            display: block;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .patient-body {
+            padding: 20px;
+        }
+
+        .vital-card {
+            background: #f8fbfb;
+            border: 1px solid #eaf1f1;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            padding: 15px;
+        }
+
+        .vital-title {
+            color: var(--primary-dark);
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .vital-title i {
+            color: var(--secondary-color);
+            margin-right: 7px;
+        }
+
+        .vital-item {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .vital-item strong {
+            color: var(--primary-dark);
+            display: block;
+            font-size: 14px;
+            margin-top: 3px;
+        }
+
+        .exam-table {
+            margin-bottom: 0;
+        }
+
+        .exam-table thead th {
+            background: #f8fafa;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--primary-dark);
+            font-size: 11px;
+            padding: 13px 12px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .exam-table tbody td {
+            border-color: #edf2f2;
+            color: #53666d;
+            font-size: 13px;
+            padding: 14px 12px;
+            vertical-align: middle;
+        }
+
+        .exam-table tbody tr:hover {
+            background: #fbfdfd;
+        }
+
+        .exam-name {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .exam-order {
+            align-items: center;
+            background: #e5f3f2;
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: inline-flex;
+            font-size: 12px;
+            font-weight: 700;
+            height: 28px;
+            justify-content: center;
+            width: 28px;
+        }
+
+        .status-badge {
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 10px;
+            white-space: nowrap;
+        }
+
+        .status-attente {
+            background: #fff4d6;
+            color: #927017;
+        }
+
+        .status-cours {
+            background: #e7f1ff;
+            color: #286090;
+        }
+
+        .status-termine {
+            background: #e8f5f3;
+            color: #147d70;
+        }
+
+        .status-valide {
+            background: #dff5e8;
+            color: #237a43;
+        }
+
+        .status-rejete {
+            background: #fde8e8;
+            color: #bd3030;
+        }
+
+        .result-value {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .result-observation {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 9px 14px;
+            white-space: nowrap;
+        }
+
+        .btn-primary-medical {
+            background: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .btn-success-medical {
+            background: #198754;
+            color: #ffffff;
+        }
+
+        .btn-success-medical:hover {
+            background: #146c43;
+            color: #ffffff;
+        }
+
+        .btn-secondary-medical {
+            background: #eef3f3;
+            color: #53666d;
+        }
+
+        .btn-secondary-medical:hover {
+            background: #dfe9e9;
+            color: var(--text-dark);
+        }
+
+        .action-container {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .empty-box {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 70px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            align-items: center;
+            background: var(--bg-light);
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: inline-flex;
+            font-size: 30px;
+            height: 75px;
+            justify-content: center;
+            margin-bottom: 18px;
+            width: 75px;
+        }
+
+        .empty-box h5 {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .empty-box p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+
+            .campaign-header {
+                align-items: flex-start;
+                gap: 20px;
+            }
+
+            .campaign-icon {
+                flex-shrink: 0;
+                height: 55px;
+                width: 55px;
+            }
+
+            .patient-header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .action-container {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="main-wrapper">
+
+        {% include 'back-end/includes/header.html' %}
+
+        {% include 'back-end/includes/sidebar.html' %}
+
+        <div class="page-wrapper">
+
+            <div class="content container-fluid">
+
+                <!-- En-tête -->
+                <div class="page-header">
+
+                    <div class="row align-items-center">
+
+                        <div class="col">
+
+                            <h3 class="page-title">
+                                Examens de la campagne
+                            </h3>
+
+                            <ul class="breadcrumb">
+
+                                <li class="breadcrumb-item">
+
+                                    <a href="{% url 'technicien_liste_campagnes' %}">
+                                        Campagnes
+                                    </a>
+
+                                </li>
+
+                                <li class="breadcrumb-item active">
+
+                                    {{ campagne.nom }}
+
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Messages -->
+                {% if messages %}
+
+                    {% for message in messages %}
+
+                        <div class="alert alert-{{ message.tags }}
+                                    alert-dismissible fade show"
+                             role="alert">
+
+                            <i class="fa fa-info-circle me-2"></i>
+                            {{ message }}
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Fermer">
+                            </button>
+
+                        </div>
+
+                    {% endfor %}
+
+                {% endif %}
+
+                <!-- En-tête campagne -->
+                <div class="campaign-header">
+
+                    <div>
+
+                        <h4>
+                            {{ campagne.nom }}
+                        </h4>
+
+                        <p>
+                            Patients et examens à réaliser
+                            dans cette campagne.
+                        </p>
+
+                        <span class="role-badge">
+
+                            <i class="fa fa-user-md me-1"></i>
+                            {{ fonctionKey }}
+
+                        </span>
+
+                    </div>
+
+                    <div class="campaign-icon">
+
+                        <i class="fa fa-flask"></i>
+
+                    </div>
+
+                </div>
+
+                <!-- Résumé -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-4">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-users summary-icon"></i>
+
+                            <div class="summary-title">
+                                Patients à traiter
+                            </div>
+
+                            <div class="summary-value">
+                                {{ patients|length }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-vials summary-icon"></i>
+
+                            <div class="summary-title">
+                                Examens prévus
+                            </div>
+
+                            <div class="summary-value">
+                                {{ campagne_prestations|length }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-calendar-check summary-icon"></i>
+
+                            <div class="summary-title">
+                                Statut de la campagne
+                            </div>
+
+                            <div class="summary-value"
+                                 style="font-size: 17px;">
+
+                                Active
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Bouton retour -->
+                <div class="mb-3">
+
+                    <a href="{% url 'technicien_liste_campagnes' %}"
+                       class="btn btn-medical btn-secondary-medical">
+
+                        <i class="fa fa-arrow-left me-1"></i>
+                        Retour aux campagnes
+
+                    </a>
+
+                </div>
+
+                <!-- Liste des patients -->
+                {% for item in patients %}
+
+                    <div class="patient-card">
+
+                        <!-- Patient -->
+                        <div class="patient-header">
+
+                            <div class="patient-information">
+
+                                <div class="patient-avatar">
+
+                                    <i class="fa fa-user"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <div class="patient-name">
+
+                                        {{ item.patient.noms }}
+
+                                    </div>
+
+                                    <span class="patient-code">
+
+                                        Code patient :
+                                        {{ item.patient.code_patient }}
+
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            <span class="status-badge status-cours">
+
+                                <i class="fa fa-flask me-1"></i>
+                                Examens de campagne
+
+                            </span>
+
+                        </div>
+
+                        <div class="patient-body">
+
+                            <!-- Signes vitaux -->
+                            <div class="vital-card">
+
+                                <div class="vital-title">
+
+                                    <i class="fa fa-heartbeat"></i>
+                                    Signes vitaux du patient
+
+                                </div>
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-2 col-6">
+
+                                        <div class="vital-item">
+
+                                            Température
+
+                                            <strong>
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-md-2 col-6">
+
+                                        <div class="vital-item">
+
+                                            Tension
+
+                                            <strong>
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-md-2 col-6">
+
+                                        <div class="vital-item">
+
+                                            Pouls
+
+                                            <strong>
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-md-2 col-6">
+
+                                        <div class="vital-item">
+
+                                            Saturation
+
+                                            <strong>
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-md-2 col-6">
+
+                                        <div class="vital-item">
+
+                                            Poids
+
+                                            <strong>
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-md-2 col-6">
+
+                                        <div class="vital-item">
+
+                                            Taille
+
+                                            <strong>
+                                                —
+                                            </strong>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <!-- Tableau des examens -->
+                            <div class="table-responsive">
+
+                                <table class="table exam-table">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th>
+                                                N°
+                                            </th>
+
+                                            <th>
+                                                Examen / Prestation
+                                            </th>
+
+                                            <th>
+                                                Résultat
+                                            </th>
+
+                                            <th>
+                                                Unité
+                                            </th>
+
+                                            <th>
+                                                Statut
+                                            </th>
+
+                                            <th>
+                                                Action
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                        {% for resultat in item.resultats %}
+
+                                            <tr>
+
+                                                <td>
+
+                                                    <span class="exam-order">
+                                                        {{ forloop.counter }}
+                                                    </span>
+
+                                                </td>
+
+                                                <td>
+
+                                                    <span class="exam-name">
+
+                                                        {{ resultat.campagne_prestation.prestation.libelle }}
+
+                                                    </span>
+
+                                                    {% if resultat.campagne_prestation.obligatoire %}
+
+                                                        <span class="small text-danger d-block">
+
+                                                            Examen obligatoire
+
+                                                        </span>
+
+                                                    {% else %}
+
+                                                        <span class="small text-muted d-block">
+
+                                                            Examen facultatif
+
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <td>
+
+                                                    {% if resultat.resultat %}
+
+                                                        <span class="result-value">
+
+                                                            {{ resultat.resultat }}
+
+                                                        </span>
+
+                                                        {% if resultat.observation %}
+
+                                                            <span class="result-observation">
+
+                                                                {{ resultat.observation }}
+
+                                                            </span>
+
+                                                        {% endif %}
+
+                                                    {% else %}
+
+                                                        <span class="text-muted">
+
+                                                            Aucun résultat
+
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <td>
+
+                                                    {% if resultat.unite %}
+
+                                                        {{ resultat.unite }}
+
+                                                    {% else %}
+
+                                                        <span class="text-muted">
+                                                            —
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <td>
+
+                                                    {% if resultat.statut == 'EN_ATTENTE' %}
+
+                                                        <span class="status-badge status-attente">
+
+                                                            <i class="fa fa-clock me-1"></i>
+                                                            En attente
+
+                                                        </span>
+
+                                                    {% elif resultat.statut == 'EN_COURS' %}
+
+                                                        <span class="status-badge status-cours">
+
+                                                            <i class="fa fa-spinner me-1"></i>
+                                                            En cours
+
+                                                        </span>
+
+                                                    {% elif resultat.statut == 'TERMINE' %}
+
+                                                        <span class="status-badge status-termine">
+
+                                                            <i class="fa fa-check me-1"></i>
+                                                            Terminé
+
+                                                        </span>
+
+                                                    {% elif resultat.statut == 'VALIDE' %}
+
+                                                        <span class="status-badge status-valide">
+
+                                                            <i class="fa fa-check-double me-1"></i>
+                                                            Validé
+
+                                                        </span>
+
+                                                    {% elif resultat.statut == 'REJETE' %}
+
+                                                        <span class="status-badge status-rejete">
+
+                                                            <i class="fa fa-times me-1"></i>
+                                                            Rejeté
+
+                                                        </span>
+
+                                                    {% else %}
+
+                                                        <span class="status-badge status-attente">
+
+                                                            {{ resultat.statut }}
+
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <!-- Actions -->
+                                                <td>
+
+                                                    {% if resultat.statut == 'VALIDE' %}
+
+                                                        <span class="status-badge status-valide">
+
+                                                            <i class="fa fa-check-double me-1"></i>
+                                                            Validé
+
+                                                        </span>
+
+                                                    {% elif resultat.statut == 'TERMINE' and resultat.resultat %}
+
+                                                        <div class="action-container">
+
+                                                            <!-- Modifier -->
+                                                            <a href="{% url 'technicien_saisir_resultat' resultat.id %}"
+                                                               class="btn btn-medical btn-primary-medical">
+
+                                                                <i class="fa fa-edit me-1"></i>
+                                                                Modifier
+
+                                                            </a>
+
+                                                            <!-- Valider -->
+                                                            <form method="POST"
+                                                                  action="{% url 'technicien_valider_resultat' resultat.id %}"
+                                                                  style="display: inline;">
+
+                                                                {% csrf_token %}
+
+                                                                <button type="submit"
+                                                                        class="btn btn-medical btn-success-medical"
+                                                                        onclick="return confirm('Voulez-vous valider ce résultat ?');">
+
+                                                                    <i class="fa fa-check me-1"></i>
+                                                                    Valider
+
+                                                                </button>
+
+                                                            </form>
+
+                                                        </div>
+
+                                                    {% else %}
+
+                                                        <!-- Saisir -->
+                                                        <a href="{% url 'technicien_saisir_resultat' resultat.id %}"
+                                                           class="btn btn-medical btn-primary-medical">
+
+                                                            <i class="fa fa-pen me-1"></i>
+                                                            Saisir
+
+                                                        </a>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                            </tr>
+
+                                        {% empty %}
+
+                                            <tr>
+
+                                                <td colspan="6"
+                                                    class="text-center text-muted">
+
+                                                    Aucun examen prévu pour ce patient.
+
+                                                </td>
+
+                                            </tr>
+
+                                        {% endfor %}
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="empty-box">
+
+                        <div class="empty-icon">
+
+                            <i class="fa fa-users-slash"></i>
+
+                        </div>
+
+                        <h5>
+                            Aucun patient disponible
+                        </h5>
+
+                        <p>
+
+                            Aucun patient ayant payé une partie
+                            de cette campagne n'est disponible.
+
+                        </p>
+
+                        <a href="{% url 'technicien_liste_campagnes' %}"
+                           class="btn btn-medical btn-secondary-medical">
+
+                            <i class="fa fa-arrow-left me-1"></i>
+                            Retour aux campagnes
+
+                        </a>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+
+</body>
+
+</html>

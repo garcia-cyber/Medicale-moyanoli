@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Paiement de campagne - Moyanoli Médicale
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --medical-blue: #126782;
+            --medical-blue-dark: #0b4d63;
+            --medical-green: #1ca68c;
+            --medical-light: #f3f8fa;
+            --medical-border: #dce8ec;
+            --text-dark: #24343b;
+            --text-muted: #72838a;
+            --danger: #dc3545;
+            --success: #198754;
+            --warning: #e7a820;
+        }
+
+        body {
+            background: #f5f8fa;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--medical-blue-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--medical-blue);
+            text-decoration: none;
+        }
+
+        .payment-card {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.07);
+            overflow: hidden;
+        }
+
+        .payment-card-header {
+            background: linear-gradient(
+                135deg,
+                var(--medical-blue-dark),
+                var(--medical-blue)
+            );
+            color: #ffffff;
+            padding: 23px 28px;
+        }
+
+        .payment-card-header h4 {
+            font-size: 19px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .payment-card-header p {
+            font-size: 13px;
+            margin: 6px 0 0;
+            opacity: 0.85;
+        }
+
+        .payment-card-body {
+            padding: 30px;
+        }
+
+        .campaign-summary {
+            background: var(--medical-light);
+            border-left: 4px solid var(--medical-green);
+            border-radius: 8px;
+            margin-bottom: 25px;
+            padding: 16px 18px;
+        }
+
+        .campaign-summary-title {
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--text-muted);
+            font-size: 13px;
+            padding: 9px 0;
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .summary-row strong {
+            color: var(--medical-blue-dark);
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 22px;
+            padding-bottom: 12px;
+        }
+
+        .section-title i {
+            color: var(--medical-green);
+            font-size: 18px;
+        }
+
+        .form-label {
+            color: var(--text-dark);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .required {
+            color: var(--danger);
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 44px;
+            border: 1px solid #d7e2e5;
+            border-radius: 7px;
+            color: var(--text-dark);
+            font-size: 14px;
+            padding: 10px 13px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--medical-green);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .form-text {
+            color: var(--text-muted);
+            display: block;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .payment-total {
+            background: #eaf7f1;
+            border: 1px solid #c9eadb;
+            border-radius: 8px;
+            color: #126d55;
+            font-size: 14px;
+            margin-top: 20px;
+            padding: 15px;
+        }
+
+        .payment-total strong {
+            font-size: 18px;
+        }
+
+        .warning-box {
+            background: #fff8e6;
+            border: 1px solid #f5df9f;
+            border-radius: 8px;
+            color: #80651c;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 18px;
+            padding: 14px 16px;
+        }
+
+        .info-panel {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.06);
+            padding: 22px;
+        }
+
+        .info-panel-title {
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 13px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            margin-bottom: 17px;
+        }
+
+        .info-item i {
+            color: var(--medical-green);
+            font-size: 15px;
+            margin-top: 3px;
+            width: 18px;
+        }
+
+        .info-item span {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-top: 1px solid var(--medical-border);
+            margin-top: 30px;
+            padding-top: 22px;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 22px;
+        }
+
+        .btn-primary-medical {
+            background: var(--medical-blue);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--medical-blue-dark);
+            color: #ffffff;
+        }
+
+        .btn-success-medical {
+            background: var(--success);
+            color: #ffffff;
+        }
+
+        .btn-success-medical:hover {
+            background: #146c43;
+            color: #ffffff;
+        }
+
+        .btn-secondary-medical {
+            background: #eef2f3;
+            color: #53636a;
+        }
+
+        .btn-secondary-medical:hover {
+            background: #dfe7e9;
+            color: var(--text-dark);
+        }
+
+        .alert {
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+            .payment-card-body {
+                padding: 20px;
+            }
+
+            .payment-card-header {
+                padding: 20px;
+            }
+
+            .summary-row {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .action-bar {
+                align-items: stretch;
+                flex-direction: column-reverse;
+            }
+
+            .action-bar a,
+            .action-bar button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+
+        <div class="content container-fluid">
+
+            <!-- En-tête -->
+            <div class="page-header">
+
+                <div class="row align-items-center">
+
+                    <div class="col">
+
+                        <h3 class="page-title">
+                            Paiement de campagne
+                        </h3>
+
+                        <ul class="breadcrumb">
+
+                            <li class="breadcrumb-item">
+                                <a href="{% url 'liste_campagnes' %}">
+                                    Campagnes
+                                </a>
+                            </li>
+
+                            <li class="breadcrumb-item">
+                                <a href="{% url 'patients_campagne' campagne.id %}">
+                                    Patients
+                                </a>
+                            </li>
+
+                            <li class="breadcrumb-item active">
+                                Paiement
+                            </li>
+
+                        </ul>
+
+                    </div>
+
+                    <div class="col-auto">
+
+                        <a href="{% url 'patients_campagne' campagne.id %}"
+                           class="btn btn-medical
+                                  btn-secondary-medical">
+
+                            <i class="fa fa-arrow-left me-1"></i>
+                            Retour aux patients
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+
+                {% for message in messages %}
+
+                    <div class="alert alert-{{ message.tags }}
+                                alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa fa-info-circle me-2"></i>
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Fermer">
+                        </button>
+
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+            <!-- Erreur générale -->
+            {% if erreur %}
+
+                <div class="alert alert-danger">
+
+                    <i class="fa fa-exclamation-circle me-2"></i>
+                    {{ erreur }}
+
+                </div>
+
+            {% endif %}
+
+            <div class="row g-4">
+
+                <!-- Formulaire de paiement -->
+                <div class="col-xl-8 col-lg-8">
+
+                    <div class="payment-card">
+
+                        <div class="payment-card-header">
+
+                            <h4>
+                                <i class="fa fa-money-bill-wave me-2"></i>
+                                Enregistrer un paiement
+                            </h4>
+
+                            <p>
+                                Paiement du forfait de la campagne médicale.
+                            </p>
+
+                        </div>
+
+                        <div class="payment-card-body">
+
+                            <!-- Résumé -->
+                            <div class="campaign-summary">
+
+                                <div class="campaign-summary-title">
+
+                                    <i class="fa fa-bullhorn me-2"></i>
+                                    Résumé du paiement
+
+                                </div>
+
+                                <div class="summary-row">
+
+                                    <span>
+                                        Campagne
+                                    </span>
+
+                                    <strong>
+                                        {{ campagne.nom }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="summary-row">
+
+                                    <span>
+                                        Bénéficiaire
+                                    </span>
+
+                                    <strong>
+                                        {{ beneficiaire }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="summary-row">
+
+                                    <span>
+                                        Type de paiement
+                                    </span>
+
+                                    <strong>
+
+                                        {% if type_paiement == 'COUPLE' %}
+                                            Couple
+                                        {% else %}
+                                            Patient individuel
+                                        {% endif %}
+
+                                    </strong>
+
+                                </div>
+
+                                <div class="summary-row">
+
+                                    <span>
+                                        Montant total de la campagne
+                                    </span>
+
+                                    <strong>
+                                        {{ montant_campagne }}
+                                        {{ devise_campagne }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="summary-row">
+
+                                    <span>
+                                        Total déjà payé
+                                    </span>
+
+                                    <strong>
+                                        {{ total_deja_paye }}
+                                        {{ devise_campagne }}
+                                    </strong>
+
+                                </div>
+
+                                <div class="summary-row">
+
+                                    <span>
+                                        Reste à payer
+                                    </span>
+
+                                    <strong class="text-danger">
+
+                                        {{ reste_a_payer }}
+                                        {{ devise_campagne }}
+
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                            <form method="POST"
+                                  novalidate>
+
+                                {% csrf_token %}
+
+                                <!-- Informations paiement -->
+                                <div class="section-title">
+
+                                    <i class="fa fa-cash-register"></i>
+
+                                    <span>
+                                        Informations du paiement
+                                    </span>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <!-- Devise -->
+                                    <div class="col-md-6 mb-4">
+
+                                        <label for="id_devise"
+                                               class="form-label">
+
+                                            Devise du paiement
+                                            <span class="required">*</span>
+
+                                        </label>
+
+                                        <select name="devise"
+                                                id="id_devise"
+                                                class="form-select"
+                                                required>
+
+                                            <option value="USD"
+                                                {% if devise_campagne == 'USD' %}
+                                                    selected
+                                                {% endif %}>
+
+                                                USD - Dollar américain
+
+                                            </option>
+
+                                            <option value="CDF"
+                                                {% if devise_campagne == 'CDF' %}
+                                                    selected
+                                                {% endif %}>
+
+                                                CDF - Franc congolais
+
+                                            </option>
+
+                                        </select>
+
+                                        <small class="form-text">
+                                            Le montant sera converti avec le
+                                            taux de change actuel.
+                                        </small>
+
+                                    </div>
+
+                                    <!-- Montant versé -->
+                                    <div class="col-md-6 mb-4">
+
+                                        <label for="id_montant_verse"
+                                               class="form-label">
+
+                                            Montant versé
+                                            <span class="required">*</span>
+
+                                        </label>
+
+                                        <input type="number"
+                                               name="montant_verse"
+                                               id="id_montant_verse"
+                                               class="form-control"
+                                               min="0"
+                                               step="0.01"
+                                               required
+                                               placeholder="Exemple : 100.00">
+
+                                        <small class="form-text">
+                                            Le montant ne peut pas dépasser
+                                            le reste à payer.
+                                        </small>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Réduction -->
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label for="id_montant_reduction"
+                                               class="form-label">
+
+                                            Réduction
+
+                                        </label>
+
+                                        <input type="number"
+                                               name="montant_reduction"
+                                               id="id_montant_reduction"
+                                               class="form-control"
+                                               min="0"
+                                               step="0.01"
+                                               value="0"
+                                               placeholder="Exemple : 10.00">
+
+                                        <small class="form-text">
+                                            La réduction sera calculée dans la
+                                            devise sélectionnée.
+                                        </small>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Information devise -->
+                                <div class="warning-box">
+
+                                    <i class="fa fa-exchange-alt me-2"></i>
+
+                                    <strong>
+                                        Conversion monétaire :
+                                    </strong>
+
+                                    {% if devise_campagne == 'USD' %}
+
+                                        Le prix de la campagne est en USD.
+                                        Si vous payez en CDF, le montant sera
+                                        converti en USD selon le taux actuel.
+
+                                    {% else %}
+
+                                        Le prix de la campagne est en CDF.
+                                        Si vous payez en USD, le montant sera
+                                        converti en CDF selon le taux actuel.
+
+                                    {% endif %}
+
+                                </div>
+
+                                <!-- Total -->
+                                <div class="payment-total">
+
+                                    <i class="fa fa-calculator me-2"></i>
+
+                                    Le paiement sera enregistré pour :
+
+                                    <strong>
+                                        {{ beneficiaire }}
+                                    </strong>
+
+                                    <br>
+
+                                    <small>
+                                        Le système calculera automatiquement
+                                        le reste à payer après validation.
+                                    </small>
+
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="action-bar">
+
+                                    <a href="{% url 'patients_campagne' campagne.id %}"
+                                       class="btn btn-medical
+                                              btn-secondary-medical">
+
+                                        <i class="fa fa-times me-1"></i>
+                                        Annuler
+
+                                    </a>
+
+                                    <button type="submit"
+                                            class="btn btn-medical
+                                                   btn-success-medical">
+
+                                        <i class="fa fa-check me-1"></i>
+                                        Valider le paiement
+
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Panneau d'information -->
+                <div class="col-xl-4 col-lg-4">
+
+                    <div class="info-panel">
+
+                        <div class="info-panel-title">
+
+                            <i class="fa fa-info-circle me-2"></i>
+                            Informations importantes
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-money-bill-wave"></i>
+
+                            <span>
+                                Le paiement concerne le forfait global de la
+                                campagne.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-user"></i>
+
+                            <span>
+
+                                {% if type_paiement == 'COUPLE' %}
+
+                                    Pour un couple, un seul paiement est créé
+                                    pour les deux patients.
+
+                                {% else %}
+
+                                    Le paiement est associé directement au
+                                    patient individuel.
+
+                                {% endif %}
+
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-calculator"></i>
+
+                            <span>
+                                Le montant déjà payé est déduit
+                                automatiquement du montant total.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-exchange-alt"></i>
+
+                            <span>
+                                Les paiements USD et CDF sont convertis selon
+                                le taux configuré dans l'hôpital.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item mb-0">
+
+                            <i class="fa fa-shield-alt"></i>
+
+                            <span>
+                                Un paiement supérieur au solde restant sera
+                                automatiquement refusé.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% include 'back-end/includes/js.html' %}
+
+</body>
+</html>

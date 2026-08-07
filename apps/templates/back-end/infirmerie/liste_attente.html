@@ -1,132 +1,907 @@
 <!DOCTYPE html>
+
 {% load static %}
+
 <html lang="fr">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
-        <title>Moyanoli - File d'attente Triage</title>
-        {% include 'back-end/includes/css.html' %}
-    </head>
-    <body>
-        <div class="main-wrapper">
-            {% include 'back-end/includes/header.html' %}
-            {% include 'back-end/includes/sidebar.html' %}
-            
-            <div class="page-wrapper">
-                <div class="content container-fluid">
-                    
-                    <div class="page-header">
-                        <div class="row align-items-center">
-                            <div class="col">
-                                <h3 class="page-title">File d'Attente - Triage</h3>
-                                <ul class="breadcrumb">
-                                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
-                                    <li class="breadcrumb-item active">Infirmerie</li>
-                                </ul>
-                            </div>
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Moyanoli - File d'attente triage
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --secondary-color: #1ca68c;
+            --bg-light: #f4f8f8;
+            --border-color: #dce8e8;
+            --text-dark: #263238;
+            --text-muted: #78909c;
+            --success-color: #198754;
+            --warning-color: #d39e00;
+            --danger-color: #c0392b;
+        }
+
+        body {
+            background: #f5f8f9;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--primary-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .welcome-card {
+            align-items: center;
+            background: linear-gradient(
+                135deg,
+                var(--primary-color),
+                var(--primary-dark)
+            );
+            border-radius: 12px;
+            box-shadow: 0 5px 18px rgba(0, 96, 100, 0.18);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding: 24px;
+        }
+
+        .welcome-card h4 {
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0 0 7px;
+        }
+
+        .welcome-card p {
+            font-size: 14px;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .welcome-icon {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            font-size: 32px;
+            height: 68px;
+            justify-content: center;
+            width: 68px;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 12px;
+            margin-top: 11px;
+            padding: 6px 12px;
+        }
+
+        .filter-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.06);
+            margin-bottom: 22px;
+            padding: 18px;
+        }
+
+        .form-control {
+            border: 1px solid #d5e2e2;
+            border-radius: 7px;
+            font-size: 14px;
+            min-height: 44px;
+        }
+
+        .form-control:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 15px;
+        }
+
+        .btn-primary-medical {
+            background: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .btn-success-medical {
+            background: var(--success-color);
+            color: #ffffff;
+        }
+
+        .btn-success-medical:hover {
+            background: #146c43;
+            color: #ffffff;
+        }
+
+        .btn-secondary-medical {
+            background: #eef3f3;
+            color: #53666d;
+        }
+
+        .btn-secondary-medical:hover {
+            background: #dfe9e9;
+            color: var(--text-dark);
+        }
+
+        .triage-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.06);
+            overflow: hidden;
+        }
+
+        .triage-card-header {
+            align-items: center;
+            background: #f4fafa;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            padding: 18px 22px;
+        }
+
+        .triage-card-title {
+            color: var(--primary-dark);
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .triage-card-title i {
+            color: var(--secondary-color);
+            margin-right: 8px;
+        }
+
+        .triage-card-body {
+            padding: 0;
+        }
+
+        .table-responsive {
+            min-height: 180px;
+        }
+
+        .triage-table {
+            margin-bottom: 0;
+            width: 100%;
+        }
+
+        .triage-table thead th {
+            background: #f8fafa;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--primary-dark);
+            font-size: 11px;
+            padding: 14px 12px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .triage-table tbody td {
+            border-color: #edf2f2;
+            color: #53666d;
+            font-size: 13px;
+            padding: 14px 12px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .triage-table tbody tr:hover {
+            background: #fbfdfd;
+        }
+
+        .patient-information {
+            align-items: center;
+            display: flex;
+            gap: 10px;
+        }
+
+        .patient-avatar {
+            align-items: center;
+            background: #dff3f0;
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: flex;
+            font-size: 16px;
+            height: 40px;
+            justify-content: center;
+            width: 40px;
+        }
+
+        .patient-name {
+            color: var(--primary-dark);
+            display: block;
+            font-weight: 700;
+        }
+
+        .patient-code {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .type-badge,
+        .campaign-badge,
+        .status-badge {
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 10px;
+            white-space: nowrap;
+        }
+
+        .type-badge {
+            background: #e7f1ff;
+            color: #286090;
+        }
+
+        .campaign-badge {
+            background: #e4f7f1;
+            color: #118467;
+        }
+
+        .status-ready {
+            background: #dff5e8;
+            color: #237a43;
+        }
+
+        .status-payment {
+            background: #fff4d6;
+            color: #927017;
+        }
+
+        .status-done {
+            background: #eef3f3;
+            color: #607d8b;
+        }
+
+        .amount-value {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .action-container {
+            display: flex;
+            gap: 7px;
+            justify-content: flex-end;
+        }
+
+        .empty-box {
+            padding: 70px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            align-items: center;
+            background: var(--bg-light);
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: inline-flex;
+            font-size: 30px;
+            height: 75px;
+            justify-content: center;
+            margin-bottom: 18px;
+            width: 75px;
+        }
+
+        .empty-box h5 {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .empty-box p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .legend {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 15px;
+        }
+
+        .legend-item {
+            display: inline-block;
+            margin-right: 18px;
+        }
+
+        @media (max-width: 767px) {
+
+            .welcome-card {
+                align-items: flex-start;
+                gap: 18px;
+            }
+
+            .welcome-icon {
+                flex-shrink: 0;
+                height: 55px;
+                width: 55px;
+            }
+
+            .triage-card-header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .action-container {
+                justify-content: flex-start;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="main-wrapper">
+
+        {% include 'back-end/includes/header.html' %}
+
+        {% include 'back-end/includes/sidebar.html' %}
+
+        <div class="page-wrapper">
+
+            <div class="content container-fluid">
+
+                <!-- En-tête -->
+                <div class="page-header">
+
+                    <div class="row align-items-center">
+
+                        <div class="col">
+
+                            <h3 class="page-title">
+                                File d'attente - Triage
+                            </h3>
+
+                            <ul class="breadcrumb">
+
+                                <li class="breadcrumb-item">
+
+                                    <a href="{% url 'dashboard' %}">
+                                        Dashboard
+                                    </a>
+
+                                </li>
+
+                                <li class="breadcrumb-item active">
+
+                                    Infirmerie
+
+                                </li>
+
+                            </ul>
+
                         </div>
+
                     </div>
 
-                    <div class="row filter-row">
-                        <div class="col-sm-9 col-md-9">  
-                            <div class="form-group form-focus">
-                                <input type="text" id="searchPatient" class="form-control floating" onkeyup="filterTable()">
-                                <label class="focus-label">Rechercher un patient par nom...</label>
-                            </div>
-                        </div>
-                        <div class="col-sm-3 col-md-3">  
-                            <button class="btn btn-success btn-block" onclick="window.location.reload();"> <i class="fa fa-sync"></i> Actualiser </button>  
-                        </div>   
-                    </div>
-
-                    <div class="card card-table mt-3">
-                        <div class="card-header">
-                            <h4 class="card-title mb-0">Patients en attente (Taux : {{ taux }} FC | Prix Fiche : {{ prix_fiche }} USD)</h4>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-hover table-center mb-0" id="patientTable">
-                                    <thead>
-                                        <tr>
-                                            <th>Patient</th>
-                                            <th>Type</th>
-                                            <th>Heure arrivée</th>
-                                            <th class="text-center">Total Fiche</th>
-                                            <th class="text-center">Statut</th>
-                                            <th class="text-right">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {% for patient in patients %}
-                                        <tr>
-                                            <td>
-                                                <h2 class="table-avatar">
-                                                    <a href="#" class="avatar avatar-sm mr-2">
-                                                        <img class="avatar-img rounded-circle" src="{% static 'back-end/assets/img/user.jpg' %}" alt="User">
-                                                    </a>
-                                                    <a href="#">{{ patient.noms }} <span>ID: {{ patient.code_patient }}</span></a>
-                                                </h2>
-                                            </td>
-                                            <td><span class="badge badge-primary">{{ patient.get_type_patient_display }}</span></td>
-                                            <td>{{ patient.date_creation|date:"H:i" }}</td>
-                                            <td class="text-center">
-                                                <span class="badge {% if patient.a_solde_fiche %}badge-info{% else %}badge-warning{% endif %}">
-                                                    {{ patient.total_fiche_usd|floatformat:2 }} USD
-                                                </span>
-                                            </td>
-                                            <td class="text-center">
-                                                {% if patient.a_solde_fiche %}
-                                                    <span class="badge badge-success-border"><i class="fa fa-check-circle"></i> Prêt</span>
-                                                {% else %}
-                                                    <span class="badge badge-danger-border"><i class="fa fa-clock"></i> Paiement requis</span>
-                                                {% endif %}
-                                            </td>
-                                            <td class="text-right">
-                                                {% if not patient.a_solde_fiche and patient.doit_payer_fiche %}
-                                                    <button class="btn btn-secondary btn-sm" disabled title="Le patient doit solder {{ prix_fiche }} USD">
-                                                        <i class="fa fa-lock"></i> Bloqué
-                                                    </button>
-                                                {% elif patient.a_signes_vitaux_deja_pris %}
-                                                    <button class="btn btn-warning btn-sm" disabled>
-                                                        <i class="fa fa-check-square"></i> Déjà prélevé
-                                                    </button>
-                                                {% else %}
-                                                    <a href="{% url 'saisir_signes' patient.id %}" class="btn btn-primary btn-sm">
-                                                        <i class="fa fa-stethoscope"></i> Signes Vitaux
-                                                    </a>
-                                                {% endif %}
-                                            </td>
-                                        </tr>
-                                        {% empty %}
-                                        <tr>
-                                            <td colspan="6" class="text-center py-4">Aucun patient en attente.</td>
-                                        </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
                 </div>
+
+                <!-- En-tête triage -->
+                <div class="welcome-card">
+
+                    <div>
+
+                        <h4>
+                            Accueil et triage des patients
+                        </h4>
+
+                        <p>
+                            Vérifiez les patients en attente
+                            et prenez leurs signes vitaux.
+                        </p>
+
+                        <span class="role-badge">
+
+                            <i class="fa fa-user-nurse me-1"></i>
+                            {{ fonctionKey }}
+
+                        </span>
+
+                    </div>
+
+                    <div class="welcome-icon">
+
+                        <i class="fa fa-heartbeat"></i>
+
+                    </div>
+
+                </div>
+
+                <!-- Recherche et actualisation -->
+                <div class="filter-card">
+
+                    <div class="row g-3 align-items-center">
+
+                        <div class="col-md-9">
+
+                            <div class="input-group">
+
+                                <span class="input-group-text">
+
+                                    <i class="fa fa-search"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="searchPatient"
+                                       class="form-control"
+                                       placeholder="Rechercher par nom, code patient ou campagne..."
+                                       onkeyup="filterTable()">
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-3">
+
+                            <button type="button"
+                                    class="btn btn-medical
+                                           btn-success-medical
+                                           w-100"
+                                    onclick="window.location.reload();">
+
+                                <i class="fa fa-sync me-1"></i>
+                                Actualiser
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Tableau -->
+                <div class="triage-card">
+
+                    <div class="triage-card-header">
+
+                        <div class="triage-card-title">
+
+                            <i class="fa fa-users"></i>
+
+                            Patients en attente
+
+                        </div>
+
+                        <span class="text-muted small">
+
+                            Taux :
+                            {{ taux }}
+                            FC
+
+                            —
+                            Fiche :
+                            {{ prix_fiche }}
+                            USD
+
+                        </span>
+
+                    </div>
+
+                    <div class="triage-card-body">
+
+                        <div class="table-responsive">
+
+                            <table class="table triage-table"
+                                   id="patientTable">
+
+                                <thead>
+
+                                    <tr>
+
+                                        <th>
+                                            Patient
+                                        </th>
+
+                                        <th>
+                                            Type
+                                        </th>
+
+                                        <th>
+                                            Campagne
+                                        </th>
+
+                                        <th>
+                                            Heure d'arrivée
+                                        </th>
+
+                                        <th class="text-center">
+                                            Total fiche
+                                        </th>
+
+                                        <th class="text-center">
+                                            Statut
+                                        </th>
+
+                                        <th class="text-end">
+                                            Action
+                                        </th>
+
+                                    </tr>
+
+                                </thead>
+
+                                <tbody>
+
+                                    {% for patient in patients %}
+
+                                        <tr>
+
+                                            <!-- Patient -->
+                                            <td>
+
+                                                <div class="patient-information">
+
+                                                    <div class="patient-avatar">
+
+                                                        <i class="fa fa-user"></i>
+
+                                                    </div>
+
+                                                    <div>
+
+                                                        <span class="patient-name">
+
+                                                            {{ patient.noms }}
+
+                                                        </span>
+
+                                                        <span class="patient-code">
+
+                                                            ID :
+                                                            {{ patient.code_patient }}
+
+                                                        </span>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </td>
+
+                                            <!-- Type -->
+                                            <td>
+
+                                                <span class="type-badge">
+
+                                                    {{ patient.get_type_patient_display }}
+
+                                                </span>
+
+                                            </td>
+
+                                            <!-- Campagne -->
+                                            <td>
+
+                                                {% if patient.est_inscrit_campagne %}
+
+                                                    <span class="campaign-badge">
+
+                                                        <i class="fa fa-flag me-1"></i>
+
+                                                        {{ patient.nom_campagne }}
+
+                                                    </span>
+
+                                                {% else %}
+
+                                                    <span class="text-muted">
+
+                                                        Hors campagne
+
+                                                    </span>
+
+                                                {% endif %}
+
+                                            </td>
+
+                                            <!-- Heure -->
+                                            <td>
+
+                                                {{ patient.date_creation|date:"d/m/Y" }}
+
+                                                <small class="text-muted d-block">
+
+                                                    {{ patient.date_creation|date:"H:i" }}
+
+                                                </small>
+
+                                            </td>
+
+                                            <!-- Fiche -->
+                                            <td class="text-center">
+
+                                                {% if patient.est_inscrit_campagne %}
+
+                                                    <span class="campaign-badge">
+
+                                                        <i class="fa fa-check me-1"></i>
+                                                        Non requise
+
+                                                    </span>
+
+                                                {% else %}
+
+                                                    <span class="amount-value">
+
+                                                        {{ patient.total_fiche_usd|floatformat:2 }}
+                                                        USD
+
+                                                    </span>
+
+                                                {% endif %}
+
+                                            </td>
+
+                                            <!-- Statut -->
+                                            <td class="text-center">
+
+                                                {% if patient.est_inscrit_campagne %}
+
+                                                    <span class="status-badge status-ready">
+
+                                                        <i class="fa fa-flag me-1"></i>
+                                                        Patient campagne
+
+                                                    </span>
+
+                                                {% elif patient.a_solde_fiche %}
+
+                                                    <span class="status-badge status-ready">
+
+                                                        <i class="fa fa-check-circle me-1"></i>
+                                                        Prêt
+
+                                                    </span>
+
+                                                {% else %}
+
+                                                    <span class="status-badge status-payment">
+
+                                                        <i class="fa fa-clock me-1"></i>
+                                                        Paiement requis
+
+                                                    </span>
+
+                                                {% endif %}
+
+                                            </td>
+
+                                            <!-- Action -->
+                                            <td class="text-end">
+
+                                                <div class="action-container">
+
+                                                    {% if patient.a_signes_vitaux_deja_pris %}
+
+                                                        <span class="status-badge status-done">
+
+                                                            <i class="fa fa-check-square me-1"></i>
+                                                            Déjà pris
+
+                                                        </span>
+
+                                                    {% elif patient.peut_faire_prelevement %}
+
+                                                        <a href="{% url 'saisir_signes' patient.id %}"
+                                                           class="btn btn-medical
+                                                                  btn-primary-medical">
+
+                                                            <i class="fa fa-heartbeat me-1"></i>
+                                                            Signes vitaux
+
+                                                        </a>
+
+                                                    {% elif not patient.a_solde_fiche and patient.doit_payer_fiche %}
+
+                                                        <button type="button"
+                                                                class="btn btn-medical
+                                                                       btn-secondary-medical"
+                                                                disabled
+                                                                title="Le patient doit solder {{ prix_fiche }} USD">
+
+                                                            <i class="fa fa-lock me-1"></i>
+                                                            Bloqué
+
+                                                        </button>
+
+                                                    {% else %}
+
+                                                        <a href="{% url 'saisir_signes' patient.id %}"
+                                                           class="btn btn-medical
+                                                                  btn-primary-medical">
+
+                                                            <i class="fa fa-heartbeat me-1"></i>
+                                                            Signes vitaux
+
+                                                        </a>
+
+                                                    {% endif %}
+
+                                                </div>
+
+                                            </td>
+
+                                        </tr>
+
+                                    {% empty %}
+
+                                        <tr>
+
+                                            <td colspan="7">
+
+                                                <div class="empty-box">
+
+                                                    <div class="empty-icon">
+
+                                                        <i class="fa fa-users"></i>
+
+                                                    </div>
+
+                                                    <h5>
+                                                        Aucun patient en attente
+                                                    </h5>
+
+                                                    <p>
+
+                                                        Aucun patient n'est actuellement
+                                                        présent dans la file de triage.
+
+                                                    </p>
+
+                                                </div>
+
+                                            </td>
+
+                                        </tr>
+
+                                    {% endfor %}
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Légende -->
+                <div class="legend">
+
+                    <span class="legend-item">
+
+                        <span class="campaign-badge">
+                            Campagne
+                        </span>
+
+                        Patient enregistré dans une campagne.
+
+                    </span>
+
+                    <span class="legend-item">
+
+                        <span class="status-badge status-ready">
+                            Prêt
+                        </span>
+
+                        Patient autorisé pour le triage.
+
+                    </span>
+
+                    <span class="legend-item">
+
+                        <span class="status-badge status-payment">
+                            Paiement requis
+                        </span>
+
+                        Fiche à solder pour un patient ordinaire.
+
+                    </span>
+
+                </div>
+
             </div>
+
         </div>
 
-        {% include 'back-end/includes/js.html' %}
+    </div>
 
-        <script>
-            function filterTable() {
-                let input = document.getElementById("searchPatient");
-                let filter = input.value.toUpperCase();
-                let table = document.getElementById("patientTable");
-                let tr = table.getElementsByTagName("tr");
-                for (let i = 1; i < tr.length; i++) {
-                    let td = tr[i].getElementsByTagName("td")[0];
-                    if (td) {
-                        let txtValue = td.textContent || td.innerText;
-                        tr[i].style.display = (txtValue.toUpperCase().indexOf(filter) > -1) ? "" : "none";
-                    }
+    {% include 'back-end/includes/js.html' %}
+
+    <script>
+
+        function filterTable() {
+
+            const input = document.getElementById(
+                'searchPatient'
+            );
+
+            const filter = input.value.toUpperCase();
+
+            const table = document.getElementById(
+                'patientTable'
+            );
+
+            const rows = table
+                .getElementsByTagName('tr');
+
+            for (
+                let index = 1;
+                index < rows.length;
+                index++
+            ) {
+
+                const row = rows[index];
+
+                const text = row.textContent
+                    || row.innerText;
+
+                if (
+                    text.toUpperCase()
+                        .indexOf(filter) > -1
+                ) {
+
+                    row.style.display = '';
+
+                } else {
+
+                    row.style.display = 'none';
+
                 }
+
             }
-        </script>
-    </body>
+
+        }
+
+    </script>
+
+</body>
+
 </html>

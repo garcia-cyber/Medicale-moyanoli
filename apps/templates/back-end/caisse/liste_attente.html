@@ -145,6 +145,13 @@
                 color: #2c3e50;
             }
             
+            .examens-list {
+                font-size: 0.85rem;
+                color: #6c757d;
+                margin-top: 4px;
+                line-height: 1.4;
+            }
+            
             .doctor-info {
                 color: #1e3c72;
                 font-weight: 500;
@@ -216,8 +223,8 @@
                                     <form method="GET" action="" class="search-form">
                                         <div class="input-group">
                                             <input type="text" name="q" class="form-control" 
-                                                   placeholder="🔍 Rechercher par nom de patient, code unique..." 
-                                                   value="{{ query|default:'' }}">
+                                                     placeholder="🔍 Rechercher par nom de patient, code unique..." 
+                                                     value="{{ query|default:'' }}">
                                             <div class="input-group-append">
                                                 <button class="btn btn-primary" type="submit">
                                                     <i class="fa fa-search"></i> Rechercher
@@ -255,6 +262,7 @@
                                                     <th>Date & Heure</th>
                                                     <th>Code Patient</th>
                                                     <th>Nom du Patient</th>
+                                                    <th>Examens</th>
                                                     <th>Médecin Traitant</th>
                                                     <th>Statut</th>
                                                     <th>Montant à Payer</th>
@@ -286,6 +294,14 @@
                                                         </small>
                                                     </td>
                                                     <td>
+                                                        <div class="examens-list">
+                                                            {% for examen in c.examens.all %}
+                                                                {{ examen.prestation.libelle }}
+                                                                {% if not forloop.last %}<br>{% endif %}
+                                                            {% endfor %}
+                                                        </div>
+                                                    </td>
+                                                    <td>
                                                         {% if c.medecin %}
                                                             <div class="doctor-info">
                                                                 <i class="fa fa-user-md"></i> Dr. {{ c.medecin.get_full_name|default:c.medecin.username }}
@@ -315,7 +331,7 @@
                                                 </tr>
                                                 {% empty %}
                                                 <tr>
-                                                    <td colspan="7" class="text-center empty-state">
+                                                    <td colspan="8" class="text-center empty-state">
                                                         <i class="fa fa-check-circle fa-4x"></i>
                                                         <h4 class="text-secondary font-weight-normal mt-3">
                                                             Aucun examen en attente de paiement

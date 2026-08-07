@@ -4,132 +4,384 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> - Encaissement</title>
+    <title>Encaissement des examens - Moyanoli Médicale</title>
     {% include 'back-end/includes/css.html' %}
     <style>
-        body { background-color: #f4f7f6; }
-        .card { border-radius: 15px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .card-header { background-color: #fff; border-bottom: 1px solid #eee; font-weight: bold; padding: 1.5rem; }
-        .input-group-text { background-color: #f8f9fa; border: 1px solid #ced4da; }
-        .summary-box { background: #eef2f7; border-left: 5px solid #0d6efd; padding: 15px; border-radius: 8px; }
-        .result-highlight { background: #f0f4ff; border: 2px dashed #0d6efd; padding: 20px; border-radius: 12px; }
+        body {
+            background-color: #f5f7fa;
+            color: #0f172a;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .page-header-bank {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 24px 0;
+            margin-bottom: 32px;
+        }
+
+        .page-title-bank {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+
+        .page-subtitle-bank {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .card-bank {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+
+        .card-header-bank {
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 16px 20px;
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 0.95rem;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .card-body-bank {
+            padding: 20px;
+        }
+
+        .table-bank thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 16px;
+        }
+
+        .table-bank tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #0f172a;
+            font-size: 0.95rem;
+        }
+
+        .summary-box-bank {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 10px;
+            margin-top: 16px;
+        }
+
+        .summary-label {
+            font-size: 0.8rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 6px;
+        }
+
+        .summary-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .form-label-bank {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .form-control-bank,
+        .form-select-bank {
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            padding: 10px 12px;
+            font-size: 0.95rem;
+            color: #0f172a;
+        }
+
+        .form-control-bank:focus,
+        .form-select-bank:focus {
+            border-color: #0f172a;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+            outline: none;
+        }
+
+        .result-box-bank {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 6px;
+        }
+
+        .result-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .btn-bank {
+            border-radius: 8px;
+            font-weight: 600;
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-bank-primary {
+            background: #0f172a;
+            color: #ffffff;
+            border: none;
+        }
+
+        .btn-bank-primary:hover {
+            background: #1e293b;
+        }
+
+        .btn-bank-outline {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-bank-outline:hover {
+            background: #f8fafc;
+        }
+
+        .divider-bank {
+            height: 1px;
+            background: #e2e8f0;
+            margin: 20px 0;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .info-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
     </style>
 </head>
 <body>
     <div class="main-wrapper">
         {% include 'back-end/includes/header.html' %}
         {% include 'back-end/includes/sidebar.html' %}
-        
+
         <div class="page-wrapper">
             <div class="content container-fluid">
-                
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <div>
-                        <h3 class="page-title text-primary">Validation du Paiement</h3>
-                        <p class="text-muted">Gestion des encaissements examens - Patient : {{ consultation.triage.patient.nom_complet }}</p>
+
+                <!-- Page Header -->
+                <div class="page-header-bank">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="page-title-bank">
+                                <i class="fa fa-bank me-2"></i> Encaissement des examens
+                            </h3>
+                            <p class="page-subtitle-bank">
+                                Patient : {{ consultation.triage.patient.noms }}
+                                {% if consultation.triage.patient.code_patient %}
+                                    • {{ consultation.triage.patient.code_patient }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        <a href="{% url 'historique_paiements' consultation.triage.patient.id %}" class="btn btn-bank btn-bank-outline">
+                            <i class="fa fa-arrow-left me-2"></i> Retour
+                        </a>
                     </div>
-                    <a href="{% url 'historique_paiements' consultation.triage.patient.id %}" class="btn btn-outline-secondary">
-                        <i class="fa fa-arrow-left"></i> Retour
-                    </a>
                 </div>
 
                 <form method="POST" id="formEncaissement">
                     {% csrf_token %}
                     <div class="row">
+                        <!-- Colonne gauche : Détail des examens -->
                         <div class="col-lg-8">
-                            <div class="card h-100">
-                                <div class="card-header">Détails de la Prescription</div>
-                                <div class="card-body">
+                            <div class="card-bank h-100">
+                                <div class="card-header-bank">
+                                    Détail des examens prescrits
+                                </div>
+                                <div class="card-body-bank">
                                     <div class="table-responsive">
-                                        <table class="table table-hover align-middle">
-                                            <thead class="table-light">
-                                                <tr><th>Examen</th><th class="text-end">Prix</th></tr>
+                                        <table class="table table-bank mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>Examen</th>
+                                                    <th class="text-end">Prix (USD)</th>
+                                                </tr>
                                             </thead>
                                             <tbody>
                                                 {% for exam in consultation.examens.all %}
                                                 <tr>
                                                     <td>{{ exam.prestation.libelle }}</td>
-                                                    <td class="text-end fw-bold">{{ exam.prestation.prix }} USD</td>
+                                                    <td class="text-end fw-semibold">{{ exam.prestation.prix|floatformat:2 }}</td>
                                                 </tr>
                                                 {% endfor %}
                                             </tbody>
                                         </table>
                                     </div>
-                                    <div class="summary-box mt-4">
-                                        <h5 class="m-0 text-primary">Total à payer : <span id="total_du">{{ reste_a_payer_usd|floatformat:2 }}</span> USD</h5>
+
+                                    <div class="summary-box-bank">
+                                        <div class="info-row">
+                                            <span class="info-label">Total des examens</span>
+                                            <span class="info-value">{{ total_prescrit|floatformat:2 }} USD</span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span class="info-label">Déjà payé (cette consultation)</span>
+                                            <span class="info-value">
+                                                {% widthratio total_verse 1 1 %}{{ total_verse|floatformat:2 }} USD
+                                            </span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span class="info-label">Réductions déjà accordées</span>
+                                            <span class="info-value">{{ total_reductions|floatformat:2 }} USD</span>
+                                        </div>
+                                        <div class="divider-bank"></div>
+                                        <div class="info-row">
+                                            <span class="summary-label">Reste à payer</span>
+                                            <span class="summary-value" id="total_du">{{ reste_a_payer_usd|floatformat:2 }} USD</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- Colonne droite : Saisie caisse -->
                         <div class="col-lg-4">
-                            <div class="card h-100">
-                                <div class="card-body p-4">
-                                    <h5 class="mb-4 text-dark"><i class="fa fa-cash-register me-2 text-success"></i> Saisie Caisse</h5>
-                                    
-                                    <input type="hidden" id="dette_globale" value="{{ reste_a_payer_usd }}">
+                            <div class="card-bank h-100">
+                                <div class="card-header-bank">
+                                    <i class="fa fa-cash-register me-2"></i> Saisie caisse
+                                </div>
+                                <div class="card-body-bank">
+
+                                    <!-- Dettes dans les deux devises -->
+                                    <input type="hidden" id="dette_globale_usd" value="{{ reste_a_payer_usd }}">
+                                    <input type="hidden" id="dette_globale_cdf" value="{{ reste_a_payer_cdf }}">
                                     <input type="hidden" id="taux_du_jour" value="{{ taux }}">
 
                                     <div class="mb-3">
-                                        <label class="form-label fw-bold small text-uppercase">Devise</label>
-                                        <select name="devise" id="select_devise" class="form-select form-select-lg" onchange="calculerReste()">
+                                        <label class="form-label-bank">Devise</label>
+                                        <select name="devise" id="select_devise" class="form-select form-select-bank" onchange="calculerReste()">
                                             <option value="USD">USD ($)</option>
-                                            <option value="CDF">CDF (FC) - Taux: {{ taux }}</option>
+                                            <option value="CDF">CDF (FC) – Taux : {{ taux }} FC/USD</option>
                                         </select>
                                     </div>
 
                                     <div class="mb-3">
-                                        <label class="form-label fw-bold small text-uppercase">Montant versé</label>
-                                        <div class="input-group input-group-lg">
-                                            <input type="number" id="mt_input" name="montant_verse" class="form-control" step="0.01" value="0" required oninput="calculerReste()">
+                                        <label class="form-label-bank">Montant versé</label>
+                                        <div class="input-group">
+                                            <input type="number" id="mt_input" name="montant_verse" class="form-control form-control-bank" step="0.01" value="0" required oninput="calculerReste()">
                                         </div>
                                     </div>
 
                                     <div class="mb-3">
-                                        <label class="form-label fw-bold small text-uppercase">Réduction (USD)</label>
-                                        <input type="number" name="montant_reduction" id="mt_reduction" class="form-control form-control-lg" step="0.01" value="0" oninput="calculerReste()">
+                                        <label class="form-label-bank">Réduction (USD)</label>
+                                        <input type="number" name="montant_reduction" id="mt_reduction" class="form-control form-control-bank" step="0.01" value="0" oninput="calculerReste()">
                                     </div>
 
-                                    <div class="result-highlight text-center my-4">
-                                        <small class="text-muted d-block mb-1">Reste à payer</small>
-                                        <h2 class="m-0 text-primary fw-bold"><span id="nouveau_reste">{{ reste_a_payer_usd|floatformat:2 }}</span> <small>USD</small></h2>
+                                    <div class="divider-bank"></div>
+
+                                    <div class="result-box-bank mb-4">
+                                        <div class="result-label">Reste à payer après opération</div>
+                                        <div class="result-value">
+                                            <span id="nouveau_reste">{{ reste_a_payer_usd|floatformat:2 }}</span>
+                                            <small style="font-size:0.9rem;" id="devise_reste">USD</small>
+                                        </div>
                                     </div>
 
-                                    <button type="submit" id="btn_submit" class="btn btn-success btn-lg w-100 py-3">
+                                    <button type="submit" id="btn_submit" class="btn btn-bank btn-bank-primary w-100">
                                         <i class="fa fa-check-circle me-2"></i> Encaisser le paiement
                                     </button>
+
+                                    <div class="text-muted mt-3" style="font-size:0.8rem;">
+                                        <i class="fa fa-info-circle me-1"></i>
+                                        Le bouton se désactive si le montant dépasse le reste à payer.
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </form>
+
             </div>
         </div>
     </div>
 
     {% include 'back-end/includes/js.html' %}
-    
+
     <script>
         function calculerReste() {
-            const detteInitiale = parseFloat(document.getElementById('dette_globale').value) || 0;
-            const taux = parseFloat(document.getElementById('taux_du_jour').value) || 1;
             const devise = document.getElementById('select_devise').value;
+            const taux = parseFloat(document.getElementById('taux_du_jour').value) || 1;
+
+            const detteUsd = parseFloat(document.getElementById('dette_globale_usd').value) || 0;
+            const detteCdf = parseFloat(document.getElementById('dette_globale_cdf').value) || 0;
+
             const inputVal = parseFloat(document.getElementById('mt_input').value) || 0;
             const reduction = parseFloat(document.getElementById('mt_reduction').value) || 0;
-            
-            let montantVerseUsd = (devise === 'CDF') ? (inputVal / taux) : inputVal;
-            const reste = detteInitiale - (montantVerseUsd + reduction);
-            
+
+            let detteInitiale, montantVerse, reste;
+
+            if (devise === 'CDF') {
+                detteInitiale = detteCdf;
+                montantVerse = inputVal; // déjà en CDF
+                const reductionCdf = reduction * taux;
+                reste = detteInitiale - (montantVerse + reductionCdf);
+            } else {
+                detteInitiale = detteUsd;
+                montantVerse = inputVal; // déjà en USD
+                const reductionUsd = reduction; // déjà en USD
+                reste = detteInitiale - (montantVerse + reductionUsd);
+            }
+
             const affichage = document.getElementById('nouveau_reste');
             const btn = document.getElementById('btn_submit');
-            
+            const deviseLabel = document.getElementById('devise_reste');
+
             affichage.innerText = Math.max(0, reste).toFixed(2);
-            
+            deviseLabel.innerText = devise;
+
             if (reste < 0) {
-                affichage.style.color = "red";
+                affichage.style.color = "#dc2626";
                 btn.disabled = true;
             } else {
-                affichage.style.color = "inherit";
+                affichage.style.color = "#0f172a";
                 btn.disabled = false;
             }
         }

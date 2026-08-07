@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+
+{% load static %}
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Statistiques des campagnes
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --secondary-color: #1ca68c;
+            --bg-light: #f4f8f8;
+            --border-color: #dce8e8;
+            --text-dark: #263238;
+            --text-muted: #78909c;
+            --success-color: #198754;
+            --warning-color: #d39e00;
+        }
+
+        body {
+            background: #f5f8f9;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--primary-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .welcome-card {
+            align-items: center;
+            background: linear-gradient(
+                135deg,
+                var(--primary-color),
+                var(--primary-dark)
+            );
+            border-radius: 12px;
+            box-shadow: 0 5px 18px rgba(0, 96, 100, 0.18);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding: 25px;
+        }
+
+        .welcome-card h4 {
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0 0 7px;
+        }
+
+        .welcome-card p {
+            font-size: 14px;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .welcome-icon {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            font-size: 34px;
+            height: 70px;
+            justify-content: center;
+            width: 70px;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 12px;
+            margin-top: 12px;
+            padding: 6px 12px;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 96, 100, 0.05);
+            min-height: 125px;
+            padding: 18px;
+        }
+
+        .summary-icon {
+            color: var(--secondary-color);
+            float: right;
+            font-size: 24px;
+        }
+
+        .summary-title {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .summary-value {
+            color: var(--primary-dark);
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .summary-unit {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .filter-card,
+        .table-card,
+        .best-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.06);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .card-header-medical {
+            background: #f4fafa;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--primary-dark);
+            font-size: 16px;
+            font-weight: 700;
+            padding: 17px 22px;
+        }
+
+        .card-header-medical i {
+            color: var(--secondary-color);
+            margin-right: 8px;
+        }
+
+        .card-body-medical {
+            padding: 20px 22px;
+        }
+
+        .form-label {
+            color: var(--primary-dark);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .form-control,
+        .form-select {
+            border: 1px solid #d5e2e2;
+            border-radius: 7px;
+            font-size: 13px;
+            min-height: 43px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 15px;
+            text-decoration: none;
+        }
+
+        .btn-primary-medical {
+            background: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .btn-secondary-medical {
+            background: #eef3f3;
+            color: #53666d;
+        }
+
+        .btn-secondary-medical:hover {
+            background: #dfe9e9;
+            color: var(--text-dark);
+        }
+
+        .best-card {
+            border-left: 5px solid var(--success-color);
+        }
+
+        .best-card-body {
+            align-items: center;
+            display: flex;
+            gap: 18px;
+            padding: 20px 22px;
+        }
+
+        .best-icon {
+            align-items: center;
+            background: #dff5e8;
+            border-radius: 50%;
+            color: var(--success-color);
+            display: flex;
+            font-size: 24px;
+            height: 55px;
+            justify-content: center;
+            width: 55px;
+        }
+
+        .best-title {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .best-name {
+            color: var(--primary-dark);
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .best-amount {
+            color: var(--success-color);
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .table-responsive {
+            min-height: 180px;
+        }
+
+        .statistics-table {
+            margin-bottom: 0;
+            width: 100%;
+        }
+
+        .statistics-table thead th {
+            background: #f8fafa;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--primary-dark);
+            font-size: 11px;
+            padding: 14px 12px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .statistics-table tbody td {
+            border-color: #edf2f2;
+            color: #53666d;
+            font-size: 13px;
+            padding: 15px 12px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .statistics-table tbody tr:hover {
+            background: #fbfdfd;
+        }
+
+        .campaign-name {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .campaign-rank {
+            align-items: center;
+            background: #e5f3f2;
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: inline-flex;
+            font-size: 12px;
+            font-weight: 700;
+            height: 28px;
+            justify-content: center;
+            width: 28px;
+        }
+
+        .amount-value {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .income-value {
+            color: var(--success-color);
+            font-weight: 700;
+        }
+
+        .reduction-value {
+            color: var(--warning-color);
+            font-weight: 600;
+        }
+
+        .count-badge {
+            background: #eef3f3;
+            border-radius: 20px;
+            color: var(--primary-dark);
+            font-size: 11px;
+            padding: 6px 10px;
+        }
+
+        .empty-box {
+            padding: 70px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            align-items: center;
+            background: var(--bg-light);
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: inline-flex;
+            font-size: 30px;
+            height: 75px;
+            justify-content: center;
+            margin-bottom: 18px;
+            width: 75px;
+        }
+
+        .empty-box h5 {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .empty-box p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .period-alert {
+            background: #e7f1ff;
+            border: 1px solid #c8dff5;
+            border-radius: 8px;
+            color: #286090;
+            font-size: 13px;
+            margin-bottom: 20px;
+            padding: 12px 15px;
+        }
+
+        @media (max-width: 767px) {
+
+            .welcome-card {
+                align-items: flex-start;
+                gap: 20px;
+            }
+
+            .welcome-icon {
+                flex-shrink: 0;
+                height: 55px;
+                width: 55px;
+            }
+
+            .best-card-body {
+                align-items: flex-start;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="main-wrapper">
+
+        {% include 'back-end/includes/header.html' %}
+
+        {% include 'back-end/includes/sidebar.html' %}
+
+        <div class="page-wrapper">
+
+            <div class="content container-fluid">
+
+                <!-- En-tête -->
+                <div class="page-header">
+
+                    <div class="row align-items-center">
+
+                        <div class="col">
+
+                            <h3 class="page-title">
+                                Statistiques des campagnes
+                            </h3>
+
+                            <ul class="breadcrumb">
+
+                                <li class="breadcrumb-item">
+
+                                    <a href="#">
+                                        Tableau de bord
+                                    </a>
+
+                                </li>
+
+                                <li class="breadcrumb-item active">
+
+                                    Statistiques campagnes
+
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Message de bienvenue -->
+                <div class="welcome-card">
+
+                    <div>
+
+                        <h4>
+                            Analyse financière des campagnes
+                        </h4>
+
+                        <p>
+                            Comparez les revenus, les paiements
+                            et le nombre de patients par campagne.
+                        </p>
+
+                        <span class="role-badge">
+
+                            <i class="fa fa-user me-1"></i>
+                            {{ fonctionKey }}
+
+                        </span>
+
+                    </div>
+
+                    <div class="welcome-icon">
+
+                        <i class="fa fa-chart-line"></i>
+
+                    </div>
+
+                </div>
+
+                <!-- Filtre -->
+                <div class="filter-card">
+
+                    <div class="card-header-medical">
+
+                        <i class="fa fa-filter"></i>
+                        Filtrer les statistiques
+
+                    </div>
+
+                    <div class="card-body-medical">
+
+                        <form method="GET">
+
+                            <div class="row g-3 align-items-end">
+
+                                <div class="col-lg-3 col-md-6">
+
+                                    <label for="annee"
+                                           class="form-label">
+
+                                        Année
+
+                                    </label>
+
+                                    <select name="annee"
+                                            id="annee"
+                                            class="form-select">
+
+                                        <option value="">
+                                            Toutes les années
+                                        </option>
+
+                                        {% for annee_item in annees_disponibles %}
+
+                                            <option value="{{ annee_item }}"
+                                                    {% if annee|stringformat:"s" == annee_item|stringformat:"s" %}
+                                                        selected
+                                                    {% endif %}>
+
+                                                {{ annee_item }}
+
+                                            </option>
+
+                                        {% endfor %}
+
+                                    </select>
+
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+
+                                    <label for="mois"
+                                           class="form-label">
+
+                                        Mois
+
+                                    </label>
+
+                                    <select name="mois"
+                                            id="mois"
+                                            class="form-select">
+
+                                        <option value="">
+                                            Tous les mois
+                                        </option>
+
+                                        {% for mois_value, mois_label in mois_choices %}
+
+                                            <option value="{{ mois_value }}"
+                                                    {% if mois == mois_value %}
+                                                        selected
+                                                    {% endif %}>
+
+                                                {{ mois_label }}
+
+                                            </option>
+
+                                        {% endfor %}
+
+                                    </select>
+
+                                </div>
+
+                                <div class="col-lg-2 col-md-6">
+
+                                    <label for="date_debut"
+                                           class="form-label">
+
+                                        Date début
+
+                                    </label>
+
+                                    <input type="date"
+                                           name="date_debut"
+                                           id="date_debut"
+                                           value="{{ date_debut }}"
+                                           class="form-control">
+
+                                </div>
+
+                                <div class="col-lg-2 col-md-6">
+
+                                    <label for="date_fin"
+                                           class="form-label">
+
+                                        Date fin
+
+                                    </label>
+
+                                    <input type="date"
+                                           name="date_fin"
+                                           id="date_fin"
+                                           value="{{ date_fin }}"
+                                           class="form-control">
+
+                                </div>
+
+                                <div class="col-lg-2 col-md-6 d-flex gap-2">
+
+                                    <button type="submit"
+                                            class="btn btn-medical
+                                                   btn-primary-medical
+                                                   w-100">
+
+                                        <i class="fa fa-search me-1"></i>
+                                        Filtrer
+
+                                    </button>
+
+                                    <a href="{% url 'statistiques_campagnes' %}"
+                                       class="btn btn-medical
+                                              btn-secondary-medical"
+                                       title="Réinitialiser">
+
+                                        <i class="fa fa-times"></i>
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+                <!-- Période sélectionnée -->
+                <div class="period-alert">
+
+                    <i class="fa fa-calendar me-2"></i>
+
+                    Statistiques affichées pour :
+
+                    {% if annee %}
+
+                        <strong>
+                            l'année {{ annee }}
+                        </strong>
+
+                    {% else %}
+
+                        <strong>
+                            toutes les années
+                        </strong>
+
+                    {% endif %}
+
+                    {% if mois %}
+
+                        {% for mois_value, mois_label in mois_choices %}
+
+                            {% if mois == mois_value %}
+
+                                —
+                                <strong>
+                                    {{ mois_label }}
+                                </strong>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                    {% if date_debut %}
+
+                        —
+                        du <strong>{{ date_debut }}</strong>
+
+                    {% endif %}
+
+                    {% if date_fin %}
+
+                        au <strong>{{ date_fin }}</strong>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- Cartes générales -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-xl-3 col-md-6">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-money-bill-wave summary-icon"></i>
+
+                            <div class="summary-title">
+                                Total encaissé
+                            </div>
+
+                            <div class="summary-value">
+
+                                {{ total_encaisse_usd|floatformat:2 }}
+
+                            </div>
+
+                            <span class="summary-unit">
+                                USD
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-tags summary-icon"></i>
+
+                            <div class="summary-title">
+                                Total réductions
+                            </div>
+
+                            <div class="summary-value">
+
+                                {{ total_reductions_usd|floatformat:2 }}
+
+                            </div>
+
+                            <span class="summary-unit">
+                                USD
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-users summary-icon"></i>
+
+                            <div class="summary-title">
+                                Patients
+                            </div>
+
+                            <div class="summary-value">
+                                {{ total_patients }}
+                            </div>
+
+                            <span class="summary-unit">
+                                participations patients
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-xl-3 col-md-6">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-receipt summary-icon"></i>
+
+                            <div class="summary-title">
+                                Paiements enregistrés
+                            </div>
+
+                            <div class="summary-value">
+                                {{ total_paiements }}
+                            </div>
+
+                            <span class="summary-unit">
+                                opérations de paiement
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Meilleure campagne -->
+                {% if meilleure_campagne %}
+
+                    <div class="best-card">
+
+                        <div class="best-card-body">
+
+                            <div class="best-icon">
+
+                                <i class="fa fa-trophy"></i>
+
+                            </div>
+
+                            <div>
+
+                                <div class="best-title">
+
+                                    Campagne ayant généré
+                                    le plus d'encaissements
+
+                                </div>
+
+                                <div class="best-name">
+
+                                    {{ meilleure_campagne.campagne.nom }}
+
+                                </div>
+
+                                <div class="best-amount">
+
+                                    {{ meilleure_campagne.total_encaisse|floatformat:2 }}
+                                    USD encaissés
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% endif %}
+
+                <!-- Tableau -->
+                <div class="table-card">
+
+                    <div class="card-header-medical">
+
+                        <i class="fa fa-table"></i>
+                        Comparaison des campagnes
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table statistics-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>
+                                        Rang
+                                    </th>
+
+                                    <th>
+                                        Campagne
+                                    </th>
+
+                                    <th>
+                                        Patients
+                                    </th>
+
+                                    <th>
+                                        Couples
+                                    </th>
+
+                                    <th>
+                                        Paiements
+                                    </th>
+
+                                    <th>
+                                        Total encaissé
+                                    </th>
+
+                                    <th>
+                                        Réductions
+                                    </th>
+
+                                    <th>
+                                        Valeur totale
+                                    </th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {% for statistique in statistiques %}
+
+                                    <tr>
+
+                                        <td>
+
+                                            <span class="campaign-rank">
+
+                                                {{ forloop.counter }}
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="campaign-name">
+
+                                                {{ statistique.campagne.nom }}
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="count-badge">
+
+                                                <i class="fa fa-users me-1"></i>
+
+                                                {{ statistique.nombre_patients }}
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="count-badge">
+
+                                                <i class="fa fa-user-friends me-1"></i>
+
+                                                {{ statistique.nombre_couples }}
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="count-badge">
+
+                                                <i class="fa fa-receipt me-1"></i>
+
+                                                {{ statistique.nombre_paiements }}
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="income-value">
+
+                                                {{ statistique.total_encaisse|floatformat:2 }}
+
+                                                USD
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="reduction-value">
+
+                                                {{ statistique.total_reduction|floatformat:2 }}
+
+                                                USD
+
+                                            </span>
+
+                                        </td>
+
+                                        <td>
+
+                                            <span class="amount-value">
+
+                                                {{ statistique.total_valeur|floatformat:2 }}
+
+                                                USD
+
+                                            </span>
+
+                                        </td>
+
+                                    </tr>
+
+                                {% empty %}
+
+                                    <tr>
+
+                                        <td colspan="8">
+
+                                            <div class="empty-box">
+
+                                                <div class="empty-icon">
+
+                                                    <i class="fa fa-chart-bar"></i>
+
+                                                </div>
+
+                                                <h5>
+                                                    Aucune statistique disponible
+                                                </h5>
+
+                                                <p>
+
+                                                    Aucun paiement de campagne
+                                                    ne correspond aux filtres sélectionnés.
+
+                                                </p>
+
+                                            </div>
+
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+                <!-- Légende -->
+                <div class="alert alert-light border">
+
+                    <i class="fa fa-info-circle me-2"></i>
+
+                    <strong>Total encaissé</strong> :
+                    montant réellement reçu par l'hôpital.
+
+                    <span class="ms-3">
+
+                        <strong>Réductions</strong> :
+                        remises accordées aux patients.
+
+                    </span>
+
+                    <span class="ms-3">
+
+                        <strong>Valeur totale</strong> :
+                        montant encaissé et réductions cumulées.
+
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+
+</body>
+
+</html>

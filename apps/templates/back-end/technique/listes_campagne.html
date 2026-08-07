@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+
+{% load static %}
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Campagnes - Espace technicien
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --secondary-color: #1ca68c;
+            --bg-light: #f4f8f8;
+            --border-color: #dce8e8;
+            --text-dark: #263238;
+            --text-muted: #78909c;
+        }
+
+        body {
+            background: #f5f8f9;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--primary-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .welcome-card {
+            align-items: center;
+            background: linear-gradient(
+                135deg,
+                var(--primary-color),
+                var(--primary-dark)
+            );
+            border-radius: 12px;
+            box-shadow: 0 5px 18px rgba(0, 96, 100, 0.18);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            overflow: hidden;
+            padding: 25px;
+        }
+
+        .welcome-card h4 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 7px;
+        }
+
+        .welcome-card p {
+            font-size: 14px;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .welcome-icon {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            font-size: 35px;
+            height: 75px;
+            justify-content: center;
+            width: 75px;
+        }
+
+        .stat-card {
+            align-items: center;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 96, 100, 0.05);
+            display: flex;
+            gap: 15px;
+            padding: 18px;
+        }
+
+        .stat-icon {
+            align-items: center;
+            background: var(--bg-light);
+            border-radius: 10px;
+            color: var(--primary-color);
+            display: flex;
+            font-size: 21px;
+            height: 48px;
+            justify-content: center;
+            width: 48px;
+        }
+
+        .stat-title {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            color: var(--primary-dark);
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .campaign-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.06);
+            height: 100%;
+            overflow: hidden;
+            transition: 0.2s ease-in-out;
+        }
+
+        .campaign-card:hover {
+            box-shadow: 0 7px 22px rgba(0, 96, 100, 0.13);
+            transform: translateY(-3px);
+        }
+
+        .campaign-card-header {
+            align-items: center;
+            background: #f4fafa;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            padding: 18px 20px;
+        }
+
+        .campaign-card-header h5 {
+            color: var(--primary-dark);
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .campaign-card-header i {
+            color: var(--secondary-color);
+            margin-right: 7px;
+        }
+
+        .active-badge {
+            background: #e3f7f1;
+            border-radius: 20px;
+            color: #118467;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 10px;
+        }
+
+        .campaign-card-body {
+            padding: 20px;
+        }
+
+        .campaign-description {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+        .info-box {
+            align-items: center;
+            background: #fbfdfd;
+            border: 1px solid #edf3f3;
+            border-radius: 8px;
+            display: flex;
+            gap: 12px;
+            margin-bottom: 10px;
+            padding: 11px 12px;
+        }
+
+        .info-box i {
+            color: var(--primary-color);
+            font-size: 17px;
+            width: 22px;
+        }
+
+        .info-label {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+        }
+
+        .info-value {
+            color: var(--primary-dark);
+            display: block;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .campaign-card-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 15px 20px;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 15px;
+        }
+
+        .btn-primary-medical {
+            background: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .empty-box {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 70px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            align-items: center;
+            background: var(--bg-light);
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: inline-flex;
+            font-size: 30px;
+            height: 75px;
+            justify-content: center;
+            margin-bottom: 18px;
+            width: 75px;
+        }
+
+        .empty-box h5 {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .empty-box p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 12px;
+            margin-top: 10px;
+            padding: 6px 12px;
+        }
+
+        @media (max-width: 767px) {
+
+            .welcome-card {
+                align-items: flex-start;
+                gap: 20px;
+            }
+
+            .welcome-icon {
+                flex-shrink: 0;
+                height: 55px;
+                width: 55px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="main-wrapper">
+
+        {% include 'back-end/includes/header.html' %}
+
+        {% include 'back-end/includes/sidebar.html' %}
+
+        <div class="page-wrapper">
+
+            <div class="content container-fluid">
+
+                <!-- En-tête -->
+                <div class="page-header">
+
+                    <div class="row align-items-center">
+
+                        <div class="col">
+
+                            <h3 class="page-title">
+
+                                Campagnes
+
+                            </h3>
+
+                            <ul class="breadcrumb">
+
+                                <li class="breadcrumb-item">
+
+                                    <a href="#">
+                                        Tableau de bord
+                                    </a>
+
+                                </li>
+
+                                <li class="breadcrumb-item active">
+
+                                    Campagnes à traiter
+
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Message de bienvenue -->
+                <div class="welcome-card">
+
+                    <div>
+
+                        <h4>
+                            Espace technicien
+                        </h4>
+
+                        <p>
+                            Consultez les campagnes, les patients
+                            et les examens à réaliser.
+                        </p>
+
+                        <span class="role-badge">
+
+                            <i class="fa fa-user-md me-1"></i>
+                            {{ fonctionKey }}
+
+                        </span>
+
+                    </div>
+
+                    <div class="welcome-icon">
+
+                        <i class="fa fa-flask"></i>
+
+                    </div>
+
+                </div>
+
+                <!-- Statistiques générales -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-4">
+
+                        <div class="stat-card">
+
+                            <div class="stat-icon">
+
+                                <i class="fa fa-folder-open"></i>
+
+                            </div>
+
+                            <div>
+
+                                <span class="stat-title">
+                                    Campagnes actives
+                                </span>
+
+                                <span class="stat-value">
+                                    {{ campagnes_data|length }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat-card">
+
+                            <div class="stat-icon">
+
+                                <i class="fa fa-users"></i>
+
+                            </div>
+
+                            <div>
+
+                                <span class="stat-title">
+                                    Patients enregistrés
+                                </span>
+
+                                <span class="stat-value">
+
+                                    {% with total_patients=0 %}
+
+                                        {% for item in campagnes_data %}
+
+                                            {% with total_patients=total_patients|add:item.nombre_patients %}
+                                            {% endwith %}
+
+                                        {% endfor %}
+
+                                    {% endwith %}
+
+                                    —
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="stat-card">
+
+                            <div class="stat-icon">
+
+                                <i class="fa fa-vials"></i>
+
+                            </div>
+
+                            <div>
+
+                                <span class="stat-title">
+                                    Examens disponibles
+                                </span>
+
+                                <span class="stat-value">
+
+                                    {% with total_examens=0 %}
+
+                                        {% for item in campagnes_data %}
+
+                                            {% with total_examens=total_examens|add:item.nombre_examens %}
+                                            {% endwith %}
+
+                                        {% endfor %}
+
+                                    {% endwith %}
+
+                                    —
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Titre de la liste -->
+                <div class="d-flex justify-content-between
+                            align-items-center mb-3">
+
+                    <div>
+
+                        <h4 class="mb-1"
+                            style="color: var(--primary-dark);">
+
+                            Campagnes disponibles
+
+                        </h4>
+
+                        <span class="text-muted small">
+
+                            Sélectionnez une campagne pour voir
+                            les examens à réaliser.
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <!-- Liste des campagnes -->
+                <div class="row g-4">
+
+                    {% for item in campagnes_data %}
+
+                        <div class="col-xl-4 col-lg-6 col-md-6">
+
+                            <div class="campaign-card">
+
+                                <div class="campaign-card-header">
+
+                                    <h5>
+
+                                        <i class="fa fa-clipboard-list"></i>
+
+                                        {{ item.campagne.nom }}
+
+                                    </h5>
+
+                                    <span class="active-badge">
+
+                                        <i class="fa fa-check-circle me-1"></i>
+                                        Active
+
+                                    </span>
+
+                                </div>
+
+                                <div class="campaign-card-body">
+
+                                    {% if item.campagne.description %}
+
+                                        <p class="campaign-description">
+
+                                            {{ item.campagne.description }}
+
+                                        </p>
+
+                                    {% else %}
+
+                                        <p class="campaign-description">
+
+                                            Campagne médicale active
+                                            avec examens à réaliser.
+
+                                        </p>
+
+                                    {% endif %}
+
+                                    <div class="info-box">
+
+                                        <i class="fa fa-users"></i>
+
+                                        <div>
+
+                                            <span class="info-label">
+                                                Patients payants
+                                            </span>
+
+                                            <span class="info-value">
+                                                {{ item.nombre_patients }}
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="info-box">
+
+                                        <i class="fa fa-user-friends"></i>
+
+                                        <div>
+
+                                            <span class="info-label">
+                                                Couples payants
+                                            </span>
+
+                                            <span class="info-value">
+                                                {{ item.nombre_couples }}
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="info-box">
+
+                                        <i class="fa fa-vials"></i>
+
+                                        <div>
+
+                                            <span class="info-label">
+                                                Examens à réaliser
+                                            </span>
+
+                                            <span class="info-value">
+                                                {{ item.nombre_examens }}
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="campaign-card-footer">
+
+                                    <a href="{% url 'technicien_examens_campagne' item.campagne.id %}"
+                                       class="btn btn-medical
+                                              btn-primary-medical w-100">
+
+                                        <i class="fa fa-eye me-1"></i>
+
+                                        Voir les patients et examens
+
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="col-12">
+
+                            <div class="empty-box">
+
+                                <div class="empty-icon">
+
+                                    <i class="fa fa-folder-open"></i>
+
+                                </div>
+
+                                <h5>
+                                    Aucune campagne disponible
+                                </h5>
+
+                                <p>
+                                    Aucune campagne active avec des examens
+                                    n'est actuellement disponible.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+
+</body>
+
+</html>

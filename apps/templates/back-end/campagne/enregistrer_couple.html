@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Enregistrer un couple - Moyanoli Médicale
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --medical-blue: #126782;
+            --medical-blue-dark: #0b4d63;
+            --medical-green: #1ca68c;
+            --medical-light: #f3f8fa;
+            --medical-border: #dce8ec;
+            --text-dark: #24343b;
+            --text-muted: #72838a;
+            --danger: #dc3545;
+        }
+
+        body {
+            background: #f5f8fa;
+            color: var(--text-dark);
+        }
+
+        .page-title {
+            color: var(--medical-blue-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--medical-blue);
+            text-decoration: none;
+        }
+
+        .hospital-card {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.07);
+            overflow: hidden;
+        }
+
+        .hospital-card-header {
+            background: linear-gradient(
+                135deg,
+                var(--medical-blue-dark),
+                var(--medical-blue)
+            );
+            color: #ffffff;
+            padding: 23px 28px;
+        }
+
+        .hospital-card-header h4 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 600;
+        }
+
+        .hospital-card-header p {
+            margin: 7px 0 0;
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        .hospital-card-body {
+            padding: 30px;
+        }
+
+        .campaign-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background: var(--medical-light);
+            border: 1px solid var(--medical-border);
+            border-left: 4px solid var(--medical-green);
+            border-radius: 9px;
+            margin-bottom: 28px;
+            padding: 17px 20px;
+        }
+
+        .campaign-summary-title {
+            color: var(--medical-blue-dark);
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .campaign-summary-text {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .campaign-price {
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 22px;
+            padding-bottom: 12px;
+        }
+
+        .section-title i {
+            color: var(--medical-green);
+            font-size: 18px;
+        }
+
+        .patient-card {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 10px;
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .patient-card-header {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            background: #f7fbfc;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 15px;
+            font-weight: 700;
+            padding: 15px 18px;
+        }
+
+        .patient-card-header i {
+            color: var(--medical-green);
+            font-size: 18px;
+        }
+
+        .patient-card-body {
+            padding: 20px;
+        }
+
+        .form-label {
+            color: var(--text-dark);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 7px;
+        }
+
+        .required {
+            color: var(--danger);
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 43px;
+            border: 1px solid #d7e2e5;
+            border-radius: 7px;
+            color: var(--text-dark);
+            font-size: 14px;
+            padding: 9px 12px;
+        }
+
+        textarea.form-control {
+            min-height: 85px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--medical-green);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .form-help {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-top: 1px solid var(--medical-border);
+            margin-top: 30px;
+            padding-top: 22px;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 22px;
+        }
+
+        .btn-medical-primary {
+            background: var(--medical-blue);
+            color: #ffffff;
+        }
+
+        .btn-medical-primary:hover {
+            background: var(--medical-blue-dark);
+            color: #ffffff;
+        }
+
+        .btn-medical-secondary {
+            background: #eef2f3;
+            color: #53636a;
+        }
+
+        .btn-medical-secondary:hover {
+            background: #dfe7e9;
+            color: var(--text-dark);
+        }
+
+        .info-panel {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.06);
+            padding: 22px;
+        }
+
+        .info-panel-title {
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 13px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            margin-bottom: 17px;
+        }
+
+        .info-item i {
+            color: var(--medical-green);
+            font-size: 15px;
+            margin-top: 3px;
+            width: 18px;
+        }
+
+        .info-item span {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .alert {
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+            .hospital-card-body {
+                padding: 20px;
+            }
+
+            .hospital-card-header {
+                padding: 20px;
+            }
+
+            .campaign-summary {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .action-bar {
+                align-items: stretch;
+                flex-direction: column-reverse;
+            }
+
+            .action-bar a,
+            .action-bar button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+
+        <div class="content container-fluid">
+
+            <!-- En-tête -->
+            <div class="page-header">
+                <div class="row align-items-center">
+
+                    <div class="col">
+                        <h3 class="page-title">
+                            Enregistrer un couple
+                        </h3>
+
+                        <ul class="breadcrumb">
+                            <li class="breadcrumb-item">
+                                <a href="{% url 'liste_campagnes' %}">
+                                    Campagnes
+                                </a>
+                            </li>
+
+                            <li class="breadcrumb-item active">
+                                Enregistrement d'un couple
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="col-auto">
+                        <a href="{% url 'liste_campagnes' %}"
+                           class="btn btn-medical
+                                  btn-medical-secondary">
+
+                            <i class="fa fa-arrow-left me-1"></i>
+                            Retour aux campagnes
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}
+                                alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa fa-info-circle me-2"></i>
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Fermer">
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="row g-4">
+
+                <!-- Formulaire -->
+                <div class="col-xl-8 col-lg-8">
+
+                    <div class="hospital-card">
+
+                        <div class="hospital-card-header">
+                            <h4>
+                                <i class="fa fa-users me-2"></i>
+                                Enregistrement des deux membres
+                            </h4>
+
+                            <p>
+                                Remplissez les informations des deux patients
+                                participant à la campagne.
+                            </p>
+                        </div>
+
+                        <div class="hospital-card-body">
+
+                            <!-- Résumé campagne -->
+                            <div class="campaign-summary">
+
+                                <div>
+                                    <div class="campaign-summary-title">
+                                        <i class="fa fa-bullhorn me-1"></i>
+                                        {{ campagne.nom }}
+                                    </div>
+
+                                    <div class="campaign-summary-text">
+                                        Prestation :
+                                        <strong>
+                                            {{ campagne.prestation.libelle }}
+                                        </strong>
+                                    </div>
+                                </div>
+
+                                <div class="campaign-price">
+                                    {{ campagne.prix_couple }}
+                                    {{ campagne.devise }}
+                                    <small class="d-block text-muted">
+                                        Prix couple
+                                    </small>
+                                </div>
+
+                            </div>
+
+                            {% if formset.non_form_errors %}
+                                <div class="alert alert-danger">
+                                    {% for error in formset.non_form_errors %}
+                                        <div>
+                                            <i class="fa fa-exclamation-circle me-1"></i>
+                                            {{ error }}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            <form method="POST" novalidate>
+                                {% csrf_token %}
+
+                                <!-- Obligatoire pour un formset -->
+                                {{ formset.management_form }}
+
+                                <div class="section-title">
+                                    <i class="fa fa-user-friends"></i>
+                                    <span>Informations des patients</span>
+                                </div>
+
+                                {% for form in formset %}
+
+                                    <div class="patient-card">
+
+                                        <div class="patient-card-header">
+                                            {% if forloop.counter == 1 %}
+                                                <i class="fa fa-user"></i>
+                                                <span>
+                                                    Premier membre du couple
+                                                </span>
+                                            {% else %}
+                                                <i class="fa fa-user"></i>
+                                                <span>
+                                                    Deuxième membre du couple
+                                                </span>
+                                            {% endif %}
+                                        </div>
+
+                                        <div class="patient-card-body">
+
+                                            {% if form.non_field_errors %}
+                                                <div class="alert alert-danger">
+                                                    {% for error in form.non_field_errors %}
+                                                        {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+
+                                            {% for hidden in form.hidden_fields %}
+                                                {{ hidden }}
+                                            {% endfor %}
+
+                                            <div class="row">
+
+                                                {% for field in form.visible_fields %}
+
+                                                    <div class="
+                                                        {% if field.name == 'adresse' %}
+                                                            col-md-12
+                                                        {% elif field.name == 'profession' %}
+                                                            col-md-6
+                                                        {% else %}
+                                                            col-md-6
+                                                        {% endif %}
+                                                        mb-3
+                                                    ">
+
+                                                        <label
+                                                            for="{{ field.id_for_label }}"
+                                                            class="form-label">
+
+                                                            {{ field.label }}
+
+                                                            {% if field.field.required %}
+                                                                <span class="required">
+                                                                    *
+                                                                </span>
+                                                            {% endif %}
+                                                        </label>
+
+                                                        {{ field }}
+
+                                                        {% if field.help_text %}
+                                                            <div class="form-help">
+                                                                {{ field.help_text }}
+                                                            </div>
+                                                        {% endif %}
+
+                                                        {% for error in field.errors %}
+                                                            <div class="error-message">
+                                                                <i class="fa fa-exclamation-circle"></i>
+                                                                {{ error }}
+                                                            </div>
+                                                        {% endfor %}
+
+                                                    </div>
+
+                                                {% endfor %}
+
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                {% endfor %}
+
+                                <!-- Actions -->
+                                <div class="action-bar">
+
+                                    <a href="{% url 'liste_campagnes' %}"
+                                       class="btn btn-medical
+                                              btn-medical-secondary">
+
+                                        <i class="fa fa-times me-1"></i>
+                                        Annuler
+                                    </a>
+
+                                    <button type="submit"
+                                            class="btn btn-medical
+                                                   btn-medical-primary">
+
+                                        <i class="fa fa-save me-1"></i>
+                                        Enregistrer le couple
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations complémentaires -->
+                <div class="col-xl-4 col-lg-4">
+
+                    <div class="info-panel">
+
+                        <div class="info-panel-title">
+                            <i class="fa fa-info-circle me-2"></i>
+                            Instructions
+                        </div>
+
+                        <div class="info-item">
+                            <i class="fa fa-users"></i>
+                            <span>
+                                Cette page permet d'enregistrer deux patients
+                                appartenant au même couple.
+                            </span>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="fa fa-link"></i>
+                            <span>
+                                Les deux patients seront automatiquement liés
+                                à la campagne sélectionnée.
+                            </span>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="fa fa-money-bill-wave"></i>
+                            <span>
+                                Les paiements pourront ensuite être enregistrés
+                                dans le modèle Paiement.
+                            </span>
+                        </div>
+
+                        <div class="info-item">
+                            <i class="fa fa-check-circle"></i>
+                            <span>
+                                Vérifiez attentivement les noms, téléphones
+                                et informations personnelles avant validation.
+                            </span>
+                        </div>
+
+                        <div class="info-item mb-0">
+                            <i class="fa fa-shield-alt"></i>
+                            <span>
+                                L'opération est réalisée par l'utilisateur
+                                connecté.
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% include 'back-end/includes/js.html' %}
+
+</body>
+</html>

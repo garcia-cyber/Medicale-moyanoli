@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Enregistrer un patient - Moyanoli Médicale
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --medical-blue: #126782;
+            --medical-blue-dark: #0b4d63;
+            --medical-green: #1ca68c;
+            --medical-light: #f3f8fa;
+            --medical-border: #dce8ec;
+            --text-dark: #24343b;
+            --text-muted: #72838a;
+            --danger: #dc3545;
+        }
+
+        body {
+            background: #f5f8fa;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--medical-blue-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--medical-blue);
+            text-decoration: none;
+        }
+
+        .hospital-card {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.07);
+            overflow: hidden;
+        }
+
+        .hospital-card-header {
+            background: linear-gradient(
+                135deg,
+                var(--medical-blue-dark),
+                var(--medical-blue)
+            );
+            color: #ffffff;
+            padding: 22px 28px;
+        }
+
+        .hospital-card-header h4 {
+            font-size: 19px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .hospital-card-header p {
+            font-size: 13px;
+            margin: 6px 0 0;
+            opacity: 0.85;
+        }
+
+        .hospital-card-body {
+            padding: 30px;
+        }
+
+        .campaign-current {
+            background: var(--medical-light);
+            border-left: 4px solid var(--medical-green);
+            border-radius: 7px;
+            color: var(--medical-blue-dark);
+            font-size: 14px;
+            margin-bottom: 25px;
+            padding: 14px 16px;
+        }
+
+        .campaign-current strong {
+            color: var(--medical-blue);
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 22px;
+            padding-bottom: 12px;
+        }
+
+        .section-title i {
+            color: var(--medical-green);
+            font-size: 18px;
+        }
+
+        .form-label {
+            color: var(--text-dark);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .required {
+            color: var(--danger);
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 44px;
+            border: 1px solid #d7e2e5;
+            border-radius: 7px;
+            color: var(--text-dark);
+            font-size: 14px;
+            padding: 10px 13px;
+        }
+
+        textarea.form-control {
+            min-height: 85px;
+            resize: vertical;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--medical-green);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .form-text {
+            display: block;
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .error-message i {
+            margin-right: 4px;
+        }
+
+        .info-panel {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.06);
+            padding: 22px;
+        }
+
+        .info-panel-title {
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 13px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            margin-bottom: 17px;
+        }
+
+        .info-item i {
+            color: var(--medical-green);
+            font-size: 15px;
+            margin-top: 3px;
+            width: 18px;
+        }
+
+        .info-item span {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .campaign-summary {
+            background: #f8fbfc;
+            border: 1px solid var(--medical-border);
+            border-radius: 8px;
+            margin-top: 20px;
+            padding: 16px;
+        }
+
+        .campaign-summary-title {
+            color: var(--medical-blue-dark);
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .summary-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #edf2f3;
+            color: var(--text-muted);
+            font-size: 13px;
+            padding: 9px 0;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .summary-item strong {
+            color: var(--medical-blue-dark);
+        }
+
+        .action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-top: 1px solid var(--medical-border);
+            margin-top: 30px;
+            padding-top: 22px;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 22px;
+        }
+
+        .btn-medical-primary {
+            background: var(--medical-blue);
+            color: #ffffff;
+        }
+
+        .btn-medical-primary:hover {
+            background: var(--medical-blue-dark);
+            color: #ffffff;
+        }
+
+        .btn-medical-secondary {
+            background: #eef2f3;
+            color: #53636a;
+        }
+
+        .btn-medical-secondary:hover {
+            background: #dfe7e9;
+            color: var(--text-dark);
+        }
+
+        .alert {
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+            .hospital-card-body {
+                padding: 20px;
+            }
+
+            .hospital-card-header {
+                padding: 20px;
+            }
+
+            .action-bar {
+                align-items: stretch;
+                flex-direction: column-reverse;
+            }
+
+            .action-bar a,
+            .action-bar button {
+                width: 100%;
+            }
+
+            .summary-item {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 4px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+
+        <div class="content container-fluid">
+
+            <!-- En-tête -->
+            <div class="page-header">
+
+                <div class="row align-items-center">
+
+                    <div class="col">
+
+                        <h3 class="page-title">
+                            Enregistrer un patient
+                        </h3>
+
+                        <ul class="breadcrumb">
+
+                            <li class="breadcrumb-item">
+                                <a href="{% url 'liste_campagnes' %}">
+                                    Campagnes
+                                </a>
+                            </li>
+
+                            <li class="breadcrumb-item active">
+                                Patient individuel
+                            </li>
+
+                        </ul>
+
+                    </div>
+
+                    <div class="col-auto">
+
+                        <a href="{% url 'liste_campagnes' %}"
+                           class="btn btn-medical
+                                  btn-medical-secondary">
+
+                            <i class="fa fa-list me-1"></i>
+                            Liste des campagnes
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+
+                    <div class="alert alert-{{ message.tags }}
+                                alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa fa-info-circle me-2"></i>
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Fermer">
+                        </button>
+
+                    </div>
+
+                {% endfor %}
+            {% endif %}
+
+            <div class="row g-4">
+
+                <!-- Formulaire patient -->
+                <div class="col-xl-8 col-lg-8">
+
+                    <div class="hospital-card">
+
+                        <div class="hospital-card-header">
+
+                            <h4>
+                                <i class="fa fa-user-plus me-2"></i>
+                                Enregistrer un patient
+                            </h4>
+
+                            <p>
+                                Inscription individuelle à la campagne
+                                médicale sélectionnée.
+                            </p>
+
+                        </div>
+
+                        <div class="hospital-card-body">
+
+                            <!-- Campagne sélectionnée -->
+                            <div class="campaign-current">
+
+                                <i class="fa fa-bullhorn me-2"></i>
+
+                                Campagne sélectionnée :
+                                <strong>
+                                    {{ campagne.nom }}
+                                </strong>
+
+                            </div>
+
+                            {% if form.non_field_errors %}
+
+                                <div class="alert alert-danger">
+
+                                    {% for error in form.non_field_errors %}
+                                        <div>{{ error }}</div>
+                                    {% endfor %}
+
+                                </div>
+
+                            {% endif %}
+
+                            <form method="POST" novalidate>
+
+                                {% csrf_token %}
+
+                                <!-- Identité -->
+                                <div class="section-title">
+
+                                    <i class="fa fa-id-card"></i>
+
+                                    <span>
+                                        Identité du patient
+                                    </span>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-12 mb-4">
+
+                                        <label
+                                            for="{{ form.noms.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.noms.label }}
+
+                                            {% if form.noms.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.noms }}
+
+                                        {% for error in form.noms.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.sexe.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.sexe.label }}
+
+                                            {% if form.sexe.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.sexe }}
+
+                                        {% for error in form.sexe.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.age.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.age.label }}
+
+                                            {% if form.age.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.age }}
+
+                                        {% for error in form.age.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Coordonnées -->
+                                <div class="section-title mt-3">
+
+                                    <i class="fa fa-address-book"></i>
+
+                                    <span>
+                                        Coordonnées
+                                    </span>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.telephone.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.telephone.label }}
+
+                                            {% if form.telephone.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.telephone }}
+
+                                        {% for error in form.telephone.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.adresse.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.adresse.label }}
+
+                                            {% if form.adresse.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.adresse }}
+
+                                        {% for error in form.adresse.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Situation professionnelle -->
+                                <div class="section-title mt-3">
+
+                                    <i class="fa fa-briefcase"></i>
+
+                                    <span>
+                                        Situation professionnelle
+                                    </span>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.entreprise.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.entreprise.label }}
+
+                                            {% if form.entreprise.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.entreprise }}
+
+                                        {% for error in form.entreprise.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.service.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.service.label }}
+
+                                            {% if form.service.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.service }}
+
+                                        {% for error in form.service.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.profession.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.profession.label }}
+
+                                            {% if form.profession.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.profession }}
+
+                                        {% for error in form.profession.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                    <div class="col-md-6 mb-4">
+
+                                        <label
+                                            for="{{ form.statut_p.id_for_label }}"
+                                            class="form-label">
+
+                                            {{ form.statut_p.label }}
+
+                                            {% if form.statut_p.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+
+                                        </label>
+
+                                        {{ form.statut_p }}
+
+                                        {% for error in form.statut_p.errors %}
+
+                                            <div class="error-message">
+                                                <i class="fa fa-exclamation-circle"></i>
+                                                {{ error }}
+                                            </div>
+
+                                        {% endfor %}
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Actions -->
+                                <div class="action-bar">
+
+                                    <a href="{% url 'liste_campagnes' %}"
+                                       class="btn btn-medical
+                                              btn-medical-secondary">
+
+                                        <i class="fa fa-times me-1"></i>
+                                        Annuler
+
+                                    </a>
+
+                                    <button type="submit"
+                                            class="btn btn-medical
+                                                   btn-medical-primary">
+
+                                        <i class="fa fa-save me-1"></i>
+                                        Enregistrer le patient
+
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Informations de la campagne -->
+                <div class="col-xl-4 col-lg-4">
+
+                    <div class="info-panel">
+
+                        <div class="info-panel-title">
+
+                            <i class="fa fa-info-circle me-2"></i>
+                            Informations de la campagne
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-bullhorn"></i>
+
+                            <span>
+                                Le patient sera inscrit dans la campagne :
+                                <strong>
+                                    {{ campagne.nom }}
+                                </strong>
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-list-check"></i>
+
+                            <span>
+                                Les examens inclus sont ceux associés à cette
+                                campagne médicale.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-user"></i>
+
+                            <span>
+                                Cette page est destinée à l'inscription d'un
+                                seul patient.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <i class="fa fa-users"></i>
+
+                            <span>
+                                Pour enregistrer deux patients ensemble,
+                                utilisez l'option d'inscription d'un couple.
+                            </span>
+
+                        </div>
+
+                        <div class="info-item mb-0">
+
+                            <i class="fa fa-shield-alt"></i>
+
+                            <span>
+                                Les informations enregistrées seront liées à
+                                l'utilisateur connecté.
+                            </span>
+
+                        </div>
+
+                        <div class="campaign-summary">
+
+                            <div class="campaign-summary-title">
+                                Résumé de la campagne
+                            </div>
+
+                            <div class="summary-item">
+
+                                <span>
+                                    Prix forfaitaire
+                                </span>
+
+                                <strong>
+                                    {{ campagne.prix_forfait }}
+                                </strong>
+
+                            </div>
+
+                            <div class="summary-item">
+
+                                <span>
+                                    Devise
+                                </span>
+
+                                <strong>
+                                    {{ campagne.devise }}
+                                </strong>
+
+                            </div>
+
+                            <div class="summary-item">
+
+                                <span>
+                                    Examens inclus
+                                </span>
+
+                                <strong>
+                                    {{ campagne.nombre_prestations }}
+                                </strong>
+
+                            </div>
+
+                            <div class="summary-item">
+
+                                <span>
+                                    Date de début
+                                </span>
+
+                                <strong>
+                                    {{ campagne.date_debut|date:"d/m/Y" }}
+                                </strong>
+
+                            </div>
+
+                            {% if campagne.date_fin %}
+
+                                <div class="summary-item">
+
+                                    <span>
+                                        Date de fin
+                                    </span>
+
+                                    <strong>
+                                        {{ campagne.date_fin|date:"d/m/Y" }}
+                                    </strong>
+
+                                </div>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% include 'back-end/includes/js.html' %}
+
+</body>
+</html>

@@ -4,22 +4,193 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
-    <title>Liste des Sessions - KITOKO Médicale</title>
+    <title>Liste des Sessions - Moyanoli Médicale</title>
     {% include 'back-end/includes/css.html' %}
     <link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap4.min.css">
+    <style>
+        body {
+            background-color: #f5f7fa;
+            color: #0f172a;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .page-header-bank {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 24px 0;
+            margin-bottom: 32px;
+        }
+
+        .page-title-bank {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+
+        .breadcrumb-item a {
+            color: #334155;
+        }
+
+        .breadcrumb-item.active {
+            color: #64748b;
+        }
+
+        .card-bank {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+
+        .card-header-bank {
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 16px 20px;
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 0.95rem;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .table-bank thead th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 600;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 16px;
+        }
+
+        .table-bank tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #0f172a;
+            font-size: 0.95rem;
+            vertical-align: middle;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .badge-soft-danger {
+            background-color: #fee2e2;
+            color: #991b1b;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .badge-soft-success {
+            background-color: #dcfce7;
+            color: #166534;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .badge-soft-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .btn-bank {
+            border-radius: 8px;
+            font-weight: 600;
+            padding: 8px 14px;
+            font-size: 0.9rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-bank-primary {
+            background: #0f172a;
+            color: #ffffff;
+            border: none;
+        }
+
+        .btn-bank-primary:hover {
+            background: #1e293b;
+        }
+
+        .btn-bank-light {
+            background: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+        }
+
+        .amount-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .amount-danger {
+            color: #dc2626;
+            font-weight: 700;
+        }
+
+        /* Style pour l'impression */
+        @media print {
+            .main-wrapper > .header,
+            .main-wrapper > .sidebar,
+            .page-header-bank,
+            .btn,
+            .breadcrumb,
+            .alert,
+            .no-print {
+                display: none !important;
+            }
+
+            .page-wrapper {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .card-bank {
+                border: none !important;
+                box-shadow: none !important;
+            }
+
+            #tableSessions {
+                width: 100% !important;
+                font-size: 10px !important;
+            }
+
+            #tableSessions th,
+            #tableSessions td {
+                border: 1px solid #000 !important;
+                padding: 2px 4px !important;
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="main-wrapper">
         {% include 'back-end/includes/header.html' %}
         {% include 'back-end/includes/sidebar.html' %}
-        
+
         <div class="page-wrapper">
             <div class="content container-fluid">
-                <div class="page-header">
+
+                <!-- Page Header -->
+                <div class="page-header-bank">
                     <div class="row align-items-center">
                         <div class="col">
-                            <h3 class="page-title">Sessions de Soins</h3>
-                            <ul class="breadcrumb">
+                            <h3 class="page-title-bank">
+                                <i class="fa fa-calendar-check-o me-2"></i> Sessions de soins
+                            </h3>
+                            <ul class="breadcrumb mb-0">
+                                <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Accueil</a></li>
                                 <li class="breadcrumb-item active">Suivi des paiements et soldes</li>
                             </ul>
                         </div>
@@ -27,20 +198,31 @@
                 </div>
 
                 {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
-                            {{ message }}
+                    <div class="row">
+                        <div class="col-md-12">
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
                         </div>
-                    {% endfor %}
+                    </div>
                 {% endif %}
 
                 <div class="row">
                     <div class="col-md-12">
-                        <div class="card shadow-sm">
-                            <div class="card-body">
+                        <div class="card-bank">
+                            <div class="card-header-bank">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="fa fa-list me-2"></i> Liste des sessions
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table id="tableSessions" class="table table-hover table-striped border">
-                                        <thead class="thead-light">
+                                    <table id="tableSessions" class="table table-bank table-hover mb-0">
+                                        <thead>
                                             <tr>
                                                 <th>Date</th>
                                                 <th>Patient</th>
@@ -55,39 +237,71 @@
                                         <tbody>
                                             {% for session in sessions %}
                                             <tr>
-                                                <td>{{ session.date_creation|date:"d/m/Y H:i" }}</td>
-                                                <td><h6 class="mb-0">{{ session.patient.noms }}</h6></td>
+                                                <td>
+                                                    <div>
+                                                        <strong>{{ session.date_creation|date:"d/m/Y" }}</strong>
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        <i class="fa fa-clock-o"></i> {{ session.date_creation|date:"H:i" }}
+                                                    </small>
+                                                </td>
+                                                <td>
+                                                    <h6 class="mb-0">{{ session.patient.noms }}</h6>
+                                                </td>
                                                 <td>
                                                     <ul class="list-unstyled mb-0 text-muted small">
                                                         {% for item in session.items.all %}
-                                                            <li><i class="fa fa-caret-right text-primary"></i> {{ item.prestation.libelle }} ({{ item.quantite }} x {{ item.prix_facture }} USD)</li>
+                                                            <li>
+                                                                <i class="fa fa-caret-right text-primary"></i>
+                                                                {{ item.prestation.libelle }} ({{ item.quantite }} x {{ item.prix_facture|floatformat:2 }} USD)
+                                                            </li>
                                                         {% endfor %}
                                                     </ul>
                                                 </td>
-                                                <td><strong>{{ session.total_a_payer }} USD</strong></td>
-                                                <td><span class="text-info">{{ session.total_reductions|floatformat:2 }} USD</span></td>
                                                 <td>
-                                                    {% if session.actuel_reste > 0 %}
-                                                        <span class="badge badge-soft-danger">{{ session.actuel_reste|floatformat:2 }} USD</span>
+                                                    <span class="amount-value">{{ session.total_a_payer|floatformat:2 }} USD</span>
+                                                </td>
+                                                <td>
+                                                    <span class="text-info">{{ session.total_reductions|floatformat:2 }} USD</span>
+                                                </td>
+                                                <td>
+                                                    {% if session.reste_a_payer > 0 %}
+                                                        <span class="badge-soft-danger">
+                                                            <i class="fa fa-exclamation-circle"></i>
+                                                            <span class="amount-danger">{{ session.reste_a_payer|floatformat:2 }} USD</span>
+                                                        </span>
                                                     {% else %}
-                                                        <span class="badge badge-soft-success">Soldé</span>
+                                                        <span class="badge-soft-success">
+                                                            <i class="fa fa-check-circle"></i> Soldé
+                                                        </span>
                                                     {% endif %}
                                                 </td>
                                                 <td>
-                                                    {% if session.est_payee %}
-                                                        <span class="badge badge-success">Payée</span>
+                                                    {% if session.reste_a_payer <= 0 %}
+                                                        <span class="badge-soft-success">
+                                                            <i class="fa fa-check"></i> Payée
+                                                        </span>
                                                     {% else %}
-                                                        <span class="badge badge-warning">En attente</span>
+                                                        <span class="badge-soft-warning">
+                                                            <i class="fa fa-clock"></i> En attente
+                                                        </span>
                                                     {% endif %}
                                                 </td>
                                                 <td class="text-right">
-                                                    {% if not session.est_payee %}
-                                                        <a href="{% url 'paiement_session' session.id %}" class="btn btn-primary btn-sm shadow-none">
+                                                    {% if session.reste_a_payer > 0 %}
+                                                        <a href="{% url 'paiement_session' session.id %}" class="btn btn-bank btn-bank-primary">
                                                             <i class="fa fa-money"></i> Payer
                                                         </a>
                                                     {% else %}
-                                                        <button class="btn btn-light btn-sm" disabled><i class="fa fa-check"></i> Soldé</button>
+                                                        <button class="btn btn-bank btn-bank-light" disabled>
+                                                            <i class="fa fa-check"></i> Soldé
+                                                        </button>
                                                     {% endif %}
+
+                                                    <!-- Bouton Imprimer pour chaque session -->
+                                                    <a href="{% url 'imprimer_session' session.id %}" target="_blank" class="btn btn-bank btn-bank-light">
+                                                        <i class="fa fa-print"></i>
+                                                    </a>
                                                 </td>
                                             </tr>
                                             {% endfor %}
@@ -98,6 +312,7 @@
                         </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
@@ -109,7 +324,7 @@
     <script>
         $(document).ready(function() {
             $('#tableSessions').DataTable({
-                "order": [[ 0, "desc" ]], // Tri par défaut : plus récent en premier
+                "order": [[ 0, "desc" ]],
                 "language": {
                     "search": "Rechercher un patient ou une date :",
                     "lengthMenu": "Afficher _MENU_ sessions par page",

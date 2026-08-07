@@ -795,3 +795,325 @@ class ConsultationPrenataleInline(admin.TabularInline):
     extra = 0
     fields = ['numero_consultation', 'date_prevue', 'poids', 'tension_arterielle', 'prestation', 'est_payee']
     readonly_fields = ['numero_consultation', 'date_prevue']
+
+
+
+# ===============================================================================================================================
+# ==========================================================
+# PRESTATIONS LIÉES À UNE CAMPAGNE
+# ==========================================================
+
+class CampagnePrestationInline(
+    admin.TabularInline
+):
+
+    model = CampagnePrestation
+
+    extra = 1
+
+    fields = [
+        'prestation',
+        'prix_reference',
+        'ordre',
+        'obligatoire',
+        'actif',
+    ]
+
+    readonly_fields = [
+        'prix_reference',
+    ]
+
+    ordering = [
+        'ordre',
+        'prestation__libelle',
+    ]
+
+
+# ==========================================================
+# ADMIN CAMPAGNE
+# ==========================================================
+
+@admin.register(Campagne)
+class CampagneAdmin(admin.ModelAdmin):
+
+    list_display = [
+        'nom',
+        'afficher_examens',
+        'prix_forfait_admin',
+        'devise',
+        'date_debut',
+        'date_fin',
+        'active',
+        'created_by',
+        'date_creation',
+    ]
+
+    list_filter = [
+        'active',
+        'devise',
+        'date_debut',
+        'date_fin',
+    ]
+
+    search_fields = [
+        'nom',
+        'prestation__libelle',
+        'campagne_prestations__prestation__libelle',
+    ]
+
+    ordering = [
+        '-date_debut',
+        '-date_creation',
+    ]
+
+    readonly_fields = [
+        'date_creation',
+        'date_modification',
+        'nombre_prestations_admin',
+    ]
+
+    fieldsets = (
+
+        (
+            'Informations générales',
+            {
+                'fields': (
+                    'nom',
+                    'prestation',
+                    'created_by',
+                )
+            }
+        ),
+
+        (
+            'Tarification',
+            {
+                'fields': (
+                    'prix_unitaire',
+                    'devise',
+                )
+            }
+        ),
+
+        (
+            'Période et statut',
+            {
+                'fields': (
+                    'date_debut',
+                    'date_fin',
+                    'active',
+                )
+            }
+        ),
+
+        (
+            'Informations système',
+            {
+                'fields': (
+                    'nombre_prestations_admin',
+                    'date_creation',
+                    'date_modification',
+                )
+            }
+        ),
+
+    )
+
+    inlines = [
+        CampagnePrestationInline,
+    ]
+
+    def afficher_examens(self, obj):
+
+        relations = (
+            obj.campagne_prestations
+            .filter(actif=True)
+            .select_related('prestation')
+            .order_by(
+                'ordre',
+                'prestation__libelle'
+            )
+        )
+
+        examens = [
+            relation.prestation.libelle
+            for relation in relations
+        ]
+
+        if not examens:
+            return 'Aucun examen'
+
+        return ', '.join(examens)
+
+    afficher_examens.short_description = (
+        'Examens inclus'
+    )
+
+    def prix_forfait_admin(self, obj):
+
+        return obj.prix_forfait
+
+    prix_forfait_admin.short_description = (
+        'Prix forfaitaire'
+    )
+
+    def nombre_prestations_admin(self, obj):
+
+        return obj.campagne_prestations.filter(
+            actif=True
+        ).count()
+
+    nombre_prestations_admin.short_description = (
+        'Nombre de prestations'
+    )
+
+
+# ==========================================================
+# ADMIN CAMPAGNE PRESTATION
+# ==========================================================
+
+@admin.register(CampagnePrestation)
+class CampagnePrestationAdmin(admin.ModelAdmin):
+
+    list_display = [
+        'campagne',
+        'prestation',
+        'prix_reference',
+        'ordre',
+        'obligatoire',
+        'actif',
+        'date_ajout',
+    ]
+
+    list_filter = [
+        'actif',
+        'obligatoire',
+        'campagne',
+        'prestation',
+    ]
+
+    search_fields = [
+        'campagne__nom',
+        'prestation__libelle',
+    ]
+
+    ordering = [
+        'campagne',
+        'ordre',
+        'prestation__libelle',
+    ]
+
+    readonly_fields = [
+        'prix_reference',
+        'date_ajout',
+    ]
+
+
+# ==========================================================
+# ADMIN COUPLE
+# ==========================================================
+
+@admin.register(Couple)
+class CoupleAdmin(admin.ModelAdmin):
+
+    list_display = [
+        'id',
+        'campagne',
+        'afficher_nombre_patients',
+        'afficher_statut',
+        'created_by',
+        'date_creation',
+    ]
+
+    list_filter = [
+        'campagne',
+        'date_creation',
+    ]
+
+    search_fields = [
+        'campagne__nom',
+        'created_by__username',
+    ]
+
+    ordering = [
+        '-date_creation',
+    ]
+
+    readonly_fields = [
+        'date_creation',
+        'nombre_patients_admin',
+        'statut_admin',
+    ]
+
+    fieldsets = (
+
+        (
+            'Informations du couple',
+            {
+                'fields': (
+                    'campagne',
+                    'created_by',
+                )
+            }
+        ),
+
+        (
+            'Statut',
+            {
+                'fields': (
+                    'nombre_patients_admin',
+                    'statut_admin',
+                )
+            }
+        ),
+
+        (
+            'Date de création',
+            {
+                'fields': (
+                    'date_creation',
+                )
+            }
+        ),
+
+    )
+
+    def afficher_nombre_patients(self, obj):
+
+        return obj.patients.count()
+
+    afficher_nombre_patients.short_description = (
+        'Nombre de patients'
+    )
+
+    def nombre_patients_admin(self, obj):
+
+        return obj.patients.count()
+
+    nombre_patients_admin.short_description = (
+        'Nombre de patients'
+    )
+
+    def afficher_statut(self, obj):
+
+        return (
+            'Complet'
+            if obj.est_complet()
+            else 'Incomplet'
+        )
+
+    afficher_statut.short_description = (
+        'Statut'
+    )
+
+    def statut_admin(self, obj):
+
+        return (
+            'Complet'
+            if obj.est_complet()
+            else 'Incomplet'
+        )
+
+    statut_admin.short_description = (
+        'Statut du couple'
+    )

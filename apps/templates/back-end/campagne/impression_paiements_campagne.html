@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+
+{% load static %}
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0">
+
+    <title>
+        Paiements - {{ campagne.nom }}
+    </title>
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --bg-light: #f4f7f6;
+            --border-color: #e8eeee;
+            --text-color: #2d3436;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #ffffff;
+            border-top: 8px solid var(--primary-color);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+            color: var(--text-color);
+            font-family: 'Segoe UI',
+                         Tahoma,
+                         Geneva,
+                         Verdana,
+                         sans-serif;
+            line-height: 1.5;
+            margin: 40px auto;
+            max-width: 1100px;
+            padding: 40px;
+        }
+
+        .header {
+            align-items: center;
+            border-bottom: 2px solid #eeeeee;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+        }
+
+        .logo {
+            max-width: 120px;
+        }
+
+        .hospital-info {
+            text-align: right;
+        }
+
+        .hospital-info h1 {
+            color: var(--primary-color);
+            font-size: 24px;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .hospital-info p {
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .campaign-card {
+            background: var(--bg-light);
+            border-radius: 8px;
+            display: grid;
+            gap: 20px;
+            grid-template-columns: 1fr 1fr;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        .campaign-card div strong {
+            color: var(--primary-color);
+            display: block;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .campaign-card div span {
+            display: block;
+            font-size: 1rem;
+            margin-top: 4px;
+        }
+
+        h3 {
+            border-left: 4px solid var(--primary-color);
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            margin-top: 30px;
+            padding-left: 10px;
+        }
+
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        th {
+            background: #f8f9fa;
+            border-bottom: 2px solid #eeeeee;
+            color: #636e72;
+            font-size: 0.78rem;
+            padding: 12px 10px;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        td {
+            border-bottom: 1px solid #f1f1f1;
+            padding: 12px 10px;
+            vertical-align: middle;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #fafcfc;
+        }
+
+        .beneficiary-name {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .small-text {
+            color: #777777;
+            display: block;
+            font-size: 0.78rem;
+            margin-top: 3px;
+        }
+
+        .amount {
+            color: var(--primary-color);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .remaining {
+            color: #c0392b;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-paid {
+            color: #00897b;
+            font-weight: 700;
+        }
+
+        .status-partial {
+            color: #b7791f;
+            font-weight: 700;
+        }
+
+        .invoice-number {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .signature-box {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+        }
+
+        .note-area {
+            flex: 1;
+            font-size: 0.9rem;
+            margin-right: 30px;
+        }
+
+        .stamp-area {
+            text-align: center;
+            width: 250px;
+        }
+
+        .stamp-area p {
+            font-weight: 600;
+        }
+
+        .signature-line {
+            border-top: 1px solid #333333;
+            margin-top: 45px;
+            width: 100%;
+        }
+
+        .footer {
+            border-top: 1px solid #eeeeee;
+            color: #777777;
+            font-size: 0.8rem;
+            margin-top: 40px;
+            padding-top: 12px;
+            text-align: center;
+        }
+
+        .print-button {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 5px;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 10px 25px;
+        }
+
+        .print-button:hover {
+            background: var(--primary-dark);
+        }
+
+        @media (max-width: 700px) {
+
+            body {
+                margin: 0;
+                padding: 20px;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .hospital-info {
+                text-align: left;
+            }
+
+            .campaign-card {
+                grid-template-columns: 1fr;
+            }
+
+            .signature-box {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .stamp-area {
+                width: 100%;
+            }
+
+            .table-container {
+                overflow-x: auto;
+            }
+
+        }
+
+        @media print {
+
+            body {
+                border-top: none;
+                box-shadow: none;
+                margin: 0;
+                max-width: none;
+                padding: 0;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .campaign-card {
+                background: #ffffff;
+                border: 1px solid #eeeeee;
+            }
+
+            table {
+                page-break-inside: auto;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+
+            @page {
+                margin: 10mm;
+                size: A4 landscape;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="header">
+
+        <img src="{% static 'front-end/assets/dr/logo.jpeg' %}"
+             alt="Logo Moyanoli"
+             class="logo">
+
+        <div class="hospital-info">
+
+            <h1>
+                Moyanoli
+            </h1>
+
+            <p>
+                Votre santé, notre priorité
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="campaign-card">
+
+        <div>
+
+            <strong>Campagne</strong>
+
+            <span>
+                {{ campagne.nom }}
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>Service</strong>
+
+            <span>
+                CAMPAGNE
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>Nombre de paiements</strong>
+
+            <span>
+                {{ paiements|length }}
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>Date d'impression</strong>
+
+            <span>
+                {% now "d/m/Y à H:i" %}
+            </span>
+
+        </div>
+
+    </div>
+
+    <h3>
+        Liste des paiements
+    </h3>
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>#</th>
+                    <th>Bénéficiaire</th>
+                    <th>Montant versé</th>
+                    <th>Réduction</th>
+                    <th>Reste à payer</th>
+                    <th>Statut</th>
+                    <th>Date</th>
+                    <th>Caissier</th>
+                    <th>Facture</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for paiement in paiements %}
+
+                    <tr>
+
+                        <td class="text-center">
+                            {{ forloop.counter }}
+                        </td>
+
+                        <td>
+
+                            {% if paiement.patient %}
+
+                                <span class="beneficiary-name">
+                                    {{ paiement.patient.noms }}
+                                </span>
+
+                                <span class="small-text">
+                                    {{ paiement.patient.code_patient }}
+                                </span>
+
+                            {% elif paiement.couple %}
+
+                                <span class="beneficiary-name">
+                                    Couple #{{ paiement.couple.id }}
+                                </span>
+
+                            {% else %}
+
+                                Non défini
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-right">
+
+                            <span class="amount">
+                                {{ paiement.montant_verse }}
+                                {{ paiement.devise }}
+                            </span>
+
+                        </td>
+
+                        <td class="text-right">
+
+                            {% if paiement.montant_reduction > 0 %}
+
+                                {{ paiement.montant_reduction }}
+                                {{ paiement.devise }}
+
+                            {% else %}
+
+                                0.00
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-right">
+
+                            {% if paiement.reste_a_payer > 0 %}
+
+                                <span class="remaining">
+                                    {{ paiement.reste_a_payer }}
+                                    {{ paiement.campagne.devise }}
+                                </span>
+
+                            {% else %}
+
+                                0.00
+                                {{ paiement.campagne.devise }}
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="text-center">
+
+                            {% if paiement.reste_a_payer <= 0 %}
+
+                                <span class="status-paid">
+                                    Payé
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-partial">
+                                    Partiel
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {{ paiement.date_paiement|date:"d/m/Y" }}
+
+                            <span class="small-text">
+                                {{ paiement.date_paiement|date:"H:i" }}
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            {% if paiement.caissier %}
+
+                                {{ paiement.caissier.get_full_name|default:paiement.caissier.username }}
+
+                            {% else %}
+
+                                Non défini
+
+                            {% endif %}
+
+                        </td>
+
+                        <td>
+
+                            {% if paiement.facture_obj %}
+
+                                <span class="invoice-number">
+                                    {{ paiement.facture_obj.numero_facture }}
+                                </span>
+
+                            {% else %}
+
+                                Aucune facture
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+
+                        <td colspan="9"
+                            class="text-center">
+
+                            Aucun paiement pour cette campagne.
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div class="signature-box">
+
+        <div class="note-area">
+
+            <strong>Notes :</strong>
+
+            <br>
+
+            Liste officielle des paiements enregistrés
+            pour la campagne :
+
+            <strong>
+                {{ campagne.nom }}
+            </strong>
+
+        </div>
+
+        <div class="stamp-area">
+
+            <p>
+                Signature et Cachet
+            </p>
+
+            <div class="signature-line"></div>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+
+        Document généré par Moyanoli Médicale
+
+    </div>
+
+    <div style="margin-top: 50px; text-align: center;">
+
+        <button class="no-print print-button"
+                onclick="window.print()">
+
+            Imprimer les paiements de la campagne
+
+        </button>
+
+    </div>
+
+    <script>
+
+        window.onload = function () {
+
+            setTimeout(
+                function () {
+                    window.print();
+                },
+                500
+            );
+
+        };
+
+    </script>
+
+</body>
+
+</html>

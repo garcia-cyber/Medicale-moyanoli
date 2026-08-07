@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Détail de la campagne - Moyanoli Médicale
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --medical-blue: #126782;
+            --medical-blue-dark: #0b4d63;
+            --medical-green: #1ca68c;
+            --medical-light: #f3f8fa;
+            --medical-border: #dce8ec;
+            --text-dark: #24343b;
+            --text-muted: #72838a;
+        }
+
+        body {
+            background: #f5f8fa;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--medical-blue-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--medical-blue);
+            text-decoration: none;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 17px;
+        }
+
+        .btn-primary-medical {
+            background: var(--medical-blue);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--medical-blue-dark);
+            color: #ffffff;
+        }
+
+        .btn-secondary-medical {
+            background: #eef2f3;
+            color: #53636d;
+        }
+
+        .btn-secondary-medical:hover {
+            background: #dfe7e9;
+            color: var(--text-dark);
+        }
+
+        .btn-edit-medical {
+            background: #e7a820;
+            color: #ffffff;
+        }
+
+        .btn-edit-medical:hover {
+            background: #c88b0b;
+            color: #ffffff;
+        }
+
+        .detail-card {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.06);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .detail-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(
+                135deg,
+                var(--medical-blue-dark),
+                var(--medical-blue)
+            );
+            color: #ffffff;
+            padding: 21px 25px;
+        }
+
+        .detail-card-header h4 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .detail-card-header p {
+            font-size: 13px;
+            margin: 6px 0 0;
+            opacity: 0.85;
+        }
+
+        .detail-card-body {
+            padding: 25px;
+        }
+
+        .campaign-name {
+            color: var(--medical-blue-dark);
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .campaign-id {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .status-active {
+            background: #e4f7f1;
+            border-radius: 20px;
+            color: #118467;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 12px;
+        }
+
+        .status-inactive {
+            background: #fbe9eb;
+            border-radius: 20px;
+            color: #c0394b;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 12px;
+        }
+
+        .info-item {
+            border-bottom: 1px solid #edf2f3;
+            padding: 14px 0;
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .info-label {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            color: var(--medical-blue-dark);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .info-value.price {
+            color: var(--medical-green);
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+        }
+
+        .section-title i {
+            color: var(--medical-green);
+            font-size: 18px;
+        }
+
+        .exam-card {
+            background: #f8fbfc;
+            border: 1px solid var(--medical-border);
+            border-left: 4px solid var(--medical-green);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            padding: 16px;
+        }
+
+        .exam-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .exam-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--medical-blue);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .exam-name {
+            color: var(--medical-blue-dark);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .exam-category {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .exam-category i {
+            color: var(--medical-green);
+        }
+
+        .exam-price {
+            color: var(--medical-blue-dark);
+            font-size: 13px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .empty-exams {
+            background: var(--medical-light);
+            border: 1px dashed var(--medical-border);
+            border-radius: 8px;
+            color: var(--text-muted);
+            padding: 35px 20px;
+            text-align: center;
+        }
+
+        .empty-exams i {
+            color: var(--medical-blue);
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            border-top: 1px solid var(--medical-border);
+            margin-top: 24px;
+            padding-top: 20px;
+        }
+
+        .action-right {
+            display: flex;
+            gap: 10px;
+        }
+
+        .alert {
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+            .detail-card-header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .action-bar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .action-right {
+                flex-direction: column;
+            }
+
+            .action-bar a,
+            .action-right a {
+                text-align: center;
+                width: 100%;
+            }
+
+            .exam-price {
+                margin-top: 10px;
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+
+        <div class="content container-fluid">
+
+            <!-- En-tête -->
+            <div class="page-header">
+
+                <div class="row align-items-center">
+
+                    <div class="col-md-8">
+                        <h3 class="page-title">
+                            Détail de la campagne
+                        </h3>
+
+                        <ul class="breadcrumb">
+                            <li class="breadcrumb-item">
+                                <a href="{% url 'liste_campagnes' %}">
+                                    Campagnes médicales
+                                </a>
+                            </li>
+
+                            <li class="breadcrumb-item active">
+                                Détail
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="col-md-4 text-md-end">
+                        <a href="{% url 'liste_campagnes' %}"
+                           class="btn btn-medical
+                                  btn-secondary-medical">
+
+                            <i class="fa fa-arrow-left me-1"></i>
+                            Retour à la liste
+                        </a>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}
+                                alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa fa-info-circle me-2"></i>
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Fermer">
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="row">
+
+                <!-- Informations de la campagne -->
+                <div class="col-lg-5">
+
+                    <div class="detail-card">
+
+                        <div class="detail-card-header">
+
+                            <div>
+                                <h4>
+                                    <i class="fa fa-bullhorn"></i>
+                                    Campagne médicale
+                                </h4>
+
+                                <p>
+                                    Informations générales de la campagne
+                                </p>
+                            </div>
+
+                            {% if campagne.active %}
+                                <span class="status-active">
+                                    <i class="fa fa-check-circle me-1"></i>
+                                    Active
+                                </span>
+                            {% else %}
+                                <span class="status-inactive">
+                                    <i class="fa fa-times-circle me-1"></i>
+                                    Inactive
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                        <div class="detail-card-body">
+
+                            <div class="mb-4">
+                                <div class="campaign-name">
+                                    {{ campagne.nom }}
+                                </div>
+
+                                <div class="campaign-id">
+                                    Référence : #{{ campagne.id }}
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-label">
+                                    Prix patient
+                                </div>
+
+                                <div class="info-value price">
+                                    {{ campagne.prix_unitaire }}
+                                    {{ campagne.devise }}
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-label">
+                                    Prix couple
+                                </div>
+
+                                <div class="info-value price">
+                                    {{ campagne.prix_couple }}
+                                    {{ campagne.devise }}
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-label">
+                                    Date de début
+                                </div>
+
+                                <div class="info-value">
+                                    {{ campagne.date_debut|date:"d/m/Y" }}
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-label">
+                                    Date de fin
+                                </div>
+
+                                <div class="info-value">
+
+                                    {% if campagne.date_fin %}
+                                        {{ campagne.date_fin|date:"d/m/Y" }}
+                                    {% else %}
+                                        Sans date de fin
+                                    {% endif %}
+
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-label">
+                                    Devise
+                                </div>
+
+                                <div class="info-value">
+                                    {{ campagne.devise }}
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-label">
+                                    Créée par
+                                </div>
+
+                                <div class="info-value">
+
+                                    {% if campagne.created_by %}
+                                        {{ campagne.created_by.get_full_name|default:campagne.created_by.username }}
+                                    {% else %}
+                                        Non défini
+                                    {% endif %}
+
+                                </div>
+                            </div>
+
+                            <div class="info-item">
+                                <div class="info-label">
+                                    Nombre d'examens
+                                </div>
+
+                                <div class="info-value">
+                                    {{ examens|length }} examen(s)
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Examens liés -->
+                <div class="col-lg-7">
+
+                    <div class="detail-card">
+
+                        <div class="detail-card-header">
+
+                            <div>
+                                <h4>
+                                    <i class="fa fa-list-check"></i>
+                                    Examens inclus
+                                </h4>
+
+                                <p>
+                                    Liste des examens liés à cette campagne
+                                </p>
+                            </div>
+
+                            <span class="badge bg-light text-dark">
+                                {{ examens|length }} examen(s)
+                            </span>
+
+                        </div>
+
+                        <div class="detail-card-body">
+
+                            <div class="section-title">
+                                <i class="fa fa-microscope"></i>
+                                <span>Prestations médicales</span>
+                            </div>
+
+                            {% for relation in examens %}
+
+                                <div class="exam-card">
+
+                                    <div class="row align-items-center">
+
+                                        <div class="col-auto">
+                                            <div class="exam-number">
+                                                {{ forloop.counter }}
+                                            </div>
+                                        </div>
+
+                                        <div class="col">
+
+                                            <div class="exam-name">
+                                                {{ relation.prestation.libelle }}
+                                            </div>
+
+                                            <div class="exam-category">
+                                                <i class="fa fa-folder me-1"></i>
+
+                                                {% if relation.prestation.get_categorie_display %}
+                                                    {{ relation.prestation.get_categorie_display }}
+                                                {% elif relation.prestation.categorie %}
+                                                    {{ relation.prestation.categorie }}
+                                                {% else %}
+                                                    Catégorie non définie
+                                                {% endif %}
+                                            </div>
+
+                                        </div>
+
+                                        <div class="col-md-auto">
+                                            <div class="exam-price">
+
+                                                {% if relation.prestation.prix %}
+                                                    {{ relation.prestation.prix }}
+                                                    {{ campagne.devise }}
+                                                {% else %}
+                                                    Inclus dans la campagne
+                                                {% endif %}
+
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            {% empty %}
+
+                                <div class="empty-exams">
+
+                                    <div>
+                                        <i class="fa fa-file-circle-xmark"></i>
+                                    </div>
+
+                                    <div>
+                                        Aucun examen n'est lié à cette campagne.
+                                    </div>
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Actions -->
+            <div class="detail-card">
+
+                <div class="detail-card-body">
+
+                    <div class="action-bar">
+
+                        <a href="{% url 'liste_campagnes' %}"
+                           class="btn btn-medical
+                                  btn-secondary-medical">
+
+                            <i class="fa fa-arrow-left me-1"></i>
+                            Retour
+                        </a>
+
+                        <div class="action-right">
+
+                            <a href="{% url 'modifier_campagne' campagne.id %}"
+                               class="btn btn-medical btn-edit-medical">
+
+                                <i class="fa fa-edit me-1"></i>
+                                Modifier la campagne
+                            </a>
+
+                            <a href="{% url 'enregistrer_couple' campagne.id %}"
+                               class="btn btn-medical btn-primary-medical">
+
+                                <i class="fa fa-users me-1"></i>
+                                Enregistrer un couple
+                            </a>
+
+                            <a href="{% url 'patients_campagne' campagne.id %}"
+                               class="btn btn-medical btn-primary-medical">
+
+                                <i class="fa fa-list me-1"></i>
+                                Voir les patients
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% include 'back-end/includes/js.html' %}
+
+</body>
+</html>

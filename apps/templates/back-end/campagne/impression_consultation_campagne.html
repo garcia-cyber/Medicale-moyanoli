@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+
+{% load static %}
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0">
+
+    <title>
+        Consultation - {{ consultation.patient.noms }}
+    </title>
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --bg-light: #f4f7f6;
+            --border-color: #eeeeee;
+            --text-color: #2d3436;
+            --muted-color: #636e72;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #ffffff;
+            border-top: 8px solid var(--primary-color);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+            color: var(--text-color);
+            font-family: 'Segoe UI',
+                         Tahoma,
+                         Geneva,
+                         Verdana,
+                         sans-serif;
+            line-height: 1.5;
+            margin: 40px auto;
+            max-width: 900px;
+            padding: 40px;
+        }
+
+        .header {
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+        }
+
+        .logo {
+            max-width: 120px;
+        }
+
+        .hospital-info {
+            text-align: right;
+        }
+
+        .hospital-info h1 {
+            color: var(--primary-color);
+            font-size: 24px;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .hospital-info p {
+            color: var(--muted-color);
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .document-title {
+            color: var(--primary-color);
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 25px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .patient-card {
+            background: var(--bg-light);
+            border-radius: 8px;
+            display: grid;
+            gap: 18px;
+            grid-template-columns: 1fr 1fr;
+            margin-bottom: 30px;
+            padding: 18px 20px;
+        }
+
+        .patient-card div strong {
+            color: var(--primary-color);
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .patient-card div span {
+            display: block;
+            font-size: 14px;
+            margin-top: 3px;
+        }
+
+        h3 {
+            border-left: 4px solid var(--primary-color);
+            color: var(--primary-color);
+            font-size: 17px;
+            margin-top: 30px;
+            padding-left: 10px;
+        }
+
+        table {
+            border-collapse: collapse;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        th {
+            background: #f8f9fa;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--muted-color);
+            font-size: 11px;
+            padding: 11px;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        td {
+            border-bottom: 1px solid #f1f1f1;
+            font-size: 13px;
+            padding: 11px;
+            vertical-align: top;
+        }
+
+        .exam-name {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .result-value {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        .result-observation {
+            color: var(--muted-color);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .critical-badge {
+            background: #fde8e8;
+            border-radius: 20px;
+            color: #bd3030;
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            margin-top: 5px;
+            padding: 4px 8px;
+        }
+
+        .validated-badge {
+            background: #dff5e8;
+            border-radius: 20px;
+            color: #237a43;
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 5px 9px;
+        }
+
+        .section-box {
+            background: #fbfdfd;
+            border: 1px solid #edf3f3;
+            border-radius: 7px;
+            margin-bottom: 16px;
+            padding: 15px;
+        }
+
+        .section-box strong {
+            color: var(--primary-color);
+            display: block;
+            font-size: 12px;
+            margin-bottom: 7px;
+            text-transform: uppercase;
+        }
+
+        .section-box p {
+            margin: 0;
+            min-height: 20px;
+            white-space: pre-line;
+        }
+
+        .signature-box {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 50px;
+        }
+
+        .note-area {
+            flex: 1;
+            font-size: 13px;
+            margin-right: 30px;
+        }
+
+        .stamp-area {
+            text-align: center;
+            width: 250px;
+        }
+
+        .signature-line {
+            border-top: 1px solid #333333;
+            margin-top: 45px;
+            width: 100%;
+        }
+
+        .footer {
+            border-top: 1px solid var(--border-color);
+            color: var(--muted-color);
+            font-size: 11px;
+            margin-top: 40px;
+            padding-top: 10px;
+            text-align: center;
+        }
+
+        .print-button {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 5px;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 10px 25px;
+        }
+
+        .print-button:hover {
+            background: var(--primary-dark);
+        }
+
+        @media print {
+
+            body {
+                border-top: none;
+                box-shadow: none;
+                margin: 0;
+                max-width: none;
+                padding: 0;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            @page {
+                margin: 12mm;
+                size: A4;
+            }
+
+        }
+
+        @media (max-width: 650px) {
+
+            body {
+                margin: 0;
+                padding: 20px;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .hospital-info {
+                text-align: left;
+            }
+
+            .patient-card {
+                grid-template-columns: 1fr;
+            }
+
+            .signature-box {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .stamp-area {
+                width: 100%;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- En-tête de l'hôpital -->
+    <div class="header">
+
+        <img src="{% static 'front-end/assets/dr/logo.jpeg' %}"
+             alt="Logo Moyanoli"
+             class="logo">
+
+        <div class="hospital-info">
+
+            <h1>
+                Moyanoli
+            </h1>
+
+            <p>
+                Votre santé, notre priorité
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="document-title">
+
+        Consultation médicale de campagne
+
+    </div>
+
+    <!-- Informations patient -->
+    <div class="patient-card">
+
+        <div>
+
+            <strong>
+                Patient
+            </strong>
+
+            <span>
+                {{ consultation.patient.noms }}
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>
+                Code patient
+            </strong>
+
+            <span>
+                {{ consultation.patient.code_patient }}
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>
+                Campagne
+            </strong>
+
+            <span>
+                {{ consultation.campagne.nom }}
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>
+                Date de consultation
+            </strong>
+
+            <span>
+                {{ consultation.date_consultation|date:"d/m/Y à H:i" }}
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>
+                Médecin
+            </strong>
+
+            <span>
+                {{ consultation.medecin.get_full_name|default:consultation.medecin.username }}
+            </span>
+
+        </div>
+
+        <div>
+
+            <strong>
+                Rôle
+            </strong>
+
+            <span>
+                {{ fonctionKey }}
+            </span>
+
+        </div>
+
+    </div>
+
+    <!-- Résultats -->
+    <h3>
+        Résultats des examens
+    </h3>
+
+    <table>
+
+        <thead>
+
+            <tr>
+
+                <th>
+                    Examen
+                </th>
+
+                <th>
+                    Résultat
+                </th>
+
+                <th>
+                    Unité
+                </th>
+
+                <th>
+                    Observation
+                </th>
+
+                <th>
+                    Statut
+                </th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for resultat in resultats %}
+
+                <tr>
+
+                    <td>
+
+                        <span class="exam-name">
+
+                            {{ resultat.campagne_prestation.prestation.libelle }}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        <span class="result-value">
+
+                            {{ resultat.resultat }}
+
+                        </span>
+
+                        {% if resultat.resultat_critique %}
+
+                            <span class="critical-badge">
+
+                                <i class="fa fa-exclamation-triangle"></i>
+                                Résultat critique
+
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if resultat.unite %}
+
+                            {{ resultat.unite }}
+
+                        {% else %}
+
+                            —
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        {% if resultat.observation %}
+
+                            <span class="result-observation">
+
+                                {{ resultat.observation }}
+
+                            </span>
+
+                        {% else %}
+
+                            —
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <span class="validated-badge">
+
+                            Validé
+
+                        </span>
+
+                    </td>
+
+                </tr>
+
+            {% empty %}
+
+                <tr>
+
+                    <td colspan="5">
+
+                        Aucun résultat validé pour cette consultation.
+
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <!-- Compte rendu médical -->
+    <h3>
+        Compte rendu de consultation
+    </h3>
+
+    <div class="section-box">
+
+        <strong>
+            Observation médicale
+        </strong>
+
+        <p>
+            {{ consultation.observation|default:"Aucune observation." }}
+        </p>
+
+    </div>
+
+    <div class="section-box">
+
+        <strong>
+            Diagnostic
+        </strong>
+
+        <p>
+            {{ consultation.diagnostic|default:"Aucun diagnostic renseigné." }}
+        </p>
+
+    </div>
+
+    <div class="section-box">
+
+        <strong>
+            Médicaments prescrits
+        </strong>
+
+        <p>
+            {{ consultation.medicaments|default:"Aucun médicament prescrit." }}
+        </p>
+
+    </div>
+
+    <div class="section-box">
+
+        <strong>
+            Note médicale
+        </strong>
+
+        <p>
+            {{ consultation.note|default:"Aucune note complémentaire." }}
+        </p>
+
+    </div>
+
+    <!-- Signature -->
+    <div class="signature-box">
+
+        <div class="note-area">
+
+            <strong>
+                Médecin responsable
+            </strong>
+
+            <br>
+
+            {{ consultation.medecin.get_full_name|default:consultation.medecin.username }}
+
+        </div>
+
+        <div class="stamp-area">
+
+            <p>
+                Signature et cachet
+            </p>
+
+            <div class="signature-line"></div>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+
+        Document généré par Moyanoli Médicale
+
+    </div>
+
+    <!-- Bouton impression -->
+    <div class="no-print"
+         style="margin-top: 45px; text-align: center;">
+
+        <button type="button"
+                class="print-button"
+                onclick="window.print()">
+
+            <i class="fa fa-print"></i>
+            Imprimer la consultation
+
+        </button>
+
+    </div>
+
+    <script>
+
+        window.onload = function () {
+
+            setTimeout(
+                function () {
+                    window.print();
+                },
+                500
+            );
+
+        };
+
+    </script>
+
+</body>
+
+</html>

@@ -54,12 +54,13 @@ class Fonction(models.Model):
 
 # 4. PRESTATIONS ===================================================
 class Prestation(models.Model):
+
     CATEGORIES = [
-        ('ADM', 'Administratif'), 
+        ('ADM', 'Administratif'),
         ('CONS', 'Consultation'),
-        ('LABO', 'Laboratoire'), 
-        ('SOIN', 'Soins'), 
-        ('ECHO', 'Échographie'), 
+        ('LABO', 'Laboratoire'),
+        ('SOIN', 'Soins'),
+        ('ECHO', 'Échographie'),
         ('RADIO', 'Radiologie'),
         ('SCAN', 'Scanner'),
         ('IRM', 'IRM'),
@@ -71,96 +72,167 @@ class Prestation(models.Model):
         ('OPHTA', 'Ophtalmologie'),
         ('PSY', 'Psychiatrie'),
         ('KINE', 'Rééducation / Kinésithérapie'),
-        ('MED', 'Acte Médical'),       
+        ('MED', 'Acte Médical'),
         ('CHIR', 'Acte Chirurgical'),
-        ('CONS_MAT', 'Consultation Maternité'), 
+        ('CONS_MAT', 'Consultation Maternité'),
         ('MAT', 'Forfait Maternité / Accouchement'),
         ('DIALYSE', 'Dialyse'),
+
+        # Nouvelle catégorie
+        ('CAMP', 'Campagne médicale'),
     ]
 
     libelle = models.CharField(
         max_length=200,
-        verbose_name="Libellé",
+        verbose_name='Libellé'
     )
+
     code = models.CharField(
         max_length=50,
         blank=True,
         null=True,
+        unique=True,
         verbose_name="Code de l'acte",
-        help_text="Code interne ou nomenclature (ex: HD4H, DPJ, etc.)",
+        help_text=(
+            "Code interne ou nomenclature "
+            "(exemple : HD4H, DPJ, etc.)"
+        )
     )
+
     categorie = models.CharField(
         max_length=10,
         choices=CATEGORIES,
-        verbose_name="Catégorie",
+        verbose_name='Catégorie'
     )
+
     prix = models.DecimalField(
         max_digits=10,
         decimal_places=2,
         default=Decimal('0.00'),
-        verbose_name="Prix (USD)",
+        verbose_name='Prix'
     )
 
-    # Valeurs de référence (uniquement pour le laboratoire)
+    # Pour l'instant, le prix est considéré en USD.
+    # La devise réelle du paiement sera gérée dans Paiement.
+    devise = models.CharField(
+        max_length=3,
+        choices=[
+            ('USD', 'USD'),
+            ('CDF', 'CDF'),
+        ],
+        default='USD',
+        verbose_name='Devise du prix'
+    )
+
+    # ==========================================================
+    # INFORMATIONS DE LABORATOIRE
+    # ==========================================================
+
     valeur_normale = models.CharField(
         max_length=150,
         blank=True,
-        null=True, 
-        verbose_name="Valeur Normale / Référence (Labo uniquement)",
-        help_text="Ex: 70-110 mg/dl, Négatif, etc.",
+        null=True,
+        verbose_name='Valeur normale / Référence',
+        help_text=(
+            'Utilisée principalement pour les prestations '
+            'de laboratoire. Exemple : 70-110 mg/dl.'
+        )
     )
 
-    # Durée typique de l'acte (surtout pour DIALYSE et certains actes)
+    # ==========================================================
+    # DURÉE DE LA PRESTATION
+    # ==========================================================
+
     duree_typique_minutes = models.PositiveIntegerField(
         null=True,
         blank=True,
-        verbose_name="Durée typique (min)",
-        help_text="Durée normale de réalisation de l'acte (en minutes).",
+        verbose_name='Durée typique en minutes',
+        help_text=(
+            'Durée habituelle de la prestation, notamment '
+            'pour la dialyse.'
+        )
     )
 
-    # Paramètres de référence pour la dialyse
+    # ==========================================================
+    # PARAMÈTRES DE DIALYSE
+    # ==========================================================
+
     debit_sang_reference_ml_min = models.PositiveIntegerField(
         null=True,
         blank=True,
-        verbose_name="Débit sang de référence (ml/min)",
-        help_text="Débit sanguin habituel pour cette prestation.",
+        verbose_name=(
+            'Débit sanguin de référence en ml/min'
+        )
     )
+
     debit_dialysat_reference_ml_min = models.PositiveIntegerField(
         null=True,
         blank=True,
-        verbose_name="Débit dialysat de référence (ml/min)",
+        verbose_name=(
+            'Débit dialysat de référence en ml/min'
+        )
     )
 
-    # Actif / inactif
+    # ==========================================================
+    # ÉTAT DE LA PRESTATION
+    # ==========================================================
+
     actif = models.BooleanField(
         default=True,
-        verbose_name="Actif",
-        help_text="Si décoché, la prestation n'apparaîtra plus dans les listes de sélection.",
+        verbose_name='Prestation active',
+        help_text=(
+            "Si décoché, la prestation n'apparaîtra plus "
+            "dans les listes de sélection."
+        )
     )
 
+    # ==========================================================
+    # VALIDATION
+    # ==========================================================
+
     def clean(self):
-        # Valeur normale uniquement pour LABO
+        """
+        Nettoyage et validation des données.
+        """
+
+        # Les valeurs normales sont réservées au laboratoire
         if self.categorie != 'LABO':
             self.valeur_normale = None
 
-        # Champs spécifiques dialyse uniquement pour DIALYSE
+        # Les paramètres spécifiques sont réservés à la dialyse
         if self.categorie != 'DIALYSE':
             self.duree_typique_minutes = None
             self.debit_sang_reference_ml_min = None
             self.debit_dialysat_reference_ml_min = None
 
-        # Prix cohérent
-        if self.prix < 0:
-            raise ValidationError({"prix": "Le prix ne peut pas être négatif."})
+        # Le prix ne peut pas être négatif
+        if self.prix < Decimal('0.00'):
+            raise ValidationError({
+                'prix': 'Le prix ne peut pas être négatif.'
+            })
+
+        # Le code, s'il existe, doit être propre
+        if self.code:
+            self.code = self.code.strip().upper()
+
+    # ==========================================================
+    # AFFICHAGE
+    # ==========================================================
 
     def __str__(self):
-        return f"{self.libelle} ({self.get_categorie_display()}) - {self.prix} USD"
+        return (
+            f'{self.libelle} - '
+            f'{self.get_categorie_display()} - '
+            f'{self.prix} {self.devise}'
+        )
 
     class Meta:
-        verbose_name = "Prestation"
-        verbose_name_plural = "Prestations"
-        ordering = ["categorie", "libelle"]
-
+        verbose_name = 'Prestation'
+        verbose_name_plural = 'Prestations'
+        ordering = [
+            'categorie',
+            'libelle'
+        ]
 
 # 5. SERVICE =======================================================
 class Service(models.Model):
@@ -175,9 +247,347 @@ class Service(models.Model):
         verbose_name = "Service"
         verbose_name_plural = "Services"
 
+# 
+# ======================================================== MISE EN JOUR DE CAMPAGNE 
+class Campagne(models.Model):
+
+    DEVISE_CHOICES = [
+        ('USD', 'USD'),
+        ('CDF', 'CDF'),
+    ]
+
+    nom = models.CharField(
+        max_length=150,
+        verbose_name='Nom de la campagne'
+    )
+
+    # Ancienne relation conservée temporairement
+    #
+    # Elle permet de garder les anciennes campagnes
+    # qui possédaient une seule prestation.
+    #
+    # Elle pourra être supprimée plus tard après migration
+    # des anciennes données.
+    prestation = models.ForeignKey(
+        'Prestation',
+        on_delete=models.PROTECT,
+        related_name='anciennes_campagnes',
+        null=True,
+        blank=True,
+        verbose_name='Ancienne prestation'
+    )
+
+    # Nouvelle relation :
+    # une campagne peut contenir plusieurs prestations
+    # ou plusieurs examens.
+    prestations = models.ManyToManyField(
+        'Prestation',
+        through='CampagnePrestation',
+        related_name='campagnes',
+        blank=True,
+        verbose_name='Examens et prestations inclus'
+    )
+
+    # Prix global de la campagne
+    #
+    # Exemple :
+    # Examen urine + VIH + glycémie = 300 USD
+    #
+    # Le patient seul paie 300 USD.
+    # Le couple paie également 300 USD au total.
+    prix_unitaire = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name='Prix forfaitaire de la campagne'
+    )
+
+    devise = models.CharField(
+        max_length=3,
+        choices=DEVISE_CHOICES,
+        default='USD',
+        verbose_name='Devise'
+    )
+
+    date_debut = models.DateField(
+        verbose_name='Date de début'
+    )
+
+    date_fin = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Date de fin'
+    )
+
+    active = models.BooleanField(
+        default=True,
+        verbose_name='Campagne active'
+    )
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='campagnes_creees',
+        verbose_name='Créée par'
+    )
+
+    date_creation = models.DateTimeField(
+        auto_now_add=True,
+        null=True,
+        blank=True,
+        verbose_name='Date de création'
+    )
+
+    date_modification = models.DateTimeField(
+        auto_now=True,
+        null=True,
+        blank=True,
+        verbose_name='Date de modification'
+    )
+
+    def clean(self):
+        """
+        Validation des informations de la campagne.
+        """
+
+        if (
+            self.date_debut
+            and self.date_fin
+            and self.date_fin < self.date_debut
+        ):
+            raise ValidationError({
+                'date_fin': (
+                    'La date de fin doit être supérieure '
+                    'ou égale à la date de début.'
+                )
+            })
+
+        if (
+            self.prix_unitaire is not None
+            and self.prix_unitaire < Decimal('0.00')
+        ):
+            raise ValidationError({
+                'prix_unitaire': (
+                    'Le prix de la campagne ne peut pas être négatif.'
+                )
+            })
+
+    def save(self, *args, **kwargs):
+        """
+        Enregistre la campagne.
+
+        Pour les anciennes campagnes, le prix est copié
+        depuis l'ancienne prestation.
+
+        Pour les nouvelles campagnes avec plusieurs prestations,
+        le prix doit être saisi comme un forfait global.
+        """
+
+        # Compatibilité avec l'ancien fonctionnement
+        if (
+            self.prix_unitaire is None
+            and self.prestation_id
+        ):
+            self.prix_unitaire = self.prestation.prix
+
+        super().save(*args, **kwargs)
+
+    @property
+    def prix_forfait(self):
+        """
+        Prix global de la campagne.
+
+        Ce montant ne dépend pas du nombre de patients.
+        """
+
+        return self.prix_unitaire or Decimal('0.00')
+
+    @property
+    def prix_inscription(self):
+        """
+        Prix total payé pour l'inscription.
+        """
+
+        return self.prix_forfait
+
+    @property
+    def prix_couple(self):
+        """
+        Ancien nom conservé pour les anciens templates.
+
+        Le montant ne doit pas être multiplié par deux.
+        """
+
+        return self.prix_forfait
+
+    @property
+    def nombre_prestations(self):
+        """
+        Nombre d'examens ou prestations inclus
+        dans la campagne.
+        """
+
+        return self.prestations.count()
+
+    def prestations_incluses(self):
+        """
+        Retourne les prestations incluses dans la campagne
+        dans l'ordre défini.
+        """
+
+        return (
+            self.campagne_prestations
+            .select_related('prestation')
+            .order_by('ordre', 'prestation__libelle')
+        )
+
+    def est_en_cours(self):
+        """
+        Vérifie si la campagne est active et dans sa période.
+        """
+
+        aujourd_hui = timezone.localdate()
+
+        if not self.active:
+            return False
+
+        if self.date_debut and aujourd_hui < self.date_debut:
+            return False
+
+        if self.date_fin and aujourd_hui > self.date_fin:
+            return False
+
+        return True
+
+    def __str__(self):
+        return self.nom
+
+    class Meta:
+        verbose_name = 'Campagne'
+        verbose_name_plural = 'Campagnes'
+        ordering = [
+            '-date_debut',
+            '-date_creation'
+        ]
+
+#===================================================================================================
+# 
+class CampagnePrestation(models.Model):
+
+    campagne = models.ForeignKey(
+        'Campagne',
+        on_delete=models.CASCADE,
+        related_name='campagne_prestations',
+        verbose_name='Campagne'
+    )
+
+    prestation = models.ForeignKey(
+        'Prestation',
+        on_delete=models.PROTECT,
+        related_name='prestations_campagnes',
+        verbose_name='Examen ou prestation'
+    )
+
+    prix_reference = models.DecimalField(
+        max_digits=15,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Prix de référence'
+    )
+
+    ordre = models.PositiveIntegerField(
+        default=1,
+        verbose_name="Ordre d'affichage"
+    )
+
+    obligatoire = models.BooleanField(
+        default=True,
+        verbose_name='Examen obligatoire'
+    )
+
+    actif = models.BooleanField(
+        default=True,
+        verbose_name='Examen actif dans la campagne'
+    )
+
+    date_ajout = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Date d'ajout"
+    )
+
+    def save(self, *args, **kwargs):
+
+        if (
+            self.prix_reference == Decimal('0.00')
+            and self.prestation_id
+        ):
+            self.prix_reference = (
+                self.prestation.prix or Decimal('0.00')
+            )
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return (
+            f'{self.campagne.nom} - '
+            f'{self.prestation.libelle}'
+        )
+
+    class Meta:
+        verbose_name = 'Prestation de campagne'
+        verbose_name_plural = 'Prestations de campagne'
+
+        ordering = [
+            'ordre',
+            'prestation__libelle'
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'campagne',
+                    'prestation'
+                ],
+                name='unique_prestation_par_campagne'
+            )
+        ]        
+        
+# COUPLE 
+class Couple(models.Model):
+    campagne = models.ForeignKey(
+        'Campagne',
+        on_delete=models.PROTECT,
+        related_name='couples'
+    )
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name='couples_crees'
+    )
+
+    date_creation = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    def nombre_patients(self):
+        return self.patients.count()
+
+    def est_complet(self):
+        return self.patients.count() == 2
+
+    def __str__(self):
+        return (
+            f"Couple #{self.id} - "
+            f"{self.campagne.nom}"
+        )
+
 # 6. PATIENT =======================================================
 class Patient(models.Model):
-    # 1. Choix pour le type de patient
+
     TYPE_CHOICES = [
         ('SIMPLE', 'Patient Simple'),
         ('FIDELE', 'Patient Fidèle'),
@@ -185,65 +595,237 @@ class Patient(models.Model):
     ]
 
     TYPE_P = [
-            ('NOUVEAU', 'nouveau/nouvelle'),
-            ('ANCIEN', 'ancien/ancienne'),
-            
-        ]
+        ('NOUVEAU', 'Nouveau/Nouvelle'),
+        ('ANCIEN', 'Ancien/Ancienne'),
+    ]
 
-    code_patient = models.CharField(max_length=20, unique=True, editable=False)
-    noms = models.CharField(max_length=100)
-    service = models.ForeignKey('Service', on_delete=models.PROTECT, related_name='patients', null=True)
-    sexe = models.CharField(max_length=1, choices=[('M', 'Masculin'), ('F', 'Féminin')])
-    age = models.CharField(max_length=30)
-    adresse = models.TextField()
-    telephone = models.CharField(max_length=20)
-    profession = models.CharField(max_length= 30, null = True , blank= True)  
-    
-    # 2. Gestion financière
-    type_patient = models.CharField(max_length=15, choices=TYPE_CHOICES, default='SIMPLE')
-    statut_p = models.CharField(max_length=15, choices=TYPE_P, default='NOUVEAU', null = True , blank= True)
-    a_carte_fidelite = models.BooleanField(default=False, verbose_name="Possède carte de fidélité")
-    
-    # Relation avec l'entreprise
-    entreprise = models.ForeignKey(
-        'Entreprise', 
-        on_delete=models.SET_NULL, 
-        null=True, 
-        blank=True, 
-        related_name='patients', 
-        verbose_name="Entreprise (si conventionné)"
+    SEXE_CHOICES = [
+        ('M', 'Masculin'),
+        ('F', 'Féminin'),
+    ]
+
+    POSITION_COUPLE = [
+        ('PERSONNE_1', 'Personne 1'),
+        ('PERSONNE_2', 'Personne 2'),
+    ]
+
+    code_patient = models.CharField(
+        max_length=20,
+        unique=True,
+        editable=False
     )
-    
-    fiche_payee = models.BooleanField(default=False)
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='patients_crees')
-    date_creation = models.DateTimeField(auto_now_add=True)
-    date_modification = models.DateTimeField(auto_now=True)
 
-    # --- MÉTHODES ---
+    noms = models.CharField(
+        max_length=100,
+        verbose_name='Nom complet'
+    )
+
+    service = models.ForeignKey(
+        'Service',
+        on_delete=models.PROTECT,
+        related_name='patients',
+        null=True,
+        blank=True
+    )
+
+    sexe = models.CharField(
+        max_length=1,
+        choices=SEXE_CHOICES
+    )
+
+    age = models.CharField(
+        max_length=30
+    )
+
+    adresse = models.TextField()
+
+    telephone = models.CharField(
+        max_length=20
+    )
+
+    profession = models.CharField(
+        max_length=30,
+        null=True,
+        blank=True
+    )
+
+    # ==========================================================
+    # GESTION FINANCIÈRE
+    # ==========================================================
+
+    type_patient = models.CharField(
+        max_length=15,
+        choices=TYPE_CHOICES,
+        default='SIMPLE'
+    )
+
+    statut_p = models.CharField(
+        max_length=15,
+        choices=TYPE_P,
+        default='NOUVEAU',
+        null=True,
+        blank=True
+    )
+
+    a_carte_fidelite = models.BooleanField(
+        default=False,
+        verbose_name='Possède une carte de fidélité'
+    )
+
+    # ==========================================================
+    # RELATION AVEC L'ENTREPRISE
+    # ==========================================================
+
+    entreprise = models.ForeignKey(
+        'Entreprise',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='patients',
+        verbose_name='Entreprise si conventionné'
+    )
+
+    # ==========================================================
+    # RELATION DIRECTE AVEC UNE CAMPAGNE
+    # ==========================================================
+
+    campagne = models.ForeignKey(
+        'Campagne',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='patients_inscrits',
+        verbose_name='Campagne'
+    )
+
+    # ==========================================================
+    # RELATION AVEC UN COUPLE
+    # ==========================================================
+
+    couple = models.ForeignKey(
+        'Couple',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='patients',
+        verbose_name='Couple'
+    )
+
+    position_couple = models.CharField(
+        max_length=15,
+        choices=POSITION_COUPLE,
+        null=True,
+        blank=True,
+        verbose_name='Position dans le couple'
+    )
+
+    # ==========================================================
+    # ÉTAT DU PAIEMENT DE LA FICHE
+    # ==========================================================
+
+    fiche_payee = models.BooleanField(
+        default=False
+    )
+
+    # ==========================================================
+    # UTILISATEUR ET DATES
+    # ==========================================================
+
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='patients_crees'
+    )
+
+    date_creation = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    date_modification = models.DateTimeField(
+        auto_now=True
+    )
+
+    # ==========================================================
+    # GÉNÉRATION DU CODE PATIENT
+    # ==========================================================
+
     def save(self, *args, **kwargs):
         if not self.code_patient:
             annee = timezone.now().year
-            prefixe = f"MLY-{annee}-"
-            last_patient = Patient.objects.filter(code_patient__startswith=prefixe).order_by('id').last()
-            new_id = int(last_patient.code_patient.split('-')[-1]) + 1 if last_patient else 1
-            self.code_patient = f"{prefixe}{new_id:04d}"
+            prefixe = f'MLY-{annee}-'
+
+            dernier_patient = (
+                Patient.objects
+                .filter(
+                    code_patient__startswith=prefixe
+                )
+                .order_by('-id')
+                .first()
+            )
+
+            if dernier_patient:
+                dernier_numero = int(
+                    dernier_patient.code_patient.split('-')[-1]
+                )
+                nouveau_numero = dernier_numero + 1
+            else:
+                nouveau_numero = 1
+
+            self.code_patient = (
+                f'{prefixe}{nouveau_numero:04d}'
+            )
+
         super().save(*args, **kwargs)
 
+    # ==========================================================
+    # CONSULTATIONS DU PATIENT
+    # ==========================================================
+
     def a_deja_ete_consulte(self):
-        return Consultation.objects.filter(triage__patient=self).exists()
+        return Consultation.objects.filter(
+            triage__patient=self
+        ).exists()
 
     def a_une_consultation_en_attente(self):
-        return Consultation.objects.filter(triage__patient=self, consultation_payee=False).exists()
+        return Consultation.objects.filter(
+            triage__patient=self,
+            consultation_payee=False
+        ).exists()
+
+    # ==========================================================
+    # ÉTAT ADMINISTRATIF DU PATIENT
+    # ==========================================================
 
     def est_en_regle(self):
         if not self.fiche_payee:
             return False
-        if self.a_deja_ete_consulte() and self.a_une_consultation_en_attente():
+
+        if (
+            self.a_deja_ete_consulte()
+            and self.a_une_consultation_en_attente()
+        ):
             return False
+
         return True
 
+    # ==========================================================
+    # AFFICHAGE
+    # ==========================================================
+
     def __str__(self):
-        return f"{self.noms} ({self.code_patient}) - {self.get_type_patient_display()}"
+        return (
+            f'{self.noms} '
+            f'({self.code_patient}) - '
+            f'{self.get_type_patient_display()}'
+        )
+
+    class Meta:
+        verbose_name = 'Patient'
+        verbose_name_plural = 'Patients'
+        ordering = ['-date_creation']
+
 # 
 # ====================================================================================================================
 #  mise en jour de la dialyse 
@@ -668,9 +1250,15 @@ class ParametrageSeance(models.Model):
 
 # 6. PATIENT =======================================================
 class Paiement(models.Model):
-    CURRENCY = [('USD', 'USD'), ('CDF', 'CDF')]
+
+    CURRENCY = [
+        ('USD', 'USD'),
+        ('CDF', 'CDF'),
+    ]
+
     SERVICES = [
         ('FICHE', 'Fiche'),
+        ('CAMPAGNE', 'Paiement campagne'),
         ('CONSULTATION', 'Consultation'),
         ('LABO', 'Labo'),
         ('ECHOGRAPHIE', 'Échographie'),
@@ -688,20 +1276,109 @@ class Paiement(models.Model):
         ('DIALYSE', 'Dialyse'),
         ('SEANCE_DIALYSE', 'Séance de dialyse'),
         ('CONSOMMABLE_DIALYSE', 'Consommable dialyse'),
-        ('CONS_PRENATALE', 'Consultation Prénatale'),  # ← NOUVEAU
+        ('CONS_PRENATALE', 'Consultation Prénatale'),
     ]
 
-    # Relations existantes
-    bloc_op = models.ForeignKey('BlocOperatoire', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
-    patient = models.ForeignKey('Patient', on_delete=models.CASCADE, null=True, blank=True)
-    demande_examen_externe = models.ForeignKey('DemandeExamenExterne', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
-    consultation = models.ForeignKey('Consultation', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
-    dossier_maternite = models.ForeignKey('Maternite', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
-    deces = models.ForeignKey('Deces', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
-    session = models.ForeignKey('SessionSoins', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
-    entreprise = models.ForeignKey('Entreprise', on_delete=models.CASCADE, null=True, blank=True, related_name='paiements')
-    hospitalisation = models.ForeignKey('Hospitalisation', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiements')
-    compte_rendu = models.OneToOneField('CompteRenduAccouchement', on_delete=models.SET_NULL, null=True, blank=True, related_name='paiement')
+    # ==========================================================
+    # RELATIONS EXISTANTES
+    # ==========================================================
+
+    bloc_op = models.ForeignKey(
+        'BlocOperatoire',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    patient = models.ForeignKey(
+        'Patient',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    campagne = models.ForeignKey(
+        'Campagne',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    couple = models.ForeignKey(
+        'Couple',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    demande_examen_externe = models.ForeignKey(
+        'DemandeExamenExterne',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    consultation = models.ForeignKey(
+        'Consultation',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    dossier_maternite = models.ForeignKey(
+        'Maternite',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    deces = models.ForeignKey(
+        'Deces',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    session = models.ForeignKey(
+        'SessionSoins',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    entreprise = models.ForeignKey(
+        'Entreprise',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    hospitalisation = models.ForeignKey(
+        'Hospitalisation',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiements'
+    )
+
+    compte_rendu = models.OneToOneField(
+        'CompteRenduAccouchement',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='paiement'
+    )
+
     prescription_dialyse = models.ForeignKey(
         'PrescriptionDialyse',
         on_delete=models.SET_NULL,
@@ -709,6 +1386,7 @@ class Paiement(models.Model):
         blank=True,
         related_name='paiements'
     )
+
     seance_dialyse = models.ForeignKey(
         'SeanceDialyse',
         on_delete=models.SET_NULL,
@@ -716,6 +1394,7 @@ class Paiement(models.Model):
         blank=True,
         related_name='paiements'
     )
+
     consommation_dialyse = models.ForeignKey(
         'ConsommationSeance',
         on_delete=models.SET_NULL,
@@ -724,7 +1403,6 @@ class Paiement(models.Model):
         related_name='paiements'
     )
 
-    # NOUVEAU : Lien vers consultation prénatale
     consultation_prenatale = models.ForeignKey(
         'ConsultationPrenatale',
         on_delete=models.SET_NULL,
@@ -733,130 +1411,623 @@ class Paiement(models.Model):
         related_name='paiements'
     )
 
-    # Champs existants
-    service = models.CharField(max_length=30, choices=SERVICES)
-    montant_verse = models.DecimalField(max_digits=15, decimal_places=2)
-    montant_reduction = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    devise = models.CharField(max_length=3, choices=CURRENCY, default='USD')
-    date_paiement = models.DateTimeField(default=timezone.now)
-    caissier = models.ForeignKey(User, on_delete=models.PROTECT)
+    # ==========================================================
+    # CHAMPS FINANCIERS
+    # ==========================================================
+
+    service = models.CharField(
+        max_length=30,
+        choices=SERVICES
+    )
+
+    montant_verse = models.DecimalField(
+        max_digits=15,
+        decimal_places=2
+    )
+
+    montant_reduction = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('0.00')
+    )
+
+    devise = models.CharField(
+        max_length=3,
+        choices=CURRENCY,
+        default='USD'
+    )
+
+    date_paiement = models.DateTimeField(
+        default=timezone.now
+    )
+
+    caissier = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='paiements_enregistres'
+    )
+
     reste_a_payer = models.DecimalField(
         max_digits=15,
         decimal_places=2,
         default=Decimal('0.00'),
-        verbose_name="Dette / Reste à payer"
+        verbose_name='Dette / Reste à payer'
     )
 
-    def clean(self):
-        from django.core.exceptions import ValidationError
+    # ==========================================================
+    # CONVERSION DEVISE
+    # ==========================================================
 
-        if self.service == 'DIALYSE' and not self.prescription_dialyse:
-            raise ValidationError("Le paiement de dialyse doit être lié à une prescription de dialyse.")
+    @staticmethod
+    def convertir_montant(
+        montant,
+        devise_source,
+        devise_cible
+    ):
+        """
+        Convertit un montant dans la devise de la campagne.
+        """
 
-        if self.service == 'SEANCE_DIALYSE' and not self.seance_dialyse:
-            raise ValidationError("Le paiement de séance doit être lié à une séance de dialyse.")
+        montant = (
+            montant
+            or Decimal('0.00')
+        )
 
-        if self.service == 'CONSOMMABLE_DIALYSE' and not self.consommation_dialyse:
-            raise ValidationError("Le paiement consommable doit être lié à une consommation de séance.")
+        if devise_source == devise_cible:
+            return montant
 
-        if self.service == 'CONS_PRENATALE' and not self.consultation_prenatale:
-            raise ValidationError("Le paiement de consultation prénatale doit être lié à une consultation.")
+        taux = ConfigurationHopital.get_taux()
 
-    def save(self, *args, **kwargs):
-        is_new = self.pk is None
-
-        # ==================== FICHE ====================
-        if self.service == 'FICHE':
-            # Logique existante pour FICHE
-            pass
-
-        # ==================== CONSULTATION ====================
-        if self.service == 'CONSULTATION':
-            # Logique existante pour CONSULTATION
-            pass
-
-        # ==================== MATERNITE ====================
-        if self.service == 'MATERNITE':
-            # Logique existante pour MATERNITE
-            pass
-
-        # ==================== DIALYSE ====================
-        if self.service == 'DIALYSE':
-            # Logique existante pour DIALYSE
-            pass
-
-        # ==================== SEANCE_DIALYSE ====================
-        if self.service == 'SEANCE_DIALYSE':
-            # Logique existante pour SEANCE_DIALYSE
-            pass
-
-        # ==================== CONSOMMABLE_DIALYSE ====================
-        if self.service == 'CONSOMMABLE_DIALYSE':
-            # Logique existante pour CONSOMMABLE_DIALYSE
-            pass
-
-        # ==================== HOSPITALISATION ====================
-        if self.service == 'HOSPITALISATION':
-            # Logique existante pour HOSPITALISATION
-            pass
-
-        # ==================== SESSION ====================
-        if self.service == 'SESSION':
-            # Logique existante pour SESSION
-            pass
-
-        # ==================== ENTREPRISE ====================
-        if self.service == 'ENTREPRISE':
-            # Logique existante pour ENTREPRISE
-            pass
-
-        # ==================== NOUVEAU BLOC : CONS_PRENATALE ====================
-        if self.service == 'CONS_PRENATALE' and self.consultation_prenatale:
-            cpn = self.consultation_prenatale
-            
-            # Prix de référence : via la prestation liée à la consultation
-            total_due = cpn.prestation.prix if cpn.prestation else Decimal('0.00')
-
-            # Tous les paiements liés à cette consultation (sauf celui en cours)
-            paiements_existants = cpn.paiements.exclude(pk=self.pk)
-            total_deja_verse = paiements_existants.aggregate(Sum('montant_verse'))['montant_verse__sum'] or Decimal('0.00')
-            total_deja_reduit = paiements_existants.aggregate(Sum('montant_reduction'))['montant_reduction__sum'] or Decimal('0.00')
-
-            # Calcul du reste à payer
-            self.reste_a_payer = max(
-                Decimal('0.00'),
-                total_due
-                - (total_deja_reduit + self.montant_reduction)
-                - (total_deja_verse + self.montant_verse)
+        if taux <= Decimal('0.00'):
+            raise ValidationError(
+                "Le taux de change doit être supérieur à zéro."
             )
 
-            # Mise à jour de l'état de paiement de la consultation
-            cpn.est_payee = (self.reste_a_payer <= 0)
+        if (
+            devise_source == 'USD'
+            and devise_cible == 'CDF'
+        ):
+            return montant * taux
+
+        if (
+            devise_source == 'CDF'
+            and devise_cible == 'USD'
+        ):
+            return montant / taux
+
+        return montant
+
+    # ==========================================================
+    # PAIEMENTS PRÉCÉDENTS DE LA CAMPAGNE
+    # ==========================================================
+
+    def paiements_campagne_existants(self):
+
+        paiements = Paiement.objects.filter(
+            service='CAMPAGNE',
+            campagne=self.campagne
+        ).exclude(
+            pk=self.pk
+        )
+
+        if self.patient_id:
+
+            return paiements.filter(
+                patient=self.patient,
+                couple__isnull=True
+            )
+
+        if self.couple_id:
+
+            return paiements.filter(
+                couple=self.couple,
+                patient__isnull=True
+            )
+
+        return paiements.none()
+
+    # ==========================================================
+    # TOTAL DÉJÀ PAYÉ
+    # ==========================================================
+
+    def total_deja_paye_campagne(self):
+
+        if not self.campagne:
+            return Decimal('0.00')
+
+        total = Decimal('0.00')
+
+        paiements = (
+            self.paiements_campagne_existants()
+            .only(
+                'montant_verse',
+                'montant_reduction',
+                'devise'
+            )
+        )
+
+        for paiement in paiements:
+
+            montant_verse = (
+                self.convertir_montant(
+                    paiement.montant_verse,
+                    paiement.devise,
+                    self.campagne.devise
+                )
+            )
+
+            montant_reduction = (
+                self.convertir_montant(
+                    paiement.montant_reduction,
+                    paiement.devise,
+                    self.campagne.devise
+                )
+            )
+
+            total += montant_verse
+            total += montant_reduction
+
+        return total
+
+    # ==========================================================
+    # MONTANT ACTUEL
+    # ==========================================================
+
+    def montant_actuel_campagne(self):
+
+        if not self.campagne:
+            return Decimal('0.00')
+
+        montant_verse = (
+            self.convertir_montant(
+                self.montant_verse,
+                self.devise,
+                self.campagne.devise
+            )
+        )
+
+        montant_reduction = (
+            self.convertir_montant(
+                self.montant_reduction,
+                self.devise,
+                self.campagne.devise
+            )
+        )
+
+        return (
+            montant_verse
+            + montant_reduction
+        )
+
+    # ==========================================================
+    # VALIDATION
+    # ==========================================================
+
+    def clean(self):
+
+        erreurs = {}
+
+        # Paiement de campagne
+        if self.service == 'CAMPAGNE':
+
+            if not self.campagne:
+
+                erreurs['campagne'] = (
+                    "Le paiement de campagne doit être "
+                    "lié à une campagne."
+                )
+
+            if not self.patient and not self.couple:
+
+                erreurs['patient'] = (
+                    "Le paiement de campagne doit être "
+                    "lié à un patient ou à un couple."
+                )
+
+            if self.patient and self.couple:
+
+                erreurs['patient'] = (
+                    "Le paiement ne peut pas être lié "
+                    "à un patient et à un couple en même temps."
+                )
+
+            if (
+                self.patient
+                and self.patient.couple_id
+            ):
+
+                erreurs['patient'] = (
+                    "Ce patient appartient à un couple. "
+                    "Le paiement doit être effectué au niveau du couple."
+                )
+
+            if self.montant_verse < Decimal('0.00'):
+
+                erreurs['montant_verse'] = (
+                    "Le montant versé ne peut pas être négatif."
+                )
+
+            if self.montant_reduction < Decimal('0.00'):
+
+                erreurs['montant_reduction'] = (
+                    "La réduction ne peut pas être négative."
+                )
+
+            if self.campagne:
+
+                montant_campagne = (
+                    self.campagne.prix_forfait
+                )
+
+                total_deja_paye = (
+                    self.total_deja_paye_campagne()
+                )
+
+                montant_actuel = (
+                    self.montant_actuel_campagne()
+                )
+
+                total_apres_paiement = (
+                    total_deja_paye
+                    + montant_actuel
+                )
+
+                if total_apres_paiement > montant_campagne:
+
+                    reste_actuel = max(
+                        Decimal('0.00'),
+                        montant_campagne - total_deja_paye
+                    )
+
+                    erreurs['montant_verse'] = (
+                        "Le montant dépasse le reste à payer. "
+                        f"Reste autorisé : {reste_actuel} "
+                        f"{self.campagne.devise}."
+                    )
+
+        # Paiement de dialyse
+        if self.service == 'DIALYSE':
+
+            if not self.prescription_dialyse:
+
+                erreurs['prescription_dialyse'] = (
+                    "Le paiement de dialyse doit être lié "
+                    "à une prescription de dialyse."
+                )
+
+        # Paiement d'une séance de dialyse
+        if self.service == 'SEANCE_DIALYSE':
+
+            if not self.seance_dialyse:
+
+                erreurs['seance_dialyse'] = (
+                    "Le paiement de séance doit être lié "
+                    "à une séance de dialyse."
+                )
+
+        # Paiement d'un consommable de dialyse
+        if self.service == 'CONSOMMABLE_DIALYSE':
+
+            if not self.consommation_dialyse:
+
+                erreurs['consommation_dialyse'] = (
+                    "Le paiement consommable doit être lié "
+                    "à une consommation de séance."
+                )
+
+        # Paiement consultation prénatale
+        if self.service == 'CONS_PRENATALE':
+
+            if not self.consultation_prenatale:
+
+                erreurs['consultation_prenatale'] = (
+                    "Le paiement de consultation prénatale "
+                    "doit être lié à une consultation."
+                )
+
+        # Montants généraux
+        if self.montant_verse < Decimal('0.00'):
+
+            erreurs['montant_verse'] = (
+                "Le montant versé ne peut pas être négatif."
+            )
+
+        if self.montant_reduction < Decimal('0.00'):
+
+            erreurs['montant_reduction'] = (
+                "La réduction ne peut pas être négative."
+            )
+
+        if erreurs:
+            raise ValidationError(erreurs)
+
+    # ==========================================================
+    # CALCUL DU RESTE À PAYER POUR UNE CAMPAGNE
+    # ==========================================================
+
+    def calculer_reste_campagne(self):
+
+        if (
+            self.service != 'CAMPAGNE'
+            or not self.campagne
+        ):
+            return Decimal('0.00')
+
+        montant_campagne = (
+            self.campagne.prix_forfait
+        )
+
+        total_deja_paye = (
+            self.total_deja_paye_campagne()
+        )
+
+        montant_actuel = (
+            self.montant_actuel_campagne()
+        )
+
+        reste = (
+            montant_campagne
+            - total_deja_paye
+            - montant_actuel
+        )
+
+        return max(
+            Decimal('0.00'),
+            reste
+        )
+
+    # ==========================================================
+    # MISE À JOUR DE LA FICHE PATIENT
+    # ==========================================================
+
+    def mettre_a_jour_fiche_patient(self):
+
+        if (
+            self.service != 'CAMPAGNE'
+            or self.reste_a_payer > Decimal('0.00')
+        ):
+            return
+
+        # Paiement d'un patient individuel
+        if self.patient:
+
+            self.patient.fiche_payee = True
+
+            self.patient.save(
+                update_fields=[
+                    'fiche_payee'
+                ]
+            )
+
+        # Paiement d'un couple
+        elif self.couple:
+
+            self.couple.patients.update(
+                fiche_payee=True
+            )
+
+    # ==========================================================
+    # ENREGISTREMENT
+    # ==========================================================
+
+    def save(self, *args, **kwargs):
+
+        is_new = self.pk is None
+
+        # ======================================================
+        # FICHE
+        # ======================================================
+
+        if self.service == 'FICHE':
+
+            # Garde ici ta logique existante pour FICHE
+            pass
+
+        # ======================================================
+        # CAMPAGNE
+        # ======================================================
+
+        if (
+            self.service == 'CAMPAGNE'
+            and self.campagne
+            and (
+                self.patient
+                or self.couple
+            )
+        ):
+
+            self.reste_a_payer = (
+                self.calculer_reste_campagne()
+            )
+
+        # ======================================================
+        # CONSULTATION
+        # ======================================================
+
+        if self.service == 'CONSULTATION':
+
+            # Garde ici ta logique existante
+            # pour CONSULTATION
+            pass
+
+        # ======================================================
+        # MATERNITE
+        # ======================================================
+
+        if self.service == 'MATERNITE':
+
+            # Garde ici ta logique existante
+            # pour MATERNITE
+            pass
+
+        # ======================================================
+        # DIALYSE
+        # ======================================================
+
+        if self.service == 'DIALYSE':
+
+            # Garde ici ta logique existante
+            # pour DIALYSE
+            pass
+
+        # ======================================================
+        # SEANCE DIALYSE
+        # ======================================================
+
+        if self.service == 'SEANCE_DIALYSE':
+
+            # Garde ici ta logique existante
+            # pour SEANCE_DIALYSE
+            pass
+
+        # ======================================================
+        # CONSOMMABLE DIALYSE
+        # ======================================================
+
+        if self.service == 'CONSOMMABLE_DIALYSE':
+
+            # Garde ici ta logique existante
+            # pour CONSOMMABLE_DIALYSE
+            pass
+
+        # ======================================================
+        # HOSPITALISATION
+        # ======================================================
+
+        if self.service == 'HOSPITALISATION':
+
+            # Garde ici ta logique existante
+            # pour HOSPITALISATION
+            pass
+
+        # ======================================================
+        # ENTREPRISE
+        # ======================================================
+
+        if self.service == 'ENTREPRISE':
+
+            # Garde ici ta logique existante
+            # pour ENTREPRISE
+            pass
+
+        # ======================================================
+        # CONSULTATION PRÉNATALE
+        # ======================================================
+
+        if (
+            self.service == 'CONS_PRENATALE'
+            and self.consultation_prenatale
+        ):
+
+            cpn = self.consultation_prenatale
+
+            if cpn.prestation:
+
+                total_due = (
+                    cpn.prestation.prix
+                    or Decimal('0.00')
+                )
+
+            else:
+
+                total_due = Decimal('0.00')
+
+            paiements_existants = (
+                cpn.paiements
+                .exclude(pk=self.pk)
+            )
+
+            total_deja_verse = (
+                paiements_existants.aggregate(
+                    total=Sum('montant_verse')
+                )['total']
+                or Decimal('0.00')
+            )
+
+            total_deja_reduit = (
+                paiements_existants.aggregate(
+                    total=Sum('montant_reduction')
+                )['total']
+                or Decimal('0.00')
+            )
+
+            total_paye_actuel = (
+                total_deja_verse
+                + self.montant_verse
+                + total_deja_reduit
+                + self.montant_reduction
+            )
+
+            self.reste_a_payer = max(
+                Decimal('0.00'),
+                total_due - total_paye_actuel
+            )
+
+            cpn.est_payee = (
+                self.reste_a_payer
+                <= Decimal('0.00')
+            )
+
             if cpn.est_payee:
+
                 cpn.date_paiement = timezone.now()
                 cpn.mode_paiement = self.devise
-            cpn.save(update_fields=['est_payee', 'date_paiement', 'mode_paiement'])
-        # =======================================================================
+
+            cpn.save(
+                update_fields=[
+                    'est_payee',
+                    'date_paiement',
+                    'mode_paiement',
+                ]
+            )
+
+        # ======================================================
+        # ENREGISTREMENT DU PAIEMENT
+        # ======================================================
 
         super().save(*args, **kwargs)
 
-        # Création facture
+        # ======================================================
+        # MISE À JOUR DU PATIENT OU DU COUPLE
+        # ======================================================
+
+        self.mettre_a_jour_fiche_patient()
+
+        # ======================================================
+        # CRÉATION DE LA FACTURE
+        # ======================================================
+
         if is_new:
-            from .models import Facture
+
             Facture.objects.create(
                 paiement=self,
-                numero_facture=f"FAC-{timezone.now().strftime('%y%m%d')}-{self.id}"
+                numero_facture=(
+                    f'FAC-'
+                    f'{timezone.now().strftime("%y%m%d")}-'
+                    f'{self.id}'
+                )
             )
 
+    # ==========================================================
+    # AFFICHAGE
+    # ==========================================================
+
     def __str__(self):
-        return f"{self.service} - {self.montant_verse} {self.devise}"
+
+        return (
+            f'{self.service} - '
+            f'{self.montant_verse} '
+            f'{self.devise}'
+        )
 
     class Meta:
-        verbose_name = "Paiement"
-        verbose_name_plural = "Paiements"
-        ordering = ["-date_paiement"]
 
+        verbose_name = 'Paiement'
+        verbose_name_plural = 'Paiements'
 
+        ordering = [
+            '-date_paiement'
+        ]
 # 8. FACTURE =======================================================
 class Facture(models.Model):
     paiement = models.OneToOneField(Paiement, on_delete=models.CASCADE, related_name='facture_liee')
@@ -2632,3 +3803,213 @@ class SuiviJournalier(models.Model):
 
     def __str__(self):
         return f"Suivi médical de {self.hospitalisation.patient.noms} le {self.date_suivi.strftime('%d/%m/%Y')}"
+
+
+# ======================================================================================================================================
+# ======================================================================================================================================
+class ResultatCampagne(models.Model):
+
+    STATUT_EN_ATTENTE = 'EN_ATTENTE'
+    STATUT_EN_COURS = 'EN_COURS'
+    STATUT_TERMINE = 'TERMINE'
+    STATUT_VALIDE = 'VALIDE'
+
+    STATUTS = [
+        (
+            STATUT_EN_ATTENTE,
+            'En attente'
+        ),
+        (
+            STATUT_EN_COURS,
+            'En cours'
+        ),
+        (
+            STATUT_TERMINE,
+            'Terminé'
+        ),
+        (
+            STATUT_VALIDE,
+            'Validé'
+        ),
+    ]
+
+    campagne = models.ForeignKey(
+        'Campagne',
+        on_delete=models.CASCADE,
+        related_name='resultats_campagne',
+        verbose_name='Campagne'
+    )
+
+    campagne_prestation = models.ForeignKey(
+        'CampagnePrestation',
+        on_delete=models.PROTECT,
+        related_name='resultats',
+        verbose_name='Prestation de campagne'
+    )
+
+    patient = models.ForeignKey(
+        'Patient',
+        on_delete=models.CASCADE,
+        related_name='resultats_campagne',
+        verbose_name='Patient'
+    )
+
+    resultat = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name='Résultat'
+    )
+
+    unite = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name='Unité'
+    )
+
+    observation = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name='Observation'
+    )
+
+    statut = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default=STATUT_EN_ATTENTE,
+        verbose_name='Statut'
+    )
+
+    technicien = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='resultats_campagne_saisis',
+        verbose_name='Technicien'
+    )
+
+    date_saisie = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Date de saisie'
+    )
+
+    date_validation = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Date de validation'
+    )
+
+    valide_par = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='resultats_campagne_valides',
+        verbose_name='Validé par'
+    )
+
+    def __str__(self):
+
+        return (
+            f'{self.patient.noms} - '
+            f'{self.campagne_prestation.prestation.libelle}'
+        )
+
+    class Meta:
+
+        verbose_name = 'Résultat de campagne'
+        verbose_name_plural = 'Résultats de campagne'
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'patient',
+                    'campagne',
+                    'campagne_prestation'
+                ],
+                name='unique_resultat_patient_campagne_prestation'
+            )
+        ]
+
+
+# ===================================================================================================================
+class ConsultationCampagne(models.Model):
+
+    patient = models.ForeignKey(
+        'Patient',
+        on_delete=models.CASCADE,
+        related_name='consultations_campagne',
+        verbose_name='Patient'
+    )
+
+    campagne = models.ForeignKey(
+        'Campagne',
+        on_delete=models.PROTECT,
+        related_name='consultations_campagne',
+        verbose_name='Campagne'
+    )
+
+    medecin = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='consultations_campagne_medecin',
+        verbose_name='Médecin'
+    )
+
+    date_consultation = models.DateTimeField(
+        default=timezone.now,
+        verbose_name='Date de consultation'
+    )
+
+    observation = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name='Observation médicale'
+    )
+
+    diagnostic = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name='Diagnostic'
+    )
+
+    medicaments = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name='Médicaments prescrits'
+    )
+
+    note = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name='Note médicale'
+    )
+
+    def __str__(self):
+
+        return (
+            f'Consultation campagne - '
+            f'{self.patient.noms} - '
+            f'{self.campagne.nom}'
+        )
+
+    class Meta:
+
+        verbose_name = 'Consultation campagne'
+        verbose_name_plural = 'Consultations campagne'
+
+        ordering = [
+            '-date_consultation'
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'patient',
+                    'campagne',
+                ],
+                name='unique_consultation_campagne_patient'
+            )
+        ]

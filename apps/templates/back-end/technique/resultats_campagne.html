@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+
+{% load static %}
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Historique des résultats de campagnes
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --secondary-color: #1ca68c;
+            --bg-light: #f4f8f8;
+            --border-color: #dce8e8;
+            --text-dark: #263238;
+            --text-muted: #78909c;
+        }
+
+        body {
+            background: #f5f8f9;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--primary-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .welcome-card {
+            align-items: center;
+            background: linear-gradient(
+                135deg,
+                var(--primary-color),
+                var(--primary-dark)
+            );
+            border-radius: 12px;
+            box-shadow: 0 5px 18px rgba(0, 96, 100, 0.18);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding: 25px;
+        }
+
+        .welcome-card h4 {
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0 0 7px;
+        }
+
+        .welcome-card p {
+            font-size: 14px;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 12px;
+            margin-top: 12px;
+            padding: 6px 12px;
+        }
+
+        .welcome-icon {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            font-size: 34px;
+            height: 70px;
+            justify-content: center;
+            width: 70px;
+        }
+
+        .summary-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 96, 100, 0.05);
+            padding: 18px;
+        }
+
+        .summary-icon {
+            color: var(--secondary-color);
+            float: right;
+            font-size: 24px;
+        }
+
+        .summary-title {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .summary-value {
+            color: var(--primary-dark);
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .history-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.06);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .history-header {
+            align-items: center;
+            background: #f4fafa;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            padding: 18px 22px;
+        }
+
+        .patient-information {
+            align-items: center;
+            display: flex;
+            gap: 13px;
+        }
+
+        .patient-avatar {
+            align-items: center;
+            background: #dff3f0;
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: flex;
+            font-size: 20px;
+            height: 45px;
+            justify-content: center;
+            width: 45px;
+        }
+
+        .patient-name {
+            color: var(--primary-dark);
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .patient-code {
+            color: var(--text-muted);
+            display: block;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .campaign-name {
+            color: var(--primary-color);
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .history-date {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .history-actions {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .validated-badge {
+            background: #dff5e8;
+            border-radius: 20px;
+            color: #237a43;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 10px;
+            white-space: nowrap;
+        }
+
+        .btn-consultation {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 7px;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 9px 13px;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-consultation:hover {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .history-body {
+            padding: 20px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .result-table {
+            margin-bottom: 0;
+            width: 100%;
+        }
+
+        .result-table thead th {
+            background: #f8fafa;
+            border-bottom: 2px solid var(--border-color);
+            color: var(--primary-dark);
+            font-size: 11px;
+            padding: 13px 12px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .result-table tbody td {
+            border-color: #edf2f2;
+            color: #53666d;
+            font-size: 13px;
+            padding: 14px 12px;
+            vertical-align: middle;
+        }
+
+        .result-table tbody tr:hover {
+            background: #fbfdfd;
+        }
+
+        .exam-name {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .result-value {
+            color: var(--primary-color);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .result-observation {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .validated-by {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .status-badge {
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 10px;
+            white-space: nowrap;
+        }
+
+        .status-valide {
+            background: #dff5e8;
+            color: #237a43;
+        }
+
+        .critical-badge {
+            background: #fde8e8;
+            border-radius: 20px;
+            color: #bd3030;
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            margin-top: 4px;
+            padding: 4px 8px;
+        }
+
+        .empty-box {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 75px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            align-items: center;
+            background: var(--bg-light);
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: inline-flex;
+            font-size: 30px;
+            height: 75px;
+            justify-content: center;
+            margin-bottom: 18px;
+            width: 75px;
+        }
+
+        .empty-box h5 {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+
+        .empty-box p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+
+            .welcome-card {
+                align-items: flex-start;
+                gap: 20px;
+            }
+
+            .welcome-icon {
+                flex-shrink: 0;
+                height: 55px;
+                width: 55px;
+            }
+
+            .history-header {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .history-actions {
+                justify-content: flex-start;
+                width: 100%;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="main-wrapper">
+
+        {% include 'back-end/includes/header.html' %}
+
+        {% include 'back-end/includes/sidebar.html' %}
+
+        <div class="page-wrapper">
+
+            <div class="content container-fluid">
+
+                <!-- En-tête -->
+                <div class="page-header">
+
+                    <div class="row align-items-center">
+
+                        <div class="col">
+
+                            <h3 class="page-title">
+                                Historique des résultats
+                            </h3>
+
+                            <ul class="breadcrumb">
+
+                                <li class="breadcrumb-item">
+
+                                    <a href="#">
+                                        Tableau de bord
+                                    </a>
+
+                                </li>
+
+                                <li class="breadcrumb-item active">
+
+                                    Résultats de campagnes
+
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Message de bienvenue -->
+                <div class="welcome-card">
+
+                    <div>
+
+                        <h4>
+                            Résultats des campagnes
+                        </h4>
+
+                        <p>
+                            Consultez les résultats validés par les techniciens
+                            avant de passer à la consultation.
+                        </p>
+
+                        <span class="role-badge">
+
+                            <i class="fa fa-user-md me-1"></i>
+                            {{ fonctionKey }}
+
+                        </span>
+
+                    </div>
+
+                    <div class="welcome-icon">
+
+                        <i class="fa fa-file-medical"></i>
+
+                    </div>
+
+                </div>
+
+                <!-- Statistiques -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-4">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-users summary-icon"></i>
+
+                            <div class="summary-title">
+                                Patients avec résultats
+                            </div>
+
+                            <div class="summary-value">
+                                {{ historiques|length }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-flask summary-icon"></i>
+
+                            <div class="summary-title">
+                                Historique disponible
+                            </div>
+
+                            <div class="summary-value">
+                                Campagnes
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="summary-card">
+
+                            <i class="fa fa-check-circle summary-icon"></i>
+
+                            <div class="summary-title">
+                                Statut des résultats
+                            </div>
+
+                            <div class="summary-value"
+                                 style="font-size: 17px;">
+
+                                Validés
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Titre -->
+                <div class="mb-3">
+
+                    <h4 style="color: var(--primary-dark);">
+
+                        Liste des résultats disponibles
+
+                    </h4>
+
+                    <span class="text-muted small">
+
+                        Les résultats ci-dessous ont été validés
+                        par le technicien.
+
+                    </span>
+
+                </div>
+
+                <!-- Historique -->
+                {% for historique in historiques %}
+
+                    <div class="history-card">
+
+                        <!-- Patient et campagne -->
+                        <div class="history-header">
+
+                            <div class="patient-information">
+
+                                <div class="patient-avatar">
+
+                                    <i class="fa fa-user"></i>
+
+                                </div>
+
+                                <div>
+
+                                    <div class="patient-name">
+
+                                        {{ historique.patient.noms }}
+
+                                    </div>
+
+                                    <span class="patient-code">
+
+                                        Code patient :
+                                        {{ historique.patient.code_patient }}
+
+                                    </span>
+
+                                    <span class="campaign-name">
+
+                                        <i class="fa fa-flag me-1"></i>
+
+                                        Campagne :
+                                        {{ historique.campagne.nom }}
+
+                                    </span>
+
+                                    {% if historique.date_dernier_resultat %}
+
+                                        <span class="history-date">
+
+                                            Dernière validation :
+                                            {{ historique.date_dernier_resultat|date:"d/m/Y à H:i" }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                            <div class="history-actions">
+
+                                <span class="validated-badge">
+
+                                    <i class="fa fa-check-double me-1"></i>
+                                    Résultats validés
+
+                                </span>
+
+                                <a href="{% url 'medecin_consultation_campagne' historique.campagne.id historique.patient.id %}"
+                                   class="btn-consultation">
+
+                                    <i class="fa fa-stethoscope me-1"></i>
+                                    Faire la consultation
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Résultats -->
+                        <div class="history-body">
+
+                            <div class="table-responsive">
+
+                                <table class="table result-table">
+
+                                    <thead>
+
+                                        <tr>
+
+                                            <th>
+                                                #
+                                            </th>
+
+                                            <th>
+                                                Examen
+                                            </th>
+
+                                            <th>
+                                                Résultat
+                                            </th>
+
+                                            <th>
+                                                Unité
+                                            </th>
+
+                                            <th>
+                                                Observation
+                                            </th>
+
+                                            <th>
+                                                Validé par
+                                            </th>
+
+                                            <th>
+                                                Statut
+                                            </th>
+
+                                        </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                        {% for resultat in historique.resultats %}
+
+                                            <tr>
+
+                                                <td>
+                                                    {{ forloop.counter }}
+                                                </td>
+
+                                                <td>
+
+                                                    <span class="exam-name">
+
+                                                        {{ resultat.campagne_prestation.prestation.libelle }}
+
+                                                    </span>
+
+                                                </td>
+
+                                                <td>
+
+                                                    <span class="result-value">
+
+                                                        {{ resultat.resultat }}
+
+                                                    </span>
+
+                                                    {% if resultat.resultat_critique %}
+
+                                                        <span class="critical-badge">
+
+                                                            <i class="fa fa-exclamation-triangle me-1"></i>
+                                                            Résultat critique
+
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <td>
+
+                                                    {% if resultat.unite %}
+
+                                                        {{ resultat.unite }}
+
+                                                    {% else %}
+
+                                                        <span class="text-muted">
+                                                            —
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <td>
+
+                                                    {% if resultat.observation %}
+
+                                                        <span class="result-observation">
+
+                                                            {{ resultat.observation }}
+
+                                                        </span>
+
+                                                    {% else %}
+
+                                                        <span class="text-muted">
+
+                                                            Aucune observation
+
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <td>
+
+                                                    {% if resultat.valide_par %}
+
+                                                        {{ resultat.valide_par.get_full_name|default:resultat.valide_par.username }}
+
+                                                    {% else %}
+
+                                                        <span class="text-muted">
+                                                            Non défini
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                    {% if resultat.date_validation %}
+
+                                                        <span class="validated-by">
+
+                                                            {{ resultat.date_validation|date:"d/m/Y à H:i" }}
+
+                                                        </span>
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                                <td>
+
+                                                    <span class="status-badge status-valide">
+
+                                                        <i class="fa fa-check-circle me-1"></i>
+                                                        Validé
+
+                                                    </span>
+
+                                                </td>
+
+                                            </tr>
+
+                                        {% empty %}
+
+                                            <tr>
+
+                                                <td colspan="7"
+                                                    class="text-center text-muted">
+
+                                                    Aucun résultat disponible.
+
+                                                </td>
+
+                                            </tr>
+
+                                        {% endfor %}
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="empty-box">
+
+                        <div class="empty-icon">
+
+                            <i class="fa fa-file-medical"></i>
+
+                        </div>
+
+                        <h5>
+                            Aucun résultat disponible
+                        </h5>
+
+                        <p>
+
+                            Aucun résultat de campagne validé
+                            n'est encore disponible pour le médecin.
+
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+
+</body>
+
+</html>

@@ -4,6 +4,7 @@ from .models import *
 from django.core.exceptions import ValidationError
 from django.forms import inlineformset_factory
 from datetime import date
+from django.forms import modelformset_factory
 
 # creation du formulaire d'authentification
 # ==========================================
@@ -573,23 +574,135 @@ class LotPharmacieForm(forms.ModelForm):
 #
 # 
 class PatientForm(forms.ModelForm):
+
     class Meta:
         model = Patient
-        fields = ['noms', 'sexe', 'age', 'adresse', 'telephone', 'entreprise', 'service','profession','statut_p']
+
+        fields = [
+            'noms',
+            'sexe',
+            'age',
+            'adresse',
+            'telephone',
+            'entreprise',
+            'service',
+            'profession',
+            'statut_p',
+        ]
+
         widgets = {
-            'noms': forms.TextInput(attrs={'class': 'form-control'}),
-            'sexe': forms.Select(attrs={'class': 'form-control'}),
-            'age': forms.TextInput(attrs={'class': 'form-control'}),
-            'adresse': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
-            'telephone': forms.TextInput(attrs={'class': 'form-control'}),
-            'profession': forms.TextInput(attrs={'class': 'form-control'}),
-            'entreprise': forms.Select(attrs={'class': 'form-control'}),
-            'service': forms.Select(attrs={'class': 'form-control'}), 
+            'noms': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Nom complet du patient'
+            }),
+
+            'sexe': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+
+            'age': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Âge du patient'
+            }),
+
+            'adresse': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 2,
+                'placeholder': 'Adresse du patient'
+            }),
+
+            'telephone': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Numéro de téléphone'
+            }),
+
+            'entreprise': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+
+            'service': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+
+            'profession': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Profession du patient'
+            }),
+
             'statut_p': forms.Select(attrs={
-                                        'class': 'form-control'
-                                    }),# Liste déroulante des services
+                'class': 'form-select'
+            }),
         }
 
+        labels = {
+            'noms': 'Nom complet',
+            'sexe': 'Sexe',
+            'age': 'Âge',
+            'adresse': 'Adresse',
+            'telephone': 'Téléphone',
+            'entreprise': 'Entreprise',
+            'service': 'Service',
+            'profession': 'Profession',
+            'statut_p': 'Statut du patient',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['noms'].required = True
+        self.fields['sexe'].required = True
+        self.fields['age'].required = True
+        self.fields['adresse'].required = True
+        self.fields['telephone'].required = True
+        self.fields['service'].required = True
+
+        self.fields['entreprise'].required = False
+        self.fields['profession'].required = False
+        self.fields['statut_p'].required = False
+# ======================================================================================================
+class CampagnePatientForm(PatientForm):
+    """
+    Formulaire utilisé pour enregistrer
+    un patient individuel dans une campagne.
+    """
+
+    class Meta(PatientForm.Meta):
+        model = Patient
+        fields = PatientForm.Meta.fields
+
+# Formset utilisé pour enregistrer exactement deux patients
+class CouplePatientFormSet(
+    forms.BaseModelFormSet
+):
+    def clean(self):
+        super().clean()
+
+        if any(self.errors):
+            return
+
+        patients_valides = 0
+
+        for form in self.forms:
+            if form.cleaned_data and not form.cleaned_data.get('DELETE'):
+                patients_valides += 1
+
+        if patients_valides != 2:
+            raise forms.ValidationError(
+                "Vous devez enregistrer exactement "
+                "deux patients pour un couple."
+            )
+
+
+CouplePatientFormSet = modelformset_factory(
+    Patient,
+    form=PatientForm,
+    formset=CouplePatientFormSet,
+    extra=2,
+    min_num=2,
+    max_num=2,
+    validate_min=True,
+    validate_max=True
+)
 
   
 # ===================================================================
@@ -1011,3 +1124,156 @@ class CaisseEpargneForm(forms.ModelForm):
         self.fields['description'].required = False
         self.fields['montant_epargne'].label = "Montant à épargner"
         self.fields['devise'].label = "Devise"
+
+
+
+# ===================================================================================================
+class CampagneForm(forms.ModelForm):
+
+    # Plusieurs examens ou prestations peuvent être sélectionnés
+    prestations = forms.ModelMultipleChoiceField(
+        queryset=Prestation.objects.none(),
+        required=True,
+        widget=forms.SelectMultiple(attrs={
+            'class': 'form-select',
+            'size': 10
+        }),
+        label='Examens et prestations inclus'
+    )
+
+    class Meta:
+        model = Campagne
+
+        fields = [
+            'nom',
+            'prestations',
+            'prix_unitaire',
+            'devise',
+            'date_debut',
+            'date_fin',
+            'active',
+        ]
+
+        widgets = {
+            'nom': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Nom de la campagne'
+            }),
+
+            'prix_unitaire': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Prix forfaitaire total',
+                'step': '0.01',
+                'min': '0'
+            }),
+
+            'devise': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+
+            'date_debut': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+
+            'date_fin': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+
+            'active': forms.CheckboxInput(attrs={
+                'class': 'form-check-input'
+            }),
+        }
+
+        labels = {
+            'nom': 'Nom de la campagne',
+            'prix_unitaire': 'Prix forfaitaire total',
+            'devise': 'Devise',
+            'date_debut': 'Date de début',
+            'date_fin': 'Date de fin',
+            'active': 'Campagne active',
+        }
+
+        help_texts = {
+            'prix_unitaire': (
+                'Ce prix couvre tous les examens sélectionnés '
+                'dans la campagne.'
+            ),
+
+            'date_fin': (
+                'Laissez vide si la campagne reste ouverte.'
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Catégories autorisées dans une campagne
+        categories_autorisees = [
+            'LABO',
+            'RADIO',
+            'ECHO',
+            'DIALYSE',
+            'CHIR',
+            'GYNECO',
+        ]
+
+        # Afficher uniquement les prestations actives
+        # des catégories autorisées
+        self.fields['prestations'].queryset = (
+            Prestation.objects
+            .filter(
+                actif=True,
+                categorie__in=categories_autorisees
+            )
+            .order_by(
+                'categorie',
+                'libelle'
+            )
+        )
+
+    def clean_prestations(self):
+        prestations = self.cleaned_data.get('prestations')
+
+        if not prestations:
+            raise forms.ValidationError(
+                'Sélectionnez au moins un examen '
+                'ou une prestation.'
+            )
+
+        return prestations
+
+    def clean_prix_unitaire(self):
+        prix = self.cleaned_data.get('prix_unitaire')
+
+        if prix is None:
+            raise forms.ValidationError(
+                'Veuillez saisir le prix forfaitaire '
+                'de la campagne.'
+            )
+
+        if prix < 0:
+            raise forms.ValidationError(
+                'Le prix forfaitaire ne peut pas être négatif.'
+            )
+
+        return prix
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        date_debut = cleaned_data.get('date_debut')
+        date_fin = cleaned_data.get('date_fin')
+
+        if (
+            date_debut
+            and date_fin
+            and date_fin < date_debut
+        ):
+            raise forms.ValidationError(
+                'La date de fin doit être supérieure '
+                'ou égale à la date de début.'
+            )
+
+        return cleaned_data

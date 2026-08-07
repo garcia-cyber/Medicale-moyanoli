@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+
+{% load static %}
+
+<html lang="fr">
+
+<head>
+
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Saisir un résultat - Moyanoli
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+
+        :root {
+            --primary-color: #006064;
+            --primary-dark: #004d40;
+            --secondary-color: #1ca68c;
+            --bg-light: #f4f8f8;
+            --border-color: #dce8e8;
+            --text-dark: #263238;
+            --text-muted: #78909c;
+            --danger-color: #c0392b;
+        }
+
+        body {
+            background: #f5f8f9;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--primary-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .result-wrapper {
+            margin: 0 auto;
+            max-width: 1050px;
+        }
+
+        .result-header {
+            align-items: center;
+            background: linear-gradient(
+                135deg,
+                var(--primary-color),
+                var(--primary-dark)
+            );
+            border-radius: 12px;
+            box-shadow: 0 5px 18px rgba(0, 96, 100, 0.18);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding: 25px;
+        }
+
+        .result-header h4 {
+            font-size: 21px;
+            font-weight: 700;
+            margin: 0 0 7px;
+        }
+
+        .result-header p {
+            font-size: 14px;
+            margin: 0;
+            opacity: 0.9;
+        }
+
+        .result-icon {
+            align-items: center;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            display: flex;
+            font-size: 32px;
+            height: 70px;
+            justify-content: center;
+            width: 70px;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 12px;
+            margin-top: 12px;
+            padding: 6px 12px;
+        }
+
+        .information-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 96, 100, 0.06);
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .card-title {
+            background: #f4fafa;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--primary-dark);
+            font-size: 16px;
+            font-weight: 700;
+            padding: 17px 22px;
+        }
+
+        .card-title i {
+            color: var(--secondary-color);
+            margin-right: 8px;
+        }
+
+        .card-body-custom {
+            padding: 22px;
+        }
+
+        .patient-box {
+            align-items: center;
+            background: var(--bg-light);
+            border-radius: 9px;
+            display: flex;
+            gap: 15px;
+            padding: 17px;
+        }
+
+        .patient-avatar {
+            align-items: center;
+            background: #dff3f0;
+            border-radius: 50%;
+            color: var(--primary-color);
+            display: flex;
+            font-size: 21px;
+            height: 52px;
+            justify-content: center;
+            width: 52px;
+        }
+
+        .patient-name {
+            color: var(--primary-dark);
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .patient-code {
+            color: var(--text-muted);
+            display: block;
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .information-item {
+            background: #fbfdfd;
+            border: 1px solid #edf3f3;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            padding: 12px 14px;
+        }
+
+        .information-item strong {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        .information-item span {
+            color: var(--primary-dark);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .form-label {
+            color: var(--primary-dark);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .form-control,
+        .form-select {
+            border: 1px solid #d5e2e2;
+            border-radius: 7px;
+            font-size: 14px;
+            min-height: 44px;
+        }
+
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .form-check {
+            background: #fbfdfd;
+            border: 1px solid #edf3f3;
+            border-radius: 7px;
+            padding: 12px 15px 12px 38px;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .form-check-label {
+            color: #53666d;
+            font-size: 13px;
+        }
+
+        .critical-warning {
+            background: #fff3f3;
+            border: 1px solid #f3cccc;
+            border-radius: 7px;
+            color: var(--danger-color);
+            font-size: 12px;
+            margin-top: 10px;
+            padding: 10px 12px;
+        }
+
+        .status-current {
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 10px;
+        }
+
+        .status-attente {
+            background: #fff4d6;
+            color: #927017;
+        }
+
+        .status-termine {
+            background: #e8f5f3;
+            color: #147d70;
+        }
+
+        .status-valide {
+            background: #dff5e8;
+            color: #237a43;
+        }
+
+        .form-actions {
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 25px;
+            padding-top: 20px;
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 17px;
+        }
+
+        .btn-primary-medical {
+            background: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .btn-secondary-medical {
+            background: #eef3f3;
+            color: #53666d;
+        }
+
+        .btn-secondary-medical:hover {
+            background: #dfe9e9;
+            color: var(--text-dark);
+        }
+
+        .alert {
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 767px) {
+
+            .result-header {
+                align-items: flex-start;
+                gap: 18px;
+            }
+
+            .result-icon {
+                flex-shrink: 0;
+                height: 55px;
+                width: 55px;
+            }
+
+            .form-actions {
+                flex-direction: column;
+            }
+
+            .form-actions .btn {
+                width: 100%;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="main-wrapper">
+
+        {% include 'back-end/includes/header.html' %}
+
+        {% include 'back-end/includes/sidebar.html' %}
+
+        <div class="page-wrapper">
+
+            <div class="content container-fluid">
+
+                <div class="result-wrapper">
+
+                    <!-- En-tête -->
+                    <div class="page-header">
+
+                        <div class="row align-items-center">
+
+                            <div class="col">
+
+                                <h3 class="page-title">
+                                    Saisie du résultat
+                                </h3>
+
+                                <ul class="breadcrumb">
+
+                                    <li class="breadcrumb-item">
+
+                                        <a href="{% url 'technicien_liste_campagnes' %}">
+                                            Campagnes
+                                        </a>
+
+                                    </li>
+
+                                    <li class="breadcrumb-item">
+
+                                        <a href="{% url 'technicien_examens_campagne' resultat.campagne.id %}">
+                                            {{ resultat.campagne.nom }}
+                                        </a>
+
+                                    </li>
+
+                                    <li class="breadcrumb-item active">
+
+                                        Saisir résultat
+
+                                    </li>
+
+                                </ul>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- En-tête du résultat -->
+                    <div class="result-header">
+
+                        <div>
+
+                            <h4>
+                                Saisie d'un résultat d'examen
+                            </h4>
+
+                            <p>
+                                Enregistrez le résultat de l'examen
+                                réalisé pour ce patient.
+                            </p>
+
+                            <span class="role-badge">
+
+                                <i class="fa fa-user-md me-1"></i>
+                                {{ fonctionKey }}
+
+                            </span>
+
+                        </div>
+
+                        <div class="result-icon">
+
+                            <i class="fa fa-flask"></i>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Messages -->
+                    {% if messages %}
+
+                        {% for message in messages %}
+
+                            <div class="alert alert-{{ message.tags }}
+                                        alert-dismissible fade show"
+                                 role="alert">
+
+                                <i class="fa fa-info-circle me-2"></i>
+                                {{ message }}
+
+                                <button type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="alert"
+                                        aria-label="Fermer">
+                                </button>
+
+                            </div>
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                    <!-- Informations patient -->
+                    <div class="information-card">
+
+                        <div class="card-title">
+
+                            <i class="fa fa-user"></i>
+                            Informations du patient
+
+                        </div>
+
+                        <div class="card-body-custom">
+
+                            <div class="row g-3">
+
+                                <div class="col-lg-6">
+
+                                    <div class="patient-box">
+
+                                        <div class="patient-avatar">
+
+                                            <i class="fa fa-user"></i>
+
+                                        </div>
+
+                                        <div>
+
+                                            <div class="patient-name">
+
+                                                {{ resultat.patient.noms }}
+
+                                            </div>
+
+                                            <span class="patient-code">
+
+                                                Code patient :
+                                                {{ resultat.patient.code_patient }}
+
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+
+                                    <div class="information-item">
+
+                                        <strong>
+                                            Campagne
+                                        </strong>
+
+                                        <span>
+                                            {{ resultat.campagne.nom }}
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+
+                                    <div class="information-item">
+
+                                        <strong>
+                                            Statut actuel
+                                        </strong>
+
+                                        <span>
+
+                                            {% if resultat.statut == 'EN_ATTENTE' %}
+
+                                                <span class="status-current status-attente">
+                                                    En attente
+                                                </span>
+
+                                            {% elif resultat.statut == 'TERMINE' %}
+
+                                                <span class="status-current status-termine">
+                                                    Terminé
+                                                </span>
+
+                                            {% elif resultat.statut == 'VALIDE' %}
+
+                                                <span class="status-current status-valide">
+                                                    Validé
+                                                </span>
+
+                                            {% else %}
+
+                                                {{ resultat.statut }}
+
+                                            {% endif %}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Informations examen -->
+                    <div class="information-card">
+
+                        <div class="card-title">
+
+                            <i class="fa fa-vial"></i>
+                            Examen à réaliser
+
+                        </div>
+
+                        <div class="card-body-custom">
+
+                            <div class="row g-3">
+
+                                <div class="col-md-8">
+
+                                    <div class="information-item">
+
+                                        <strong>
+                                            Examen / Prestation
+                                        </strong>
+
+                                        <span>
+
+                                            {{ resultat.campagne_prestation.prestation.libelle }}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="col-md-2">
+
+                                    <div class="information-item">
+
+                                        <strong>
+                                            Ordre
+                                        </strong>
+
+                                        <span>
+
+                                            {{ resultat.campagne_prestation.ordre }}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="col-md-2">
+
+                                    <div class="information-item">
+
+                                        <strong>
+                                            Obligatoire
+                                        </strong>
+
+                                        <span>
+
+                                            {% if resultat.campagne_prestation.obligatoire %}
+
+                                                Oui
+
+                                            {% else %}
+
+                                                Non
+
+                                            {% endif %}
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Formulaire résultat -->
+                    <div class="information-card">
+
+                        <div class="card-title">
+
+                            <i class="fa fa-edit"></i>
+                            Résultat de l'examen
+
+                        </div>
+
+                        <div class="card-body-custom">
+
+                            <form method="POST">
+
+                                {% csrf_token %}
+
+                                <div class="row g-3">
+
+                                    <div class="col-md-8">
+
+                                        <label for="resultat"
+                                               class="form-label">
+
+                                            Résultat
+                                            <span class="text-danger">
+                                                *
+                                            </span>
+
+                                        </label>
+
+                                        <textarea name="resultat"
+                                                  id="resultat"
+                                                  class="form-control"
+                                                  placeholder="Saisissez le résultat de l'examen..."
+                                                  required>{{ resultat.resultat|default:'' }}</textarea>
+
+                                    </div>
+
+                                    <div class="col-md-4">
+
+                                        <label for="unite"
+                                               class="form-label">
+
+                                            Unité
+
+                                        </label>
+
+                                        <input type="text"
+                                               name="unite"
+                                               id="unite"
+                                               class="form-control"
+                                               value="{{ resultat.unite|default:'' }}"
+                                               placeholder="Exemple : mg/dL, %, g/L">
+
+                                    </div>
+
+                                    <div class="col-12">
+
+                                        <label for="observation"
+                                               class="form-label">
+
+                                            Observation technique
+
+                                        </label>
+
+                                        <textarea name="observation"
+                                                  id="observation"
+                                                  class="form-control"
+                                                  placeholder="Ajoutez une observation si nécessaire...">{{ resultat.observation|default:'' }}</textarea>
+
+                                    </div>
+
+                                    <div class="col-md-6">
+
+                                        <div class="form-check">
+
+                                            <input type="checkbox"
+                                                   name="echantillon_conforme"
+                                                   id="echantillon_conforme"
+                                                   class="form-check-input"
+                                                   {% if resultat.echantillon_conforme %}checked{% endif %}>
+
+                                            <label for="echantillon_conforme"
+                                                   class="form-check-label">
+
+                                                Échantillon conforme
+
+                                            </label>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="col-md-6">
+
+                                        <div class="form-check">
+
+                                            <input type="checkbox"
+                                                   name="resultat_critique"
+                                                   id="resultat_critique"
+                                                   class="form-check-input"
+                                                   {% if resultat.resultat_critique %}checked{% endif %}>
+
+                                            <label for="resultat_critique"
+                                                   class="form-check-label">
+
+                                                Résultat critique
+
+                                            </label>
+
+                                        </div>
+
+                                        <div class="critical-warning">
+
+                                            <i class="fa fa-exclamation-triangle me-1"></i>
+
+                                            Cochez cette case si le résultat
+                                            nécessite une attention médicale urgente.
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="form-actions">
+
+                                    <a href="{% url 'technicien_examens_campagne' resultat.campagne.id %}"
+                                       class="btn btn-medical btn-secondary-medical">
+
+                                        <i class="fa fa-arrow-left me-1"></i>
+                                        Annuler
+
+                                    </a>
+
+                                    <button type="submit"
+                                            class="btn btn-medical btn-primary-medical">
+
+                                        <i class="fa fa-save me-1"></i>
+                                        Enregistrer le résultat
+
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% include 'back-end/includes/js.html' %}
+
+</body>
+
+</html>

@@ -53,6 +53,7 @@ urlpatterns =[
      path('sessions/', views.liste_sessions, name='liste_sessions'),
      path('paiement/session/<int:session_id>/', views.payer_session, name='paiement_session'),
      path('patients/fideles/dette', views.liste_patients_fideles, name='liste_patients_fideles'),
+     path('session/<int:session_id>/imprimer/', views.imprimer_session, name='imprimer_session'),
 
       path(
         'patients/conventionnes/',
@@ -325,5 +326,123 @@ path('medecin/modifier-consultation/<int:consultation_id>/', views.modifier_cons
     ),
     path('dialyse/impressions-paiements/', views.impressions_paiements_dialyse, name='impressions_paiements_dialyse'),
     path('dialyse/impression-paiement/<int:pk>/', views.impression_paiement_dialyse_detail, name='impression_paiement_dialyse_detail'),
+
+    # =========================================================
+    #
+    #
+    path(
+        'campagnes/',
+        views.liste_campagnes,
+        name='liste_campagnes'
+    ),
+
+    path(
+        'campagnes/creer/',
+        views.creer_campagne,
+        name='creer_campagne'
+    ),
+
+    path(
+        'campagnes/<int:campagne_id>/modifier/',
+        views.modifier_campagne,
+        name='modifier_campagne'
+    ),
+     path(
+        'campagnes/<int:campagne_id>/enregistrer-couple/',
+        views.enregistrer_couple,
+        name='enregistrer_couple'
+    ),
+    path(
+    'campagnes/<int:campagne_id>/patients/',
+    views.patients_campagne,
+    name='patients_campagne'
+),
+path(
+    'campagnes/<int:campagne_id>/detail/',
+    views.detail_campagne,
+    name='detail_campagne'
+),
+
+path(
+    'campagnes/<int:campagne_id>/patient-inscription/',
+    views.enregistrer_patient_campagne,
+    name='enregistrer_patient_campagne'
+),
+path(
+    'campagnes/<int:campagne_id>/paiement/patient/<int:patient_id>/',
+    views.paiement_campagne,
+    name='paiement_campagne_patient'
+),
+
+path(
+    'campagnes/<int:campagne_id>/paiement/couple/<int:couple_id>/',
+    views.paiement_campagne,
+    name='paiement_campagne_couple'
+),
+path(
+    'paiements/campagnes/',
+    views.liste_paiements_campagnes,
+    name='liste_paiements_campagnes'
+),
+ path(
+        'paiements/campagnes/<int:campagne_id>/imprimer/',
+        views.imprimer_paiements_campagne,
+        name='imprimer_paiements_campagne'
+    ),
+
+path(
+        'technicien/campagnes/',
+        views.technicien_liste_campagnes,
+        name='technicien_liste_campagnes'
+    ),
+
+    path(
+        'technicien/campagnes/<int:campagne_id>/examens/',
+        views.technicien_examens_campagne,
+        name='technicien_examens_campagne'
+    ),
+
+    path(
+        'technicien/resultats/<int:resultat_id>/saisir/',
+        views.technicien_saisir_resultat,
+        name='technicien_saisir_resultat'
+    ),
+
+    path(
+        'technicien/resultats/<int:resultat_id>/valider/',
+        views.technicien_valider_resultat,
+        name='technicien_valider_resultat'
+    ),
+   path(
+    'medecin/campagnes/resultats/',
+    views.medecin_resultats_campagne,
+    name='medecin_resultats_campagne'
+),
+path(
+    'medecin/campagnes/<int:campagne_id>/patients/<int:patient_id>/consultation/',
+    views.medecin_consultation_campagne,
+    name='medecin_consultation_campagne'
+),
+
+path(
+    'medecin/campagnes/consultations/<int:consultation_id>/imprimer/',
+    views.imprimer_consultation_campagne,
+    name='imprimer_consultation_campagne'
+),
+
+path(
+    'campagnes/statistiques/',
+    views.statistiques_campagnes,
+    name='statistiques_campagnes'
+),
+
+path(
+    'campagnes/statistiques/',
+    views.statistiques_campagnes,
+    name='statistiques_campagnes'
+),
+
+
+
 
  ]

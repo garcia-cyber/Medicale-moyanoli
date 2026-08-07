@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+{% load static %}
+
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   user-scalable=0">
+
+    <title>
+        Paiements des campagnes - Moyanoli Médicale
+    </title>
+
+    {% include 'back-end/includes/css.html' %}
+
+    <style>
+        :root {
+            --medical-blue: #126782;
+            --medical-blue-dark: #0b4d63;
+            --medical-green: #1ca68c;
+            --medical-light: #f3f8fa;
+            --medical-border: #dce8ec;
+            --text-dark: #24343b;
+            --text-muted: #72838a;
+            --danger: #dc3545;
+        }
+
+        body {
+            background: #f5f8fa;
+            color: var(--text-dark);
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            color: var(--medical-blue-dark);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--medical-blue);
+            text-decoration: none;
+        }
+
+        .stat-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(15, 103, 130, 0.05);
+            padding: 18px;
+        }
+
+        .stat-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: var(--medical-light);
+            color: var(--medical-blue);
+            font-size: 20px;
+        }
+
+        .stat-title {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .stat-value {
+            color: var(--medical-blue-dark);
+            font-size: 21px;
+            font-weight: 700;
+        }
+
+        .payment-card {
+            background: #ffffff;
+            border: 1px solid var(--medical-border);
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(15, 103, 130, 0.06);
+            overflow: hidden;
+        }
+
+        .payment-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            border-bottom: 1px solid var(--medical-border);
+            padding: 20px 24px;
+        }
+
+        .payment-card-title {
+            color: var(--medical-blue-dark);
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .payment-card-title i {
+            color: var(--medical-green);
+            margin-right: 8px;
+        }
+
+        .search-box {
+            background: #f8fbfc;
+            border-bottom: 1px solid var(--medical-border);
+            padding: 18px 24px;
+        }
+
+        .form-control,
+        .form-select {
+            min-height: 43px;
+            border: 1px solid #d7e2e5;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--medical-green);
+            box-shadow: 0 0 0 0.2rem rgba(28, 166, 140, 0.15);
+        }
+
+        .btn-medical {
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 10px 17px;
+        }
+
+        .btn-primary-medical {
+            background: var(--medical-blue);
+            color: #ffffff;
+        }
+
+        .btn-primary-medical:hover {
+            background: var(--medical-blue-dark);
+            color: #ffffff;
+        }
+
+        .btn-secondary-medical {
+            background: #eef2f3;
+            color: #53636a;
+        }
+
+        .btn-secondary-medical:hover {
+            background: #dfe7e9;
+            color: var(--text-dark);
+        }
+
+        .table-responsive {
+            min-height: 220px;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead th {
+            background: #f4f9fa;
+            border-bottom: 1px solid var(--medical-border);
+            color: var(--medical-blue-dark);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 15px 14px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            border-color: #edf2f3;
+            color: #53666d;
+            font-size: 13px;
+            padding: 15px 14px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .table tbody tr:hover {
+            background: #f8fcfd;
+        }
+
+        .campaign-name {
+            color: var(--medical-blue-dark);
+            font-weight: 700;
+        }
+
+        .beneficiary-name {
+            color: var(--medical-blue-dark);
+            font-weight: 600;
+        }
+
+        .beneficiary-code {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .amount {
+            color: var(--medical-blue-dark);
+            font-weight: 700;
+        }
+
+        .remaining {
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        .badge-paid,
+        .badge-partial,
+        .badge-invoice {
+            border-radius: 20px;
+            font-size: 11px;
+            padding: 6px 10px;
+        }
+
+        .badge-paid {
+            background: #e4f7f1;
+            color: #118467;
+        }
+
+        .badge-partial {
+            background: #fff4d6;
+            color: #927017;
+        }
+
+        .badge-invoice {
+            background: #e9f5ff;
+            color: var(--medical-blue);
+        }
+
+        .empty-box {
+            padding: 70px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--medical-light);
+            color: var(--medical-blue);
+            font-size: 28px;
+            margin-bottom: 17px;
+        }
+
+        .empty-box h5 {
+            color: var(--medical-blue-dark);
+            font-weight: 700;
+        }
+
+        .empty-box p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .pagination-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--medical-border);
+            padding: 16px 24px;
+        }
+
+        .pagination-info {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .pagination {
+            margin: 0;
+        }
+
+        .pagination .page-link {
+            border-color: var(--medical-border);
+            color: var(--medical-blue);
+            font-size: 13px;
+            min-width: 36px;
+            text-align: center;
+        }
+
+        .pagination .page-link:hover {
+            background: var(--medical-light);
+            color: var(--medical-blue-dark);
+        }
+
+        .pagination .page-item.active .page-link {
+            background: var(--medical-blue);
+            border-color: var(--medical-blue);
+            color: #ffffff;
+        }
+
+        .pagination .page-item.disabled .page-link {
+            background: #f4f7f8;
+            color: #aebbc0;
+        }
+
+        .alert {
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 767px) {
+            .payment-card-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search-box .row > div {
+                width: 100%;
+            }
+
+            .pagination-container {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .pagination {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main-wrapper">
+
+    {% include 'back-end/includes/header.html' %}
+    {% include 'back-end/includes/sidebar.html' %}
+
+    <div class="page-wrapper">
+
+        <div class="content container-fluid">
+
+            <!-- En-tête -->
+            <div class="page-header">
+
+                <div class="row align-items-center">
+
+                    <div class="col">
+
+                        <h3 class="page-title">
+                            Paiements des campagnes
+                        </h3>
+
+                        <ul class="breadcrumb">
+
+                            <li class="breadcrumb-item">
+                                <a href="{% url 'liste_campagnes' %}">
+                                    Campagnes
+                                </a>
+                            </li>
+
+                            <li class="breadcrumb-item active">
+                                Paiements et facturation
+                            </li>
+
+                        </ul>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+
+                {% for message in messages %}
+
+                    <div class="alert alert-{{ message.tags }}
+                                alert-dismissible fade show"
+                         role="alert">
+
+                        <i class="fa fa-info-circle me-2"></i>
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Fermer">
+                        </button>
+
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+            <!-- Statistiques -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+
+                    <div class="stat-card">
+
+                        <div class="stat-icon">
+                            <i class="fa fa-money-bill-wave"></i>
+                        </div>
+
+                        <div>
+
+                            <div class="stat-title">
+                                Paiements de campagne
+                            </div>
+
+                            <div class="stat-value">
+                                {{ paiements.paginator.count }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <div class="stat-card">
+
+                        <div class="stat-icon">
+                            <i class="fa fa-file-invoice"></i>
+                        </div>
+
+                        <div>
+
+                            <div class="stat-title">
+                                Gestion de la facturation
+                            </div>
+
+                            <div class="stat-value">
+                                <i class="fa fa-check-circle"
+                                   style="font-size: 18px;"></i>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <div class="stat-card">
+
+                        <div class="stat-icon">
+                            <i class="fa fa-calendar-check"></i>
+                        </div>
+
+                        <div>
+
+                            <div class="stat-title">
+                                Service
+                            </div>
+
+                            <div class="stat-value">
+                                CAMPAGNE
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Liste des paiements -->
+            <div class="payment-card">
+
+                <div class="payment-card-header">
+
+                    <div class="payment-card-title">
+
+                        <i class="fa fa-list-alt"></i>
+                        Liste des paiements de campagnes
+
+                    </div>
+
+                    <span class="text-muted small">
+                        Paiements et factures
+                    </span>
+
+                </div>
+
+                <!-- Recherche et filtre -->
+                <div class="search-box">
+
+                    <form method="GET">
+
+                        <div class="row g-2 align-items-center">
+
+                            <div class="col-md-7">
+
+                                <input type="text"
+                                       name="q"
+                                       value="{{ recherche }}"
+                                       class="form-control"
+                                       placeholder="Rechercher par patient, code, campagne ou couple">
+
+                            </div>
+
+                            <div class="col-md-3">
+
+                                <select name="statut"
+                                        class="form-select">
+
+                                    <option value="">
+                                        Tous les statuts
+                                    </option>
+
+                                    <option value="PAYE"
+                                            {% if statut == 'PAYE' %}
+                                                selected
+                                            {% endif %}>
+
+                                        Paiements complets
+
+                                    </option>
+
+                                    <option value="PARTIEL"
+                                            {% if statut == 'PARTIEL' %}
+                                                selected
+                                            {% endif %}>
+
+                                        Paiements partiels
+
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-2 d-flex gap-2">
+
+                                <button type="submit"
+                                        class="btn btn-medical
+                                               btn-primary-medical
+                                               flex-grow-1">
+
+                                    <i class="fa fa-search me-1"></i>
+                                    Filtrer
+
+                                </button>
+
+                                {% if recherche or statut %}
+
+                                    <a href="{% url 'liste_paiements_campagnes' %}"
+                                       class="btn btn-medical
+                                              btn-secondary-medical"
+                                       title="Réinitialiser">
+
+                                        <i class="fa fa-times"></i>
+
+                                    </a>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+                <!-- Tableau -->
+                <div class="table-responsive">
+
+                    <table class="table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>#</th>
+                                <th>Campagne</th>
+                                <th>Bénéficiaire</th>
+                                <th>Montant versé</th>
+                                <th>Réduction</th>
+                                <th>Reste à payer</th>
+                                <th>Statut</th>
+                                <th>Date</th>
+                                <th>Caissier</th>
+                                <th>Facturation</th>
+                                <th>Action</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for paiement in paiements %}
+
+                                <tr>
+
+                                    <!-- Numéro -->
+                                    <td>
+                                        {{ forloop.counter }}
+                                    </td>
+
+                                    <!-- Campagne -->
+                                    <td>
+
+                                        <span class="campaign-name">
+                                            {{ paiement.campagne.nom }}
+                                        </span>
+
+                                    </td>
+
+                                    <!-- Bénéficiaire -->
+                                    <td>
+
+                                        {% if paiement.patient %}
+
+                                            <span class="beneficiary-name">
+                                                {{ paiement.patient.noms }}
+                                            </span>
+
+                                            <span class="beneficiary-code">
+                                                {{ paiement.patient.code_patient }}
+                                            </span>
+
+                                            <span class="badge bg-light text-dark">
+                                                Patient individuel
+                                            </span>
+
+                                        {% elif paiement.couple %}
+
+                                            <span class="beneficiary-name">
+                                                Couple #{{ paiement.couple.id }}
+                                            </span>
+
+                                            <span class="beneficiary-code">
+                                                {{ paiement.couple.nombre_patients }}
+                                                patient(s)
+                                            </span>
+
+                                            <span class="badge bg-light text-dark">
+                                                Couple
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="text-muted">
+                                                Non défini
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- Montant versé -->
+                                    <td>
+
+                                        <span class="amount">
+                                            {{ paiement.montant_verse }}
+                                            {{ paiement.devise }}
+                                        </span>
+
+                                    </td>
+
+                                    <!-- Réduction -->
+                                    <td>
+
+                                        {% if paiement.montant_reduction > 0 %}
+
+                                            <span class="text-success">
+                                                - {{ paiement.montant_reduction }}
+                                                {{ paiement.devise }}
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="text-muted">
+                                                —
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- Reste -->
+                                    <td>
+
+                                        {% if paiement.reste_a_payer > 0 %}
+
+                                            <span class="remaining">
+                                                {{ paiement.reste_a_payer }}
+                                                {{ paiement.campagne.devise }}
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge-paid">
+                                                0.00
+                                                {{ paiement.campagne.devise }}
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- Statut -->
+                                    <td>
+
+                                        {% if paiement.reste_a_payer <= 0 %}
+
+                                            <span class="badge-paid">
+                                                <i class="fa fa-check me-1"></i>
+                                                Payé
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge-partial">
+                                                <i class="fa fa-clock me-1"></i>
+                                                Partiel
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- Date -->
+                                    <td>
+
+                                        {{ paiement.date_paiement|date:"d/m/Y" }}
+
+                                        <small class="text-muted d-block">
+                                            {{ paiement.date_paiement|date:"H:i" }}
+                                        </small>
+
+                                    </td>
+
+                                    <!-- Caissier -->
+                                    <td>
+
+                                        {% if paiement.caissier %}
+
+                                            {{ paiement.caissier.get_full_name|default:paiement.caissier.username }}
+
+                                        {% else %}
+
+                                            <span class="text-muted">
+                                                Non défini
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- Facture -->
+                                    <td>
+
+                                        {% if paiement.facture_obj %}
+
+                                            <span class="badge-invoice">
+                                                <i class="fa fa-file-invoice me-1"></i>
+                                                {{ paiement.facture_obj.numero_facture }}
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="text-muted">
+                                                Aucune facture
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+                                    {% comment %} action  {% endcomment %}
+                                    <td>
+
+    <a href="{% url 'imprimer_paiements_campagne' paiement.campagne.id %}"
+       target="_blank"
+       class="btn btn-sm btn-primary"
+       title="Imprimer les paiements de cette campagne">
+
+        <i class="fa fa-print"></i>
+
+    </a>
+
+</td>
+
+                                </tr>
+
+                            {% empty %}
+
+                                <tr>
+
+                                    <td colspan="10">
+
+                                        <div class="empty-box">
+
+                                            <div class="empty-icon">
+
+                                                {% if recherche or statut %}
+                                                    <i class="fa fa-search"></i>
+                                                {% else %}
+                                                    <i class="fa fa-money-bill-wave"></i>
+                                                {% endif %}
+
+                                            </div>
+
+                                            {% if recherche or statut %}
+
+                                                <h5>
+                                                    Aucun paiement trouvé
+                                                </h5>
+
+                                                <p>
+                                                    Aucun paiement ne correspond
+                                                    aux critères sélectionnés.
+                                                </p>
+
+                                                <a href="{% url 'liste_paiements_campagnes' %}"
+                                                   class="btn btn-medical
+                                                          btn-secondary-medical">
+
+                                                    <i class="fa fa-times me-1"></i>
+                                                    Réinitialiser les filtres
+
+                                                </a>
+
+                                            {% else %}
+
+                                                <h5>
+                                                    Aucun paiement de campagne
+                                                </h5>
+
+                                                <p>
+                                                    Aucun paiement de campagne
+                                                    n'a encore été enregistré.
+                                                </p>
+
+                                            {% endif %}
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- Pagination -->
+                {% if paiements.paginator.num_pages > 1 %}
+
+                    <div class="pagination-container">
+
+                        <div class="pagination-info">
+
+                            Page {{ paiements.number }}
+                            sur {{ paiements.paginator.num_pages }}
+
+                            —
+                            {{ paiements.paginator.count }}
+                            paiement(s)
+
+                        </div>
+
+                        <nav aria-label="Pagination des paiements">
+
+                            <ul class="pagination">
+
+                                {% if paiements.has_previous %}
+
+                                    <li class="page-item">
+
+                                        <a class="page-link"
+                                           href="?page={{ paiements.previous_page_number }}{% if recherche %}&q={{ recherche|urlencode }}{% endif %}{% if statut %}&statut={{ statut }}{% endif %}">
+
+                                            <i class="fa fa-angle-left"></i>
+
+                                        </a>
+
+                                    </li>
+
+                                {% else %}
+
+                                    <li class="page-item disabled">
+
+                                        <span class="page-link">
+                                            <i class="fa fa-angle-left"></i>
+                                        </span>
+
+                                    </li>
+
+                                {% endif %}
+
+                                {% for numero in paiements.paginator.page_range %}
+
+                                    {% if numero == paiements.number %}
+
+                                        <li class="page-item active">
+
+                                            <span class="page-link">
+                                                {{ numero }}
+                                            </span>
+
+                                        </li>
+
+                                    {% else %}
+
+                                        <li class="page-item">
+
+                                            <a class="page-link"
+                                               href="?page={{ numero }}{% if recherche %}&q={{ recherche|urlencode }}{% endif %}{% if statut %}&statut={{ statut }}{% endif %}">
+
+                                                {{ numero }}
+
+                                            </a>
+
+                                        </li>
+
+                                    {% endif %}
+
+                                {% endfor %}
+
+                                {% if paiements.has_next %}
+
+                                    <li class="page-item">
+
+                                        <a class="page-link"
+                                           href="?page={{ paiements.next_page_number }}{% if recherche %}&q={{ recherche|urlencode }}{% endif %}{% if statut %}&statut={{ statut }}{% endif %}">
+
+                                            <i class="fa fa-angle-right"></i>
+
+                                        </a>
+
+                                    </li>
+
+                                {% else %}
+
+                                    <li class="page-item disabled">
+
+                                        <span class="page-link">
+                                            <i class="fa fa-angle-right"></i>
+                                        </span>
+
+                                    </li>
+
+                                {% endif %}
+
+                            </ul>
+
+                        </nav>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% include 'back-end/includes/js.html' %}
+
+</body>
+</html>
