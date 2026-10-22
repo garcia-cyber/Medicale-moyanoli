@@ -1277,3 +1277,135 @@ class CampagneForm(forms.ModelForm):
             )
 
         return cleaned_data
+
+
+
+
+# --------------------------------------
+# --------------------------------------
+# --------------------------------------
+#
+#
+# 
+
+
+
+# ==========================================================
+# FORMULAIRE : DONNER UN RENDEZ-VOUS
+# ==========================================================
+
+class RendezVousDocteurForm(forms.ModelForm):
+
+  class Meta:
+    model = RendezVousDocteur
+
+    # Le patient et le médecin ne sont pas dans le formulaire :
+    # la vue les remplit toute seule.
+    fields = [
+      'date_rdv',
+      'heure_rdv',
+      'motif',
+      'notes',
+    ]
+
+    widgets = {
+      'date_rdv': forms.DateInput(
+        attrs={
+          'type': 'date',
+          'class': 'form-control',
+        },
+        format='%Y-%m-%d'
+      ),
+      'heure_rdv': forms.TimeInput(
+        attrs={
+          'type': 'time',
+          'class': 'form-control',
+        },
+        format='%H:%M'
+      ),
+      'motif': forms.TextInput(
+        attrs={
+          'class': 'form-control',
+          'placeholder': 'Ex : Contrôle après traitement',
+        }
+      ),
+      'notes': forms.Textarea(
+        attrs={
+          'class': 'form-control',
+          'rows': 3,
+          'placeholder': 'Notes pour le patient ou pour le suivi (facultatif)',
+        }
+      ),
+    }
+
+  def __init__(self, *args, medecin=None, patient=None, consultation=None, **kwargs):
+    super().__init__(*args, **kwargs)
+
+    # ------------------------------------------------
+    # On donne le médecin, le patient et la consultation
+    # au rendez-vous AVANT la validation, pour que le
+    # contrôle « même médecin, même heure » fonctionne.
+    # ------------------------------------------------
+    if medecin is not None:
+      self.instance.medecin = medecin
+
+    if patient is not None:
+      self.instance.patient = patient
+
+    if consultation is not None:
+      self.instance.consultation = consultation
+
+    # La date ne peut pas être choisie avant aujourd'hui
+    self.fields['date_rdv'].widget.attrs['min'] = (
+      date_du_jour().strftime('%Y-%m-%d')
+    )
+
+  # ------------------------------------------------
+  # Contrôle simple : le motif ne doit pas être vide
+  # ------------------------------------------------
+  def clean_motif(self):
+
+    motif = (self.cleaned_data.get('motif') or '').strip()
+
+    if not motif:
+      raise forms.ValidationError(
+        "Veuillez indiquer le motif du rendez-vous."
+      )
+
+    return motif
+
+
+# ==========================================================
+# FORMULAIRE : CHANGER LE STATUT D'UN RENDEZ-VOUS
+# (honoré, manqué, annulé)
+# ==========================================================
+
+class RendezVousStatutForm(forms.ModelForm):
+
+  class Meta:
+    model = RendezVousDocteur
+    fields = ['statut']
+
+    widgets = {
+      'statut': forms.Select(
+        attrs={'class': 'form-control'}
+      ),
+    }
+
+
+# # ==========================================================
+# # FORMULAIRE : CHANGER LE STATUT D'UN RENDEZ-VOUS
+# # (honoré, manqué, annulé)
+# # ==========================================================
+
+# class RendezVousStatutForm(forms.ModelForm):
+
+#   class Meta:
+#     model = RendezVousDocteur
+#     fields = ['statut']
+
+#     widgets = {
+#       'statut': forms.Select(
+#         attrs={'class': 'form-control'}
+#       ),
+#     }

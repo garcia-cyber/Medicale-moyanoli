@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+        <title>Mes rendez-vous - Moyanoli</title>
+
+        {% include 'back-end/includes/css.html' %}
+        <style>
+            .page-header {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                border-radius: 10px;
+                padding: 25px;
+                margin-bottom: 30px;
+                box-shadow: 0 4px 15px rgba(30, 60, 114, 0.3);
+            }
+
+            .page-title {
+                color: #ffffff !important;
+                font-weight: 600;
+                margin-bottom: 10px;
+            }
+
+            .breadcrumb-item a {
+                color: #e0e7ff !important;
+            }
+
+            .breadcrumb-item.active {
+                color: #ffffff !important;
+            }
+
+            .card {
+                border: none;
+                border-radius: 12px;
+                box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+            }
+
+            .card-header {
+                background: #f8f9fc;
+                border-bottom: 2px solid #e3e6f0;
+                border-radius: 12px 12px 0 0 !important;
+                padding: 20px 25px;
+            }
+
+            .thead-dark {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%) !important;
+            }
+
+            .table thead th {
+                border: none;
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 13px;
+                letter-spacing: 0.5px;
+                padding: 15px 20px;
+                color: #ffffff;
+            }
+
+            .table tbody td {
+                padding: 15px 20px;
+                vertical-align: middle;
+                border-color: #e3e6f0;
+                font-size: 14px;
+            }
+
+            .table-hover tbody tr:hover {
+                background-color: #f8f9fc;
+                transition: all 0.2s ease;
+            }
+
+            /* ---- Rendez-vous d'aujourd'hui et en retard ---- */
+            .ligne-aujourdhui {
+                background-color: #fffbea;
+            }
+
+            .ligne-retard {
+                background-color: #fff5f5;
+            }
+
+            .rdv-date {
+                font-weight: 700;
+                color: #1e3c72;
+            }
+
+            .badge-light-info {
+                background-color: #e3f2fd;
+                color: #1976d2;
+                font-weight: 600;
+                padding: 8px 15px;
+                border-radius: 6px;
+            }
+
+            .patient-info {
+                font-weight: 500;
+                color: #2c3e50;
+            }
+
+            .doctor-info {
+                color: #1e3c72;
+                font-weight: 500;
+            }
+
+            /* ---- Statuts ---- */
+            .statut-badge {
+                font-size: 12px;
+                font-weight: 600;
+                padding: 6px 12px;
+                border-radius: 6px;
+                display: inline-block;
+            }
+
+            .statut-planifie { background: #dbeafe; color: #1e40af; }
+            .statut-honore   { background: #d1fae5; color: #065f46; }
+            .statut-manque   { background: #ffedd5; color: #9a3412; }
+            .statut-annule   { background: #e5e7eb; color: #374151; }
+
+            .tag-aujourdhui {
+                background: #fef3c7;
+                color: #92400e;
+                font-size: 10px;
+                font-weight: 600;
+                padding: 2px 8px;
+                border-radius: 10px;
+                margin-left: 6px;
+            }
+
+            .tag-retard {
+                background: #fee2e2;
+                color: #991b1b;
+                font-size: 10px;
+                font-weight: 600;
+                padding: 2px 8px;
+                border-radius: 10px;
+                margin-left: 6px;
+            }
+
+            /* ---- Boutons ---- */
+            .btn-nouveau {
+                background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+                color: #fff;
+                border: none;
+                font-weight: 600;
+                padding: 10px 25px;
+                border-radius: 8px;
+                box-shadow: 0 2px 8px rgba(40, 167, 69, 0.3);
+            }
+
+            .btn-nouveau:hover {
+                color: #fff;
+                transform: translateY(-2px);
+            }
+
+            .search-form .form-control {
+                border: 2px solid #e3e6f0;
+                border-radius: 8px;
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+
+            .search-form .form-control:focus {
+                border-color: #1e3c72;
+                box-shadow: 0 0 0 0.2rem rgba(30, 60, 114, 0.15);
+            }
+
+            .search-form .btn-primary {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                border: none;
+                border-radius: 8px;
+                padding: 10px 20px;
+                font-weight: 600;
+            }
+
+            .actions-statut form {
+                display: inline-block;
+                margin: 2px;
+            }
+
+            .empty-state {
+                padding: 60px 20px;
+                background: #f8f9fc;
+                border-radius: 10px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="main-wrapper">
+
+            {% include 'back-end/includes/header.html' %}
+            {% include 'back-end/includes/sidebar.html' %}
+
+            <div class="page-wrapper">
+                <div class="content container-fluid">
+
+                    <div class="page-header">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <h3 class="page-title">
+                                    <i class="fa fa-calendar"></i> Mes rendez-vous
+                                </h3>
+                                <ul class="breadcrumb">
+                                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Accueil</a></li>
+                                    <li class="breadcrumb-item active">Rendez-vous</li>
+                                </ul>
+                            </div>
+                            <div class="col-auto">
+                                <a href="{% url 'liste_patients_urgence' %}" class="btn btn-nouveau">
+                                    <i class="fa fa-plus"></i> Nouveau rendez-vous
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if messages %}
+                        <div class="row">
+                            <div class="col-md-12">
+                                {% for message in messages %}
+                                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {# ================= RECHERCHE ET FILTRE ================= #}
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <form method="GET" action="" class="search-form">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-2">
+                                                <input type="text" name="q" class="form-control"
+                                                       placeholder="🔍 Rechercher par nom ou code du patient..."
+                                                       value="{{ query|default:'' }}">
+                                            </div>
+                                            <div class="col-md-3 mb-2">
+                                                <select name="statut" class="form-control">
+                                                    <option value="">Tous les statuts</option>
+                                                    {% for code, nom in statuts %}
+                                                        <option value="{{ code }}" {% if statut_filtre == code %}selected{% endif %}>
+                                                            {{ nom }}
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3 mb-2">
+                                                <button class="btn btn-primary" type="submit">
+                                                    <i class="fa fa-search"></i> Filtrer
+                                                </button>
+                                                {% if query or statut_filtre %}
+                                                    <a href="?" class="btn btn-secondary">
+                                                        <i class="fa fa-times"></i> Réinitialiser
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# ================= LISTE DES RENDEZ-VOUS ================= #}
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="mb-0 text-primary">
+                                        <i class="fa fa-list"></i>
+                                        Liste des rendez-vous
+                                        {% if rendez_vous %}
+                                            <span class="badge badge-light float-right">{{ rendez_vous|length }} rendez-vous</span>
+                                        {% endif %}
+                                    </h5>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover custom-table mb-0">
+                                            <thead class="thead-dark">
+                                                <tr>
+                                                    <th>Date & Heure</th>
+                                                    <th>Code Patient</th>
+                                                    <th>Nom du Patient</th>
+                                                    <th>Motif</th>
+                                                    <th>Médecin</th>
+                                                    <th>Statut</th>
+                                                    <th class="text-right">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for rdv in rendez_vous %}
+                                                <tr class="{% if rdv.est_en_retard %}ligne-retard{% elif rdv.est_aujourdhui and rdv.statut == 'PLANIFIE' %}ligne-aujourdhui{% endif %}">
+                                                    <td>
+                                                        <div class="rdv-date">{{ rdv.date_rdv|date:"d/m/Y" }}</div>
+                                                        <small class="text-muted">
+                                                            <i class="fa fa-clock-o"></i> {{ rdv.heure_rdv|time:"H:i" }}
+                                                        </small>
+                                                        {% if rdv.est_en_retard %}
+                                                            <div><span class="tag-retard">Date dépassée</span></div>
+                                                        {% elif rdv.est_aujourdhui and rdv.statut == 'PLANIFIE' %}
+                                                            <div><span class="tag-aujourdhui">Aujourd'hui</span></div>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge badge-light-info">
+                                                            <i class="fa fa-id-card"></i> {{ rdv.patient.code_patient }}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <div class="patient-info">
+                                                            <strong>{{ rdv.patient.noms }}</strong>
+                                                        </div>
+                                                        {% if rdv.patient.age %}
+                                                            <small class="text-muted">{{ rdv.patient.age }} ans</small>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        {{ rdv.motif }}
+                                                        {% if rdv.notes %}
+                                                            <br><small class="text-muted">{{ rdv.notes|truncatechars:60 }}</small>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td>
+                                                        <div class="doctor-info">
+                                                            <i class="fa fa-user-md"></i>
+                                                            Dr. {{ rdv.medecin.get_full_name|default:rdv.medecin.username }}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span class="statut-badge statut-{{ rdv.statut|lower }}">
+                                                            {{ rdv.get_statut_display }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-right actions-statut">
+                                                        {# ---- Les boutons n'apparaissent que pour un rendez-vous planifié ---- #}
+                                                        {% if rdv.statut == 'PLANIFIE' %}
+
+                                                            <form method="POST" action="{% url 'changer_statut_rendez_vous' rdv.id %}">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="statut" value="HONORE">
+                                                                <button type="submit" class="btn btn-sm btn-success" title="Le patient est venu">
+                                                                    <i class="fa fa-check"></i> Honoré
+                                                                </button>
+                                                            </form>
+
+                                                            <form method="POST" action="{% url 'changer_statut_rendez_vous' rdv.id %}">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="statut" value="MANQUE">
+                                                                <button type="submit" class="btn btn-sm btn-warning" title="Le patient n'est pas venu">
+                                                                    <i class="fa fa-user-times"></i> Manqué
+                                                                </button>
+                                                            </form>
+
+                                                            <form method="POST" action="{% url 'changer_statut_rendez_vous' rdv.id %}"
+                                                                  onsubmit="return confirm('Voulez-vous vraiment annuler ce rendez-vous ?');">
+                                                                {% csrf_token %}
+                                                                <input type="hidden" name="statut" value="ANNULE">
+                                                                <button type="submit" class="btn btn-sm btn-danger" title="Annuler le rendez-vous">
+                                                                    <i class="fa fa-times"></i> Annuler
+                                                                </button>
+                                                            </form>
+
+                                                        {% else %}
+                                                            <small class="text-muted">—</small>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% empty %}
+                                                <tr>
+                                                    <td colspan="7" class="text-center empty-state">
+                                                        <i class="fa fa-calendar-o fa-4x" style="color: #dee2e6;"></i>
+                                                        <h4 class="text-secondary font-weight-normal mt-3">
+                                                            Aucun rendez-vous
+                                                        </h4>
+                                                        {% if query or statut_filtre %}
+                                                            <p class="text-muted mt-2">
+                                                                <i class="fa fa-info-circle"></i>
+                                                                Essayez de modifier votre recherche
+                                                            </p>
+                                                        {% else %}
+                                                            <p class="text-muted">
+                                                                Ouvrez la liste des patients pour donner un rendez-vous.
+                                                            </p>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include 'back-end/includes/js.html' %}
+    </body>
+</html>

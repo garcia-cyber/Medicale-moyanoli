@@ -79,11 +79,23 @@ WSGI_APPLICATION = 'conf.wsgi.application'
 
 # --- BASE DE DONNÉES ---
 # Utilise SQLite en local ET en production (Render)
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'moyanoli_db',
+#         'POST' : '5432' ,
+#         'HOST' : 'localhost',
+#         'USER' : 'postgres',
+#         'PASSWORD' : 'moyanoli',
+#     }
+# }
+
+
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+  'default': {
+    'ENGINE': 'django.db.backends.sqlite3',
+    'NAME': BASE_DIR / 'db.sqlite3',
+  }
 }
 
 
@@ -132,8 +144,8 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # --- AUTHENTIFICATION --- 
 LOGIN_REDIRECT_URL = '/dashboard/'
-LOGIN_URL = '/login/'
-LOGOUT_REDIRECT_URL = '/login/'
+LOGIN_URL = '/'
+LOGOUT_REDIRECT_URL = '/'
 
 
 # --- SÉCURITÉ EN PRODUCTION ---

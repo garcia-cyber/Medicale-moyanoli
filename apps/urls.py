@@ -126,7 +126,7 @@ path('medecin/modifier-consultation/<int:consultation_id>/', views.modifier_cons
     # ===============================
     # TECHNIQUE
     # URL pour l'espace technique (Laboratoire / Radiologie)
-    path('technique/examens-a-realiser/', views.liste_examens_techniques, name='liste_examens_techniques'),
+    path('technique/examens-a-realiser/', views.liste_examens_techniques, name='liste_examens_techniques'),  
     path('technique/saisir-resultats/<int:consultation_id>/', views.saisir_resultats_examens, name='saisir_resultats_examens'),
     path('modifier-resultats/<int:consultation_id>/', views.modifier_resultats_examens, name='modifier_resultats_examens'),
 
@@ -441,6 +441,14 @@ path(
     views.statistiques_campagnes,
     name='statistiques_campagnes'
 ),
+
+
+#
+# 
+# le 22/10
+path('rendez-vous/donner/<int:patient_id>/', views.donner_rendez_vous, name='donner_rendez_vous'),
+path('rendez-vous/mes-rendez-vous/', views.mes_rendez_vous, name='mes_rendez_vous'),
+path('rendez-vous/<int:rdv_id>/statut/', views.changer_statut_rendez_vous, name='changer_statut_rendez_vous'),
 
 
 

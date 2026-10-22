@@ -4,100 +4,356 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
-        <title>KITOKO - Registre des Patients</title>
+        <title>Moyanoli - Registre des Patients</title>
         {% include 'back-end/includes/css.html' %}
         <style>
-            .card { border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-            .table thead th { background-color: #2c3e50; color: #ecf0f1; text-transform: uppercase; font-size: 0.85rem; }
-            .badge-code { background-color: #3498db; color: white; padding: 5px 10px; border-radius: 4px; font-weight: bold; }
-            .btn-action { transition: transform 0.2s; }
-            .btn-action:hover { transform: scale(1.05); }
-            .search-container { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 5px solid #3498db; }
-            /* Styles pour les tabs médicaux */
-            .med-tab { font-size: 0.70rem; padding: 3px 8px; border-radius: 12px; font-weight: 600; display: inline-block; margin-top: 5px; }
-            #hosp_tab { background-color: #f39c12; color: #fff; }
-            #sv_tab { background-color: #27ae60; color: #fff; }
-            .tab-inactive { background-color: #e0e0e0 !important; color: #7f8c8d !important; }
+            /* ---- Bandeau du haut ---- */
+            .page-header {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                border-radius: 10px;
+                padding: 25px;
+                margin-bottom: 30px;
+                box-shadow: 0 4px 15px rgba(30, 60, 114, 0.3);
+            }
+
+            .page-title {
+                color: #ffffff !important;
+                font-weight: 600;
+                margin-bottom: 5px;
+            }
+
+            .page-subtitle {
+                color: #e0e7ff;
+                margin-bottom: 0;
+                font-size: 14px;
+            }
+
+            .btn-mes-rdv {
+                background: #ffffff;
+                color: #1e3c72;
+                font-weight: 600;
+                border: none;
+                border-radius: 8px;
+                padding: 10px 20px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+                transition: all 0.3s ease;
+            }
+
+            .btn-mes-rdv:hover {
+                color: #1e3c72;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            }
+
+            /* ---- Cartes ---- */
+            .card {
+                border: none;
+                border-radius: 12px;
+                box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+            }
+
+            .card-header {
+                background: #f8f9fc;
+                border-bottom: 2px solid #e3e6f0;
+                border-radius: 12px 12px 0 0 !important;
+                padding: 20px 25px;
+            }
+
+            /* ---- Recherche ---- */
+            .search-box .form-control {
+                border: 2px solid #e3e6f0;
+                border-radius: 0 8px 8px 0;
+                padding: 12px 20px;
+                font-size: 14px;
+                transition: all 0.3s ease;
+            }
+
+            .search-box .form-control:focus {
+                border-color: #1e3c72;
+                box-shadow: 0 0 0 0.2rem rgba(30, 60, 114, 0.15);
+            }
+
+            .search-box .input-group-text {
+                background: #f8f9fc;
+                border: 2px solid #e3e6f0;
+                border-right: none;
+                border-radius: 8px 0 0 8px;
+                color: #1e3c72;
+            }
+
+            /* ---- Tableau ---- */
+            .thead-dark-bleu {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            }
+
+            .table thead th {
+                border: none;
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 13px;
+                letter-spacing: 0.5px;
+                padding: 15px 20px;
+                color: #ffffff;
+                background: transparent;
+            }
+
+            .table tbody td {
+                padding: 15px 20px;
+                vertical-align: middle;
+                border-color: #e3e6f0;
+                font-size: 14px;
+            }
+
+            .table-hover tbody tr:hover {
+                background-color: #f8f9fc;
+                transition: all 0.2s ease;
+            }
+
+            /* ---- Patient ---- */
+            .avatar-medical {
+                background: #e3f2fd;
+                color: #1976d2;
+                font-weight: bold;
+                border-radius: 8px;
+                width: 45px;
+                height: 45px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+                flex-shrink: 0;
+            }
+
+            .badge-code {
+                background-color: #e3f2fd;
+                color: #1976d2;
+                padding: 6px 12px;
+                border-radius: 6px;
+                font-weight: 600;
+                font-size: 13px;
+            }
+
+            .nom-patient {
+                font-weight: 600;
+                color: #2c3e50;
+            }
+
+            /* ---- Étiquettes médicales ---- */
+            .med-tab {
+                font-size: 11px;
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-weight: 600;
+                display: inline-block;
+                margin-top: 5px;
+                margin-right: 4px;
+            }
+
+            .tab-hosp {
+                background-color: #fff3cd;
+                color: #856404;
+            }
+
+            .tab-sv {
+                background-color: #d1fae5;
+                color: #065f46;
+            }
+
+            .tab-inactive {
+                background-color: #e5e7eb !important;
+                color: #6b7280 !important;
+            }
+
+            .service-info {
+                color: #6c757d;
+                font-size: 13px;
+            }
+
+            /* ---- Boutons ---- */
+            .btn-rdv {
+                background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+                color: #fff;
+                border: none;
+                border-radius: 20px;
+                padding: 7px 16px;
+                font-weight: 600;
+                box-shadow: 0 2px 8px rgba(23, 162, 184, 0.3);
+                transition: all 0.3s ease;
+            }
+
+            .btn-rdv:hover {
+                color: #fff;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(23, 162, 184, 0.4);
+            }
+
+            .btn-dossier {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                color: #fff;
+                border: none;
+                border-radius: 20px;
+                padding: 7px 16px;
+                font-weight: 600;
+                box-shadow: 0 2px 8px rgba(30, 60, 114, 0.3);
+                transition: all 0.3s ease;
+            }
+
+            .btn-dossier:hover {
+                color: #fff;
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(30, 60, 114, 0.4);
+            }
+
+            .empty-state {
+                padding: 60px 20px;
+                background: #f8f9fc;
+            }
+
+            /* ---- Mobile ---- */
+            @media (max-width: 768px) {
+                .table thead { display: none; }
+                .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+                .table tr { margin-bottom: 15px; border-bottom: 2px solid #e3e6f0; }
+                .table td { text-align: left; padding: 10px 20px; }
+                .table td.text-right { text-align: left !important; }
+                .btn-rdv, .btn-dossier { margin-bottom: 5px; }
+            }
         </style>
     </head>
     <body>
         <div class="main-wrapper">
             {% include 'back-end/includes/header.html' %}
             {% include 'back-end/includes/sidebar.html' %}
-            
+
             <div class="page-wrapper">
                 <div class="content container-fluid">
-                    
+
+                    {# ================= BANDEAU ================= #}
                     <div class="page-header">
                         <div class="row align-items-center">
                             <div class="col">
-                                <h3 class="page-title text-primary">Registre des Patients Admis</h3>
-                                <p class="text-muted">Gestion des dossiers médicaux, hospitalisations et suivi vital</p>
+                                <h3 class="page-title">
+                                    <i class="fa fa-users"></i> Registre des Patients Admis
+                                </h3>
+                                <p class="page-subtitle">
+                                    Gestion des dossiers médicaux, hospitalisations et suivi vital
+                                </p>
+                            </div>
+                            <div class="col-auto">
+                                <a href="{% url 'mes_rendez_vous' %}" class="btn btn-mes-rdv">
+                                    <i class="fa fa-calendar"></i> Mes rendez-vous
+                                </a>
                             </div>
                         </div>
                     </div>
 
-                    <div class="row search-container">
-                        <div class="col-md-6">
-                            <div class="input-group">
-                                <div class="input-group-prepend"><span class="input-group-text"><i class="fa fa-search"></i></span></div>
-                                <input type="text" id="searchInput" class="form-control" placeholder="Rechercher par nom ou code patient...">
+                    {# ================= MESSAGES ================= #}
+                    {% if messages %}
+                        <div class="row">
+                            <div class="col-md-12">
+                                {% for message in messages %}
+                                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {# ================= RECHERCHE ================= #}
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="input-group search-box">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text"><i class="fa fa-search"></i></span>
+                                        </div>
+                                        <input type="text" id="searchInput" class="form-control"
+                                               placeholder="Rechercher par nom ou code patient...">
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
 
+                    {# ================= LISTE DES PATIENTS ================= #}
                     <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0 text-primary">
+                                <i class="fa fa-list"></i> Liste des patients
+                                {% if patients %}
+                                    <span class="badge badge-light float-right">{{ patients|length }} patient(s)</span>
+                                {% endif %}
+                            </h5>
+                        </div>
                         <div class="card-body p-0">
                             <div class="table-responsive">
                                 <table class="table table-hover mb-0" id="patientTable">
-                                    <thead>
+                                    <thead class="thead-dark-bleu">
                                         <tr>
-                                            <th>CODE</th>
-                                            <th>IDENTITÉ DU PATIENT</th>
-                                            <th>SEXE</th>
-                                            <th>SERVICE</th>
-                                            <th class="text-right">INTERVENTIONS</th>
+                                            <th>Code</th>
+                                            <th>Identité du patient</th>
+                                            <th>Sexe</th>
+                                            <th>Service</th>
+                                            <th class="text-right">Interventions</th>
                                         </tr>
                                     </thead>
                                     <tbody id="patientTableBody">
                                         {% for patient in patients %}
-                                        <tr class="align-middle">
-                                            <td><span class="badge-code">{{ patient.code_patient }}</span></td>
-                                            
+                                        <tr>
                                             <td>
-                                                <div class="font-weight-bold text-dark">{{ patient.noms }}</div>
-                                                <div>
-                                                    <span id="hosp_tab" class="med-tab {% if not patient.hosp_en_cours %}tab-inactive{% endif %}">
-                                                        <i class="fa fa-bed"></i> {% if patient.hosp_en_cours %}Lit: {{ patient.hosp_en_cours.lit.nom_lit }}{% else %}Non Hosp{% endif %}
-                                                    </span>
-                                                    <span id="sv_tab" class="med-tab {% if not patient.a_signes_vitaux %}tab-inactive{% endif %}">
-                                                        <i class="fa fa-heartbeat"></i> SV
-                                                    </span>
+                                                <span class="badge-code">
+                                                    <i class="fa fa-id-card"></i> {{ patient.code_patient }}
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="avatar-medical mr-3">{{ patient.noms|slice:":1" }}</div>
+                                                    <div>
+                                                        <div class="nom-patient">{{ patient.noms }}</div>
+                                                        <div>
+                                                            <span class="med-tab tab-hosp {% if not patient.hosp_en_cours %}tab-inactive{% endif %}">
+                                                                <i class="fa fa-bed"></i>
+                                                                {% if patient.hosp_en_cours %}Lit : {{ patient.hosp_en_cours.lit.nom_lit }}{% else %}Non hospitalisé{% endif %}
+                                                            </span>
+                                                            <span class="med-tab tab-sv {% if not patient.a_signes_vitaux %}tab-inactive{% endif %}">
+                                                                <i class="fa fa-heartbeat"></i> SV
+                                                            </span>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </td>
 
                                             <td>{{ patient.get_sexe_display }}</td>
-                                            <td><span class="text-secondary"><i class="fa fa-hospital-o"></i> {{ patient.service.nom|default:"Non assigné" }}</span></td>
-                                            
+
+                                            <td>
+                                                <span class="service-info">
+                                                    <i class="fa fa-hospital-o"></i> {{ patient.service.nom|default:"Non assigné" }}
+                                                </span>
+                                            </td>
+
                                             <td class="text-right">
-                                                {% if patient.consultation_active %}
-                                                    <a href="{% url 'enregistrer_ordonnance_urgence' patient.consultation_active.id %}" 
-                                                       class="btn btn-sm btn-outline-danger btn-action mr-2">
-                                                        <i class="fa fa-heartbeat"></i> Urgence
-                                                    </a>
-                                                {% else %}
-                                                    <button class="btn btn-sm btn-outline-light mr-2" disabled><i class="fa fa-ban"></i></button>
-                                                {% endif %}
-                                                
-                                                <a href="{% url 'dossier_medical_complet' patient.id %}" class="btn btn-sm btn-primary btn-action">
+                                                {# ---- Donner un rendez-vous ---- #}
+                                                <a href="{% url 'donner_rendez_vous' patient.id %}" class="btn btn-sm btn-rdv">
+                                                    <i class="fa fa-calendar-plus-o"></i> Rendez-vous
+                                                </a>
+
+                                                {# ---- Ouvrir le dossier ---- #}
+                                                <a href="{% url 'dossier_medical_complet' patient.id %}" class="btn btn-sm btn-dossier">
                                                     <i class="fa fa-folder-open"></i> Ouvrir Dossier
                                                 </a>
                                             </td>
                                         </tr>
                                         {% empty %}
                                         <tr>
-                                            <td colspan="5" class="text-center py-5 text-muted">
-                                                <i class="fa fa-folder-open-o fa-3x"></i><br>Aucun dossier patient en attente.
+                                            <td colspan="5" class="text-center empty-state text-muted">
+                                                <i class="fa fa-folder-open-o fa-3x" style="color: #dee2e6;"></i>
+                                                <h5 class="mt-3 font-weight-normal">Aucun dossier patient en attente.</h5>
                                             </td>
                                         </tr>
                                         {% endfor %}

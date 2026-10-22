@@ -4,7 +4,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
-        <title>File d'attente Caisse - KITOKO</title>
+        <title>File d'attente Caisse - Moyanoli</title>
         
         {% include 'back-end/includes/css.html' %}
         <style>
@@ -176,6 +176,39 @@
                 margin-bottom: 25px;
                 box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
             }
+
+            /* ---- Étiquettes campagne / ajouté par le médecin ---- */
+            .examen-ligne {
+                margin-bottom: 6px;
+            }
+
+            .tag-campagne,
+            .tag-hors-campagne,
+            .tag-patient-campagne {
+                font-size: 10px;
+                font-weight: 600;
+                padding: 2px 8px;
+                border-radius: 10px;
+                margin-left: 6px;
+                display: inline-block;
+            }
+
+            .tag-campagne {
+                background: #d1fae5;
+                color: #065f46;
+            }
+
+            .tag-hors-campagne {
+                background: #ffedd5;
+                color: #9a3412;
+            }
+
+            .tag-patient-campagne {
+                background: #dbeafe;
+                color: #1e40af;
+                margin-left: 0;
+                margin-top: 4px;
+            }
         </style>
     </head>
     <body>
@@ -256,7 +289,8 @@
                                 </div>
                                 <div class="card-body p-0">
                                     <div class="table-responsive">
-                                        <table class="table table-hover custom-table mb-0 datatable">
+                                        {# data-order='[]' : garde l'ordre envoyé par la vue (dernière consultation en premier) #}
+                                        <table class="table table-hover custom-table mb-0 datatable" data-order='[]'>
                                             <thead class="thead-dark">
                                                 <tr>
                                                     <th>Date & Heure</th>
@@ -272,7 +306,8 @@
                                             <tbody>
                                                 {% for c in consultations %}
                                                 <tr>
-                                                    <td>
+                                                    {# data-order : date exacte pour un tri correct si on clique sur la colonne #}
+                                                    <td data-order="{{ c.date_creation|date:'Y-m-d H:i:s' }}">
                                                         <div>
                                                             <strong>{{ c.date_creation|date:"d/m/Y" }}</strong>
                                                         </div>
@@ -292,12 +327,33 @@
                                                         <small class="text-muted">
                                                             <i class="fa fa-birthday-cake"></i> {{ c.triage.patient.age }} ans
                                                         </small>
+
+                                                        {# ---- Le patient fait partie d'une campagne ---- #}
+                                                        {% if c.campagne_nom %}
+                                                            <div>
+                                                                <span class="tag-patient-campagne">
+                                                                    <i class="fa fa-bullhorn"></i> Campagne : {{ c.campagne_nom }}
+                                                                </span>
+                                                            </div>
+                                                        {% endif %}
                                                     </td>
                                                     <td>
                                                         <div class="examens-list">
-                                                            {% for examen in c.examens.all %}
-                                                                {{ examen.prestation.libelle }}
-                                                                {% if not forloop.last %}<br>{% endif %}
+                                                            {% for examen in c.examens_affiches %}
+                                                                <div class="examen-ligne">
+                                                                    {{ examen.libelle }}
+
+                                                                    {# ---- Examen de la campagne ou ajouté par le médecin ---- #}
+                                                                    {% if examen.est_campagne %}
+                                                                        <span class="tag-campagne">
+                                                                            Campagne (inclus)
+                                                                        </span>
+                                                                    {% else %}
+                                                                        <span class="tag-hors-campagne">
+                                                                            Ajouté par le médecin (à payer)
+                                                                        </span>
+                                                                    {% endif %}
+                                                                </div>
                                                             {% endfor %}
                                                         </div>
                                                     </td>
@@ -357,5 +413,15 @@
             </div>
         </div>
         {% include 'back-end/includes/js.html' %}
+
+        <script>
+            // ---- Garder l'ordre envoyé par la vue ----
+            // (dernière consultation en premier)
+            $(document).ready(function() {
+                if ($.fn.DataTable && $.fn.DataTable.isDataTable('.datatable')) {
+                    $('.datatable').DataTable().order([]).draw();
+                }
+            });
+        </script>
     </body>
 </html>

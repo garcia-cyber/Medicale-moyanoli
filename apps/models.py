@@ -76,7 +76,7 @@ class Prestation(models.Model):
         ('CHIR', 'Acte Chirurgical'),
         ('CONS_MAT', 'Consultation Maternité'),
         ('MAT', 'Forfait Maternité / Accouchement'),
-        ('DIALYSE', 'Dialyse'),
+        ('DIALYSE', 'Dialyse'), 
 
         # Nouvelle catégorie
         ('CAMP', 'Campagne médicale'),
@@ -449,7 +449,7 @@ class Campagne(models.Model):
         Vérifie si la campagne est active et dans sa période.
         """
 
-        aujourd_hui = timezone.localdate()
+        aujourd_hui = timezone.localtime()
 
         if not self.active:
             return False
@@ -2065,7 +2065,7 @@ class LigneFacture(models.Model):
         
 # 9. SIGNES VITAUX ==================================================
 class SigneVital(models.Model):
-    patient = models.ForeignKey(Patient, on_delete=models.CASCADE)
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='signes_vitaux')
     temperature = models.DecimalField(max_digits=4, decimal_places=1) 
     poids = models.DecimalField(max_digits=5, decimal_places=2) 
     tension_arterielle = models.CharField(max_length=10) 
@@ -2102,6 +2102,7 @@ class Consultation(models.Model):
     consultation_payee = models.BooleanField(default=False, verbose_name="Consultation payée")
 
     session = models.OneToOneField(SessionSoins, on_delete=models.CASCADE, null=True)
+    
     
 
     @property
@@ -2141,7 +2142,7 @@ class DemandeExamen(models.Model):
         on_delete=models.SET_NULL, 
         null=True, 
         blank=True
-    )
+    ) 
     statut = models.CharField(max_length=20, choices=STATUT, default='EN_ATTENTE')
     date_demande = models.DateTimeField(default=timezone.now)
     date_realisation = models.DateTimeField(null=True, blank=True)
@@ -4013,3 +4014,217 @@ class ConsultationCampagne(models.Model):
                 name='unique_consultation_campagne_patient'
             )
         ]
+
+
+
+#
+
+#
+# -------------------------------------------------------------
+#
+# --------- 22/10/
+
+# ==========================================================
+# DATE ET HEURE ACTUELLES
+# ----------------------------------------------------------
+# Ces deux fonctions marchent que USE_TZ soit True ou False.
+# ==========================================================
+
+# ==========================================================
+# DATE ET HEURE ACTUELLES
+# ----------------------------------------------------------
+# Ces deux fonctions marchent que USE_TZ soit True ou False.
+# ==========================================================
+
+def maintenant_locale():
+
+  maintenant = timezone.now()
+
+  # Si Django utilise les fuseaux horaires, on convertit
+  if timezone.is_aware(maintenant):
+    maintenant = timezone.localtime(maintenant)
+
+  return maintenant
+
+
+def date_du_jour():
+  return maintenant_locale().date()
+
+
+# ==========================================================
+# RENDEZ-VOUS DONNE PAR LE MEDECIN
+# ==========================================================
+
+class RendezVousDocteur(models.Model):
+
+  STATUT_CHOICES = [
+    ('PLANIFIE', 'Planifié'),
+    ('HONORE', 'Honoré (le patient est venu)'),
+    ('MANQUE', 'Manqué (le patient n\'est pas venu)'),
+    ('ANNULE', 'Annulé'),
+  ]
+
+  # ------------------------------------------------
+  # Patient qui reçoit le rendez-vous
+  # ------------------------------------------------
+  patient = models.ForeignKey(
+    'Patient',
+    on_delete=models.CASCADE,
+    related_name='rendez_vous_docteur',
+    verbose_name='Patient'
+  )
+
+  # ------------------------------------------------
+  # Médecin qui donne le rendez-vous
+  # ------------------------------------------------
+  medecin = models.ForeignKey(
+    settings.AUTH_USER_MODEL,
+    on_delete=models.PROTECT,
+    related_name='rendez_vous_donnes',
+    verbose_name='Médecin'
+  )
+
+  # ------------------------------------------------
+  # Consultation pendant laquelle le rendez-vous
+  # a été donné (facultatif)
+  # ------------------------------------------------
+  consultation = models.ForeignKey(
+    'Consultation',
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name='rendez_vous',
+    verbose_name='Consultation liée'
+  )
+
+  # ------------------------------------------------
+  # Date et heure du rendez-vous
+  # ------------------------------------------------
+  date_rdv = models.DateField(
+    verbose_name='Date du rendez-vous'
+  )
+
+  heure_rdv = models.TimeField(
+    verbose_name='Heure du rendez-vous'
+  )
+
+  # ------------------------------------------------
+  # Informations complémentaires
+  # ------------------------------------------------
+  motif = models.CharField(
+    max_length=255,
+    verbose_name='Motif du rendez-vous'
+  )
+
+  notes = models.TextField(
+    blank=True,
+    default='',
+    verbose_name='Notes du médecin'
+  )
+
+  statut = models.CharField(
+    max_length=10,
+    choices=STATUT_CHOICES,
+    default='PLANIFIE',
+    verbose_name='Statut'
+  )
+
+  date_creation = models.DateTimeField(
+    auto_now_add=True,
+    verbose_name='Date de création'
+  )
+
+  date_modification = models.DateTimeField(
+    auto_now=True,
+    verbose_name='Dernière modification'
+  )
+
+  # ------------------------------------------------
+  # Validation
+  # ------------------------------------------------
+  def clean(self):
+
+    erreurs = {}
+
+    # Un nouveau rendez-vous planifié ne peut pas
+    # être dans le passé
+    if (
+      self.pk is None
+      and self.statut == 'PLANIFIE'
+      and self.date_rdv
+      and self.heure_rdv
+    ):
+
+      maintenant = maintenant_locale()
+
+      if (
+        self.date_rdv < maintenant.date()
+        or (
+          self.date_rdv == maintenant.date()
+          and self.heure_rdv < maintenant.time()
+        )
+      ):
+        erreurs['date_rdv'] = (
+          "Le rendez-vous doit être dans le futur."
+        )
+
+    # Le médecin ne peut pas avoir deux rendez-vous
+    # planifiés à la même date et à la même heure
+    if (
+      self.statut == 'PLANIFIE'
+      and self.medecin_id
+      and self.date_rdv
+      and self.heure_rdv
+    ):
+
+      conflit = RendezVousDocteur.objects.filter(
+        medecin_id=self.medecin_id,
+        date_rdv=self.date_rdv,
+        heure_rdv=self.heure_rdv,
+        statut='PLANIFIE'
+      ).exclude(pk=self.pk).exists()
+
+      if conflit:
+        erreurs['heure_rdv'] = (
+          "Ce médecin a déjà un rendez-vous "
+          "à cette date et à cette heure."
+        )
+
+    if erreurs:
+      raise ValidationError(erreurs)
+
+  # ------------------------------------------------
+  # Aides pour les templates
+  # ------------------------------------------------
+  @property
+  def est_aujourdhui(self):
+    return self.date_rdv == date_du_jour()
+
+  @property
+  def est_en_retard(self):
+    # Planifié, mais la date est déjà passée
+    return (
+      self.statut == 'PLANIFIE'
+      and self.date_rdv < date_du_jour()
+    )
+
+  def __str__(self):
+    return (
+      f"{self.patient.noms} - "
+      f"{self.date_rdv:%d/%m/%Y} à "
+      f"{self.heure_rdv:%H:%M}"
+    )
+
+  class Meta:
+    verbose_name = 'Rendez-vous docteur'
+    verbose_name_plural = 'Rendez-vous docteur'
+
+    ordering = [
+      'date_rdv',
+      'heure_rdv'
+    ]
+
+    indexes = [
+      models.Index(fields=['date_rdv', 'statut']),
+      models.Index(fields=['medecin', 'date_rdv']),
+    ]

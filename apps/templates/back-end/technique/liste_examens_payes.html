@@ -56,6 +56,7 @@
         .examen-item { 
             display: inline-flex; 
             align-items: center; 
+            flex-wrap: wrap;
             margin: 3px 0; 
             padding: 4px 10px;
             background: #f8f9fa;
@@ -71,6 +72,26 @@
         }
         .statut-indicator.done { background: #28a745; }
         .statut-indicator.pending { background: #ffc107; }
+
+        /* ---- Étiquettes campagne / hors campagne ---- */
+        .tag-campagne,
+        .tag-hors-campagne,
+        .tag-patient-campagne {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            display: inline-block;
+        }
+        .tag-campagne { background: #d1fae5; color: #065f46; }
+        .tag-hors-campagne { background: #ffedd5; color: #9a3412; }
+        .tag-patient-campagne {
+            background: #dbeafe;
+            color: #1e40af;
+            margin-left: 0;
+            margin-top: 4px;
+        }
         
         /* Responsive Table */
         @media (max-width: 768px) {
@@ -139,6 +160,13 @@
                                                                     <i class="fa fa-info-circle"></i> {{ item.patient.info_financiere }}
                                                                 </span>
                                                                 {% endif %}
+
+                                                                {# ---- Le patient fait partie d'une campagne ---- #}
+                                                                {% if item.patient.campagne_nom %}
+                                                                <span class="tag-patient-campagne">
+                                                                    <i class="fa fa-bullhorn"></i> Patient de la campagne : {{ item.patient.campagne_nom }}
+                                                                </span>
+                                                                {% endif %}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -152,7 +180,19 @@
                                                         <div class="examen-item">
                                                             <span class="statut-indicator {% if ex.est_deja_fait %}done{% else %}pending{% endif %}"></span>
                                                             {{ ex.libelle }}
+
+                                                            {# ---- Examen de la campagne ou ajouté par le médecin ---- #}
+                                                            {% if ex.est_examen_campagne %}
+                                                                <span class="tag-campagne">
+                                                                    Campagne : {{ ex.campagne_nom }}
+                                                                </span>
+                                                            {% else %}
+                                                                <span class="tag-hors-campagne">
+                                                                    Ajouté par le médecin (hors campagne)
+                                                                </span>
+                                                            {% endif %}
                                                         </div>
+                                                        <br>
                                                     {% empty %}
                                                         <small class="text-muted">Aucun examen</small>
                                                     {% endfor %}

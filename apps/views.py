@@ -18,7 +18,10 @@ import json
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
-from django.urls import reverse
+from django.urls import reverse 
+
+from .models import RendezVousDocteur, date_du_jour
+from .forms import RendezVousDocteurForm, RendezVousStatutForm
 
 
 
@@ -3588,42 +3591,193 @@ def historique_signes_vitaux(request, patient_id):
 def liste_consultation_medecin(request):
     """
     Vue pour la liste de consultation du médecin.
-    Affiche TOUS les patients (consultés et non consultés)
-    - Non consultés : bouton "Consulter" (vert, en haut)
-    - Consultés : bouton "Modifier" (orange)
+
+    Affiche :
+    - Les patients ayant déjà des signes vitaux.
+    - Les patients inscrits à une campagne.
+    - Les patients en couple.
+
+    - Non consultés : bouton "Consulter".
+    - Consultés : bouton "Modifier".
+
+    Les nouvelles informations apparaissent en premier.
     """
 
-    # 1. Récupération du paramètre de filtrage (GET)
-    filtre = request.GET.get('filtre', 'tous')  
-    # valeurs possibles : 'tous', 'avec_session', 'sans_session'
+    # ==========================================================
+    # 1. FILTRE
+    # ==========================================================
+    filtre = request.GET.get('filtre', 'tous')
 
-    # 2. ✅ Base QuerySet : TOUS les signes vitaux (pas seulement non consultés)
-    patients_prets = SigneVital.objects.all().select_related(
-        'patient', 
-        'infirmier', 
-        'session'
-    ).prefetch_related(
-        'session__items__prestation'
-    ).order_by('est_consulte', '-date_prelevement')  # ✅ Non consultés en premier
+    # ==========================================================
+    # 2. PATIENTS AYANT DEJA DES SIGNES VITAUX
+    # ==========================================================
+    patients_prets = (
+        SigneVital.objects
+        .select_related(
+            'patient',
+            'infirmier',
+            'session',
+            'patient__campagne',
+            'patient__couple',
+        )
+        .prefetch_related(
+            'session__items__prestation'
+        )
+        .order_by(
+            'est_consulte',
+            '-date_prelevement'
+        )
+    )
 
-    # 3. Application du filtre
+    # ==========================================================
+    # 3. FILTRES
+    # ==========================================================
     if filtre == 'avec_session':
-        patients_prets = patients_prets.filter(session__isnull=False)
+        patients_prets = patients_prets.filter(
+            session__isnull=False
+        )
+
     elif filtre == 'sans_session':
-        patients_prets = patients_prets.filter(session__isnull=True)
+        patients_prets = patients_prets.filter(
+            session__isnull=True
+        )
 
-    # 4. Gestion du rôle utilisateur
-    role = Fonction.objects.filter(userKey=request.user).first()
-    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
+    elif filtre == 'campagne':
+        patients_prets = patients_prets.filter(
+            patient__campagne__isnull=False
+        )
 
-    # 5. Contexte pour le template
+    elif filtre == 'couples':
+        patients_prets = patients_prets.filter(
+            patient__couple__isnull=False
+        )
+
+    # ==========================================================
+    # 4. PATIENTS DE CAMPAGNE SANS SIGNES VITAUX
+    # ==========================================================
+    patients_campagne = (
+        Patient.objects
+        .filter(
+            campagne__isnull=False
+        )
+        .select_related(
+            'campagne',
+            'couple',
+        )
+        .exclude(
+            signes_vitaux__isnull=False
+        )
+        .order_by(
+            '-date_creation',
+            'couple__id',
+            'position_couple'
+        )
+    )
+
+    if filtre == 'avec_session' or filtre == 'sans_session':
+        patients_campagne = Patient.objects.none()
+
+    elif filtre == 'couples':
+        patients_campagne = patients_campagne.filter(
+            couple__isnull=False
+        )
+
+    # ==========================================================
+    # 5. ROLE UTILISATEUR
+    # ==========================================================
+    role = Fonction.objects.filter(
+        userKey=request.user
+    ).first()
+
+    fonctionKey = (
+        role.fonctionKey.roleName
+        if role and role.fonctionKey
+        else None
+    )
+
+    # ==========================================================
+    # 6. LISTE FINALE
+    # ==========================================================
+    liste_finale = []
+
+    # Patients avec signes vitaux
+    for signe in patients_prets:
+        patient = signe.patient
+
+        liste_finale.append({
+            'type': 'signe_vital',
+            'signe': signe,
+            'patient': patient,
+            'campagne': patient.campagne,
+            'couple': patient.couple,
+            'est_consulte': signe.est_consulte,
+        })
+
+    # Patients de campagne sans signes vitaux
+    for patient in patients_campagne:
+        liste_finale.append({
+            'type': 'campagne',
+            'signe': None,
+            'patient': patient,
+            'campagne': patient.campagne,
+            'couple': patient.couple,
+            'est_consulte': False,
+        })
+
+    # ==========================================================
+    # 7. TRI : NOUVELLES INFORMATIONS EN PREMIER
+    # ==========================================================
+    liste_finale.sort(
+        key=lambda item: (
+            item['est_consulte'],
+            (
+                item['signe'].date_prelevement
+                if item['signe']
+                else item['patient'].date_creation
+            ),
+        ),
+        reverse=False
+    )
+
+    # ==========================================================
+    # 8. STATISTIQUES
+    # ==========================================================
+    total_patients = len(liste_finale)
+
+    avec_session_count = sum(
+        1 for item in liste_finale
+        if item['signe'] and item['signe'].session
+    )
+
+    sans_session_count = sum(
+        1 for item in liste_finale
+        if item['signe'] and not item['signe'].session
+    )
+
+    campagne_count = sum(
+        1 for item in liste_finale
+        if item['campagne']
+    )
+
+    # ==========================================================
+    # 9. CONTEXT
+    # ==========================================================
     context = {
         'fonctionKey': fonctionKey,
         'patients_prets': patients_prets,
+        'liste_finale': liste_finale,
+        'total_patients': total_patients,
+        'avec_session_count': avec_session_count,
+        'sans_session_count': sans_session_count,
+        'campagne_count': campagne_count,
         'filtre': filtre,
     }
 
-    return render(request, 'back-end/medecin/liste_consultation.html', context)
+    return render(
+        request,
+        'back-end/medecin/liste_consultation.html',
+        context
+    )
 
 # 28
 # ==================================================================================================
@@ -3974,6 +4128,8 @@ def modifier_consultation_medecin(
                 'RADIO',
                 'GYNECO',
                 'DIALYSE',
+                'MED' , 
+                'CHIR'
             ],
             actif=True
         )
@@ -4002,288 +4158,322 @@ def modifier_consultation_medecin(
 # MEDECIN   CONSULTATION PATIENT
 # ==================================================================================================
 
+# ==========================================================
+# VUE 1 : consultation_medicale
+# ----------------------------------------------------------
+# CHANGEMENT : après l'enregistrement des examens choisis
+# par le médecin, on crée aussi automatiquement les examens
+# de la campagne du patient (sans doublon).
+# Le reste de la vue est identique à ton code.
+# ==========================================================
+ 
 @login_required
 def consultation_medicale(request, triage_id):
 
-    triage = get_object_or_404(
-        SigneVital.objects.select_related('patient'),
-        id=triage_id
+  # Récupération du triage avec la campagne du patient
+  triage = get_object_or_404(
+    SigneVital.objects.select_related(
+      'patient',
+      'patient__campagne'
+    ),
+    id=triage_id
+  )
+
+  # Consultation existante pour ce triage
+  consultation = Consultation.objects.filter(
+    triage=triage
+  ).first()
+
+  # Protection contre les doublons
+  if triage.est_consulte and consultation is not None:
+
+    messages.warning(
+      request,
+      f"Le dossier de consultation de "
+      f"{triage.patient.noms} est déjà clôturé."
     )
 
-    consultation = (
-        Consultation.objects
-        .filter(triage=triage)
-        .first()
+    return redirect('liste_consultation_medecin')
+
+  if request.method == 'POST':
+
+    # Deuxième protection contre les doublons
+    if Consultation.objects.filter(
+      triage=triage
+    ).exists():
+
+      messages.error(
+        request,
+        "Cette consultation a déjà été enregistrée."
+      )
+
+      return redirect('liste_consultation_medecin')
+
+    form = ConsultationForm(
+      request.POST,
+      instance=consultation
     )
 
-    # Protection contre les doublons
-    if triage.est_consulte and consultation is not None:
+    examens_ids = request.POST.getlist('examens_ids')
+    noms_medocs = request.POST.getlist('nom_medicament')
+    posologies = request.POST.getlist('posologie')
+    durees = request.POST.getlist('duree')
 
-        messages.warning(
-            request,
-            f"Le dossier de consultation de "
-            f"{triage.patient.noms} est déjà clôturé."
-        )
+    admettre_maternite_requested = (
+      request.POST.get('admettre_maternite') == '1'
+    )
 
-        return redirect(
-            'liste_consultation_medecin'
-        )
+    if form.is_valid():
 
-    if request.method == 'POST':
+      try:
 
-        # Deuxième protection contre les doublons
-        if Consultation.objects.filter(
+        with transaction.atomic():
+
+          # Vérification finale anti-doublon
+          if Consultation.objects.filter(
             triage=triage
-        ).exists():
+          ).exists():
+
+            raise Exception(
+              "Ce patient a déjà été pris en charge."
+            )
+
+          # Enregistrement de la consultation
+          consultation_obj = form.save(commit=False)
+          consultation_obj.triage = triage
+          consultation_obj.medecin = request.user
+          consultation_obj.save()
+
+          # Suppression des anciens examens en attente
+          DemandeExamen.objects.filter(
+            consultation=consultation_obj,
+            statut='EN_ATTENTE'
+          ).delete()
+
+          # Enregistrement des examens choisis
+          for examen_id in examens_ids:
+
+            prestation = get_object_or_404(
+              Prestation,
+              id=examen_id
+            )
+
+            quantite = request.POST.get(
+              f'qty_{examen_id}',
+              1
+            )
+
+            DemandeExamen.objects.create(
+              consultation=consultation_obj,
+              prestation=prestation,
+              quantite=quantite,
+              statut='EN_ATTENTE'
+            )
+
+          # ------------------------------------------------
+          # Examens OBLIGATOIRES de la campagne du patient
+          # (créés automatiquement, sans paiement)
+          # ------------------------------------------------
+          campagne_du_patient = triage.patient.campagne
+
+          if campagne_du_patient:
+
+            lignes_campagne = CampagnePrestation.objects.filter(
+              campagne=campagne_du_patient,
+              actif=True,
+              obligatoire=True
+            )
+
+            for ligne in lignes_campagne:
+
+              # On ne crée pas l'examen s'il existe déjà
+              # (par exemple si le médecin l'a déjà coché)
+              deja_cree = DemandeExamen.objects.filter(
+                consultation=consultation_obj,
+                prestation_id=ligne.prestation_id
+              ).exists()
+
+              if not deja_cree:
+                DemandeExamen.objects.create(
+                  consultation=consultation_obj,
+                  prestation_id=ligne.prestation_id,
+                  quantite=1,
+                  statut='EN_ATTENTE'
+                )
+
+          # Ordonnance d'urgence
+          medicaments_valides = [
+            nom.strip()
+            for nom in noms_medocs
+            if nom and nom.strip()
+          ]
+
+          if medicaments_valides:
+
+            ordonnance, created = Ordonnance.objects.get_or_create(
+              consultation=consultation_obj,
+              type_ordonnance='URGENCE'
+            )
+
+            LigneMedicament.objects.filter(
+              ordonnance=ordonnance
+            ).delete()
+
+            for index, nom in enumerate(medicaments_valides):
+
+              posologie = (
+                posologies[index]
+                if index < len(posologies)
+                else ''
+              )
+
+              duree = (
+                durees[index]
+                if index < len(durees)
+                else ''
+              )
+
+              LigneMedicament.objects.create(
+                ordonnance=ordonnance,
+                nom_medicament=nom,
+                posologie=posologie,
+                duree=duree,
+                statut='EN_COURS'
+              )
+
+          # Clôture du triage
+          triage.est_consulte = True
+          triage.save(
+            update_fields=['est_consulte']
+          )
+
+        # Admission en maternité
+        if admettre_maternite_requested:
+
+          if triage.patient.sexe != 'F':
 
             messages.error(
-                request,
-                "Cette consultation a déjà été enregistrée."
+              request,
+              "Impossible d'admettre ce patient "
+              "en maternité : ce n'est pas une femme."
             )
 
-            return redirect(
-                'liste_consultation_medecin'
-            )
+            return redirect('liste_consultation_medecin')
 
-        form = ConsultationForm(
-            request.POST,
-            instance=consultation
+          messages.success(
+            request,
+            f"La consultation de "
+            f"{triage.patient.noms} a été enregistrée."
+          )
+
+          return redirect(
+            'admettre_maternite',
+            patient_id=triage.patient.id
+          )
+
+        messages.success(
+          request,
+          f"La consultation de "
+          f"{triage.patient.noms} a été enregistrée "
+          f"et clôturée avec succès."
         )
 
-        examens_ids = request.POST.getlist(
-            'examens_ids'
+        return redirect('liste_consultation_medecin')
+
+      except Exception as erreur:
+
+        messages.error(
+          request,
+          f"Une erreur est survenue : {erreur}"
         )
-
-        noms_medocs = request.POST.getlist(
-            'nom_medicament'
-        )
-
-        posologies = request.POST.getlist(
-            'posologie'
-        )
-
-        durees = request.POST.getlist(
-            'duree'
-        )
-
-        admettre_maternite_requested = (
-            request.POST.get(
-                'admettre_maternite'
-            ) == '1'
-        )
-
-        if form.is_valid():
-
-            try:
-
-                with transaction.atomic():
-
-                    # Vérification finale anti-doublon
-                    if Consultation.objects.filter(
-                        triage=triage
-                    ).exists():
-
-                        raise Exception(
-                            "Ce patient a déjà été pris en charge."
-                        )
-
-                    # Consultation
-                    consultation_obj = form.save(
-                        commit=False
-                    )
-
-                    consultation_obj.triage = triage
-                    consultation_obj.medecin = request.user
-                    consultation_obj.save()
-
-                    # Examens
-                    DemandeExamen.objects.filter(
-                        consultation=consultation_obj,
-                        statut='EN_ATTENTE'
-                    ).delete()
-
-                    for examen_id in examens_ids:
-
-                        prestation = get_object_or_404(
-                            Prestation,
-                            id=examen_id
-                        )
-
-                        quantite = request.POST.get(
-                            f'qty_{examen_id}',
-                            1
-                        )
-
-                        DemandeExamen.objects.create(
-                            consultation=consultation_obj,
-                            prestation=prestation,
-                            quantite=quantite,
-                            statut='EN_ATTENTE'
-                        )
-
-                    # Ordonnance d'urgence
-                    medicaments_valides = [
-                        nom.strip()
-                        for nom in noms_medocs
-                        if nom and nom.strip()
-                    ]
-
-                    if medicaments_valides:
-
-                        ordonnance, created = (
-                            Ordonnance.objects.get_or_create(
-                                consultation=consultation_obj,
-                                type_ordonnance='URGENCE'
-                            )
-                        )
-
-                        LigneMedicament.objects.filter(
-                            ordonnance=ordonnance
-                        ).delete()
-
-                        for index, nom in enumerate(
-                            medicaments_valides
-                        ):
-
-                            posologie = (
-                                posologies[index]
-                                if index < len(posologies)
-                                else ''
-                            )
-
-                            duree = (
-                                durees[index]
-                                if index < len(durees)
-                                else ''
-                            )
-
-                            LigneMedicament.objects.create(
-                                ordonnance=ordonnance,
-                                nom_medicament=nom,
-                                posologie=posologie,
-                                duree=duree,
-                                statut='EN_COURS'
-                            )
-
-                    # Clôture du triage
-                    triage.est_consulte = True
-                    triage.save(
-                        update_fields=['est_consulte']
-                    )
-
-                # Admission en maternité
-                if admettre_maternite_requested:
-
-                    if triage.patient.sexe != 'F':
-
-                        messages.error(
-                            request,
-                            "Impossible d'admettre ce patient "
-                            "en maternité : ce n'est pas une femme."
-                        )
-
-                        return redirect(
-                            'liste_consultation_medecin'
-                        )
-
-                    messages.success(
-                        request,
-                        f"La consultation de "
-                        f"{triage.patient.noms} a été enregistrée."
-                    )
-
-                    return redirect(
-                        'admettre_maternite',
-                        patient_id=triage.patient.id
-                    )
-
-                messages.success(
-                    request,
-                    f"La consultation de "
-                    f"{triage.patient.noms} a été enregistrée "
-                    f"et clôturée avec succès."
-                )
-
-                return redirect(
-                    'liste_consultation_medecin'
-                )
-
-            except Exception as erreur:
-
-                messages.error(
-                    request,
-                    f"Une erreur est survenue : {erreur}"
-                )
-
-        else:
-
-            messages.error(
-                request,
-                "Veuillez vérifier les erreurs du formulaire."
-            )
 
     else:
 
-        form = ConsultationForm(
-            instance=consultation
-        )
+      messages.error(
+        request,
+        "Veuillez vérifier les erreurs du formulaire."
+      )
 
-    # Valeurs exactes enregistrées dans la colonne categorie
-    categories_examens = [
-        'LABO',
-        'ECHO',
-        'RADIO',
-        'GYNECO',
-        'DIALYSE',
-    ]
+  else:
 
-    examens_disponibles = (
-        Prestation.objects
-        .filter(
-            categorie__in=categories_examens
-        )
-        .order_by(
-            'categorie',
-            'libelle'
-        )
+    form = ConsultationForm(
+      instance=consultation
     )
 
+  # Catégories d'examens disponibles pour le médecin
+  categories_examens = [
+    'LABO',
+    'ECHO',
+    'RADIO',
+    'GYNECO',
+    'DIALYSE',
+    'MED',
+    'CHIR'
+  ]
+
+  examens_disponibles = Prestation.objects.filter(
+    categorie__in=categories_examens
+  ).order_by(
+    'categorie',
+    'libelle'
+  )
+
+  # Rôle de l'utilisateur connecté
+  role = None
+
+  try:
+
+    role_obj = Fonction.objects.filter(
+      userKey=request.user
+    ).first()
+
+    if role_obj and role_obj.fonctionKey:
+      role = role_obj.fonctionKey.roleName
+
+  except Exception:
     role = None
 
-    try:
+  # ==========================================================
+  # CAMPAGNE DU PATIENT
+  # ==========================================================
 
-        role_obj = (
-            Fonction.objects
-            .filter(
-                userKey=request.user
-            )
-            .first()
-        )
+  # Le patient possède directement une ForeignKey vers Campagne
+  campagne_patient = triage.patient.campagne
 
-        if role_obj and role_obj.fonctionKey:
+  # Prestations incluses dans la campagne du patient
+  examens_campagne = []
 
-            role = (
-                role_obj.fonctionKey.roleName
-            )
+  if campagne_patient:
 
-    except Exception:
-
-        role = None
-
-    context = {
-        'triage': triage,
-        'form': form,
-        'examens_disponibles': examens_disponibles,
-        'consultation': consultation,
-        'fonctionKey': role,
-    }
-
-    return render(
-        request,
-        'back-end/medecin/consultation_medecin.html',
-        context
+    examens_campagne = CampagnePrestation.objects.filter(
+      campagne=campagne_patient,
+      actif=True
+    ).select_related(
+      'prestation'
+    ).order_by(
+      'ordre',
+      'prestation__libelle'
     )
 
+  # ==========================================================
+  # CONTEXTE
+  # ==========================================================
+
+  context = {
+    'triage': triage,
+    'form': form,
+    'examens_disponibles': examens_disponibles,
+    'consultation': consultation,
+    'fonctionKey': role,
+    'campagne': campagne_patient,
+    'examens_campagne': examens_campagne,
+  }
+
+  return render(
+    request,
+    'back-end/medecin/consultation_medecin.html',
+    context
+  )
 
 
 
@@ -4404,283 +4594,663 @@ def prescrire_ordonnance_urgence_rapide(request, consultation_id):
 # ==================================================================================================
 @login_required
 def encaisser_examens_prescrits(request, consultation_id):
-    from decimal import Decimal
-    from django.contrib.auth.decorators import login_required
-    from django.shortcuts import get_object_or_404, redirect, render
-    from django.utils import timezone
-    from django.db.models import Sum
+  from decimal import Decimal
+  from django.contrib.auth.decorators import login_required
+  from django.shortcuts import get_object_or_404, redirect, render
+  from django.utils import timezone
+  from django.db.models import Sum
 
-    from .models import Consultation, ConfigurationHopital, Paiement, Fonction
+  from .models import (
+    Consultation,
+    ConfigurationHopital,
+    Paiement,
+    Fonction,
+    CampagnePrestation
+  )
 
-    consultation = get_object_or_404(Consultation, id=consultation_id)
-    examens = consultation.examens.all()
+  # Paiements qui ne concernent PAS les examens
+  # (on ne les compte pas pour les patients de campagne)
+  SERVICES_NON_EXAMENS = ['CAMPAGNE', 'FICHE', 'CONSULTATION']
 
-    # 1. Récupération du taux via la méthode centralisée
-    taux = ConfigurationHopital.get_taux()  # 1 USD = X CDF
+  consultation = get_object_or_404(Consultation, id=consultation_id)
+  examens = consultation.examens.all()
 
-    # 2. Calculs financiers (en USD comme référence)
-    total_prescrit = examens.aggregate(total=Sum('prestation__prix'))['total'] or Decimal('0.00')
+  # ------------------------------------------------
+  # 1. Récupération du taux via la méthode centralisée
+  # ------------------------------------------------
+  taux = ConfigurationHopital.get_taux()  # 1 USD = X CDF
 
-    # Somme des paiements DE CETTE CONSULTATION, convertis en USD
-    tous_paiements = Paiement.objects.filter(consultation=consultation)
-    total_verse_usd = Decimal('0.00')
-    total_reductions_usd = Decimal('0.00')
+  # ------------------------------------------------
+  # 2. CHANGEMENT : campagne du patient
+  #    Les examens de la campagne sont inclus dans le
+  #    forfait : ils ne se paient pas ici.
+  # ------------------------------------------------
+  campagne_patient = consultation.triage.patient.campagne
 
-    for p in tous_paiements:
-        if p.devise == 'CDF':
-            total_verse_usd += (p.montant_verse or Decimal('0.00')) / taux
-        else:
-            total_verse_usd += (p.montant_verse or Decimal('0.00'))
+  prestations_campagne_ids = set()
 
-        total_reductions_usd += (p.montant_reduction or Decimal('0.00'))
+  if campagne_patient:
 
-    # Reste à payer en USD (référence)
-    reste_a_payer_usd = total_prescrit - (total_verse_usd + total_reductions_usd)
+    prestations_campagne_ids = set(
+      CampagnePrestation.objects.filter(
+        campagne=campagne_patient,
+        actif=True
+      ).values_list('prestation_id', flat=True)
+    )
 
-    # Reste à payer en CDF (pour le template)
-    reste_a_payer_cdf = reste_a_payer_usd * taux
+  # ------------------------------------------------
+  # 3. CHANGEMENT : total à payer (examens HORS campagne)
+  #    + liste des examens pour l'affichage
+  # ------------------------------------------------
+  total_prescrit = Decimal('0.00')
+  examens_affiches = []
 
-    if request.method == 'POST':
-        try:
-            devise = request.POST.get('devise', 'USD')  # 'USD' ou 'CDF'
-            montant_recu = Decimal(request.POST.get('montant_verse', 0))  # Dans la devise choisie
-            reduction_usd = Decimal(request.POST.get('montant_reduction', 0))  # Réduction toujours en USD
+  for examen in examens.select_related('prestation'):
 
-            if montant_recu < 0 or reduction_usd < 0:
-                messages.error(request, "Les montants ne peuvent pas être négatifs.")
-                return redirect('encaisser_examens', consultation_id=consultation.id)
+    # Cet examen est-il inclus dans la campagne ?
+    est_campagne = (
+      examen.prestation_id in prestations_campagne_ids
+    )
 
-            # Conversion du reste à payer dans la devise choisie pour vérification
-            reste_a_payer_devise = (
-                reste_a_payer_usd * taux if devise == 'CDF' else reste_a_payer_usd
-            )
+    prix_ligne = (
+      (examen.prestation.prix or Decimal('0.00'))
+      * (examen.quantite or 1)
+    )
 
-            # Réduction convertie dans la devise choisie (pour comparaison)
-            reduction_devise = reduction_usd * taux if devise == 'CDF' else reduction_usd
+    examens_affiches.append({
+      'libelle': examen.prestation.libelle,
+      'quantite': examen.quantite,
+      'prix': prix_ligne,
+      'est_campagne': est_campagne,
+    })
 
-            total_encaisse_devise = montant_recu + reduction_devise
+    # Seuls les examens hors campagne sont à payer
+    if (
+      examen.statut in ['EN_ATTENTE', 'TERMINE']
+      and not est_campagne
+    ):
+      total_prescrit += prix_ligne
 
-            # Vérification : on ne peut pas payer plus que le reste dans la devise choisie
-            if total_encaisse_devise > reste_a_payer_devise:
-                messages.error(
-                    request,
-                    f"Erreur : Le montant total ({total_encaisse_devise:.2f} {devise}) "
-                    f"dépasse le reste à payer ({reste_a_payer_devise:.2f} {devise})."
-                )
-                return redirect('encaisser_examens', consultation_id=consultation.id)
+  # ------------------------------------------------
+  # 4. Somme des paiements DE CETTE CONSULTATION,
+  #    convertis en USD
+  # ------------------------------------------------
+  tous_paiements = Paiement.objects.filter(consultation=consultation)
+  total_verse_usd = Decimal('0.00')
+  total_reductions_usd = Decimal('0.00')
 
-            # Nouveau reste à payer en USD
-            # On convertit le montant reçu en USD uniquement pour le calcul du reste
-            montant_recu_usd = montant_recu / taux if devise == 'CDF' else montant_recu
-            nouveau_reste_usd = reste_a_payer_usd - (montant_recu_usd + reduction_usd)
+  for p in tous_paiements:
 
-            Paiement.objects.create(
-                patient=consultation.triage.patient,
-                consultation=consultation,
-                service='EXAMENS',
-                montant_verse=montant_recu,          # ← gardé tel quel (USD ou CDF)
-                montant_reduction=reduction_usd,    # réduction en USD
-                reste_a_payer=max(Decimal('0.00'), nouveau_reste_usd),  # reste en USD
-                devise=devise,
-                caissier=request.user,
-                date_paiement=timezone.now(),
-            )
+    # CHANGEMENT : patient de campagne, on ignore les
+    # paiements qui ne sont pas des paiements d'examens
+    if campagne_patient and p.service in SERVICES_NON_EXAMENS:
+      continue
 
-            messages.success(request, "Paiement enregistré avec succès.")
-            return redirect('historique_paiements', patient_id=consultation.triage.patient.id)
+    if p.devise == 'CDF':
+      total_verse_usd += (p.montant_verse or Decimal('0.00')) / taux
+    else:
+      total_verse_usd += (p.montant_verse or Decimal('0.00'))
 
-        except Exception as e:
-            messages.error(request, f"Une erreur technique est survenue : {str(e)}")
-            return redirect('encaisser_examens', consultation_id=consultation.id)
+    total_reductions_usd += (p.montant_reduction or Decimal('0.00'))
 
-    role = Fonction.objects.filter(userKey=request.user).first()
-    fonctionKey = role.fonctionKey.roleName if role else None
+  # Reste à payer en USD (référence)
+  reste_a_payer_usd = total_prescrit - (total_verse_usd + total_reductions_usd)
 
-    context = {
-        'consultation': consultation,
-        'reste_a_payer_usd': reste_a_payer_usd,
-        'reste_a_payer_cdf': reste_a_payer_cdf,  # ← ajouté
-        'taux': taux,
-        'fonctionKey': fonctionKey,
-        'examens': examens,
-        'total_prescrit': total_prescrit,
-    }
-    return render(request, 'back-end/caisse/encaisser_examens.html', context)
+  # Reste à payer en CDF (pour le template)
+  reste_a_payer_cdf = reste_a_payer_usd * taux
+
+  # ------------------------------------------------
+  # 5. Enregistrement du paiement
+  # ------------------------------------------------
+  if request.method == 'POST':
+    try:
+      devise = request.POST.get('devise', 'USD')  # 'USD' ou 'CDF'
+      montant_recu = Decimal(request.POST.get('montant_verse', 0))  # Dans la devise choisie
+      reduction_usd = Decimal(request.POST.get('montant_reduction', 0))  # Réduction toujours en USD
+
+      if montant_recu < 0 or reduction_usd < 0:
+        messages.error(request, "Les montants ne peuvent pas être négatifs.")
+        return redirect('encaisser_examens', consultation_id=consultation.id)
+
+      # Conversion du reste à payer dans la devise choisie pour vérification
+      reste_a_payer_devise = (
+        reste_a_payer_usd * taux if devise == 'CDF' else reste_a_payer_usd
+      )
+
+      # Réduction convertie dans la devise choisie (pour comparaison)
+      reduction_devise = reduction_usd * taux if devise == 'CDF' else reduction_usd
+
+      total_encaisse_devise = montant_recu + reduction_devise
+
+      # Vérification : on ne peut pas payer plus que le reste dans la devise choisie
+      if total_encaisse_devise > reste_a_payer_devise:
+        messages.error(
+          request,
+          f"Erreur : Le montant total ({total_encaisse_devise:.2f} {devise}) "
+          f"dépasse le reste à payer ({reste_a_payer_devise:.2f} {devise})."
+        )
+        return redirect('encaisser_examens', consultation_id=consultation.id)
+
+      # Nouveau reste à payer en USD
+      # On convertit le montant reçu en USD uniquement pour le calcul du reste
+      montant_recu_usd = montant_recu / taux if devise == 'CDF' else montant_recu
+      nouveau_reste_usd = reste_a_payer_usd - (montant_recu_usd + reduction_usd)
+
+      Paiement.objects.create(
+        patient=consultation.triage.patient,
+        consultation=consultation,
+        service='EXAMENS',
+        montant_verse=montant_recu,          # gardé tel quel (USD ou CDF)
+        montant_reduction=reduction_usd,     # réduction en USD
+        reste_a_payer=max(Decimal('0.00'), nouveau_reste_usd),  # reste en USD
+        devise=devise,
+        caissier=request.user,
+        date_paiement=timezone.now(),
+      )
+
+      messages.success(request, "Paiement enregistré avec succès.")
+      return redirect('historique_paiements', patient_id=consultation.triage.patient.id)
+
+    except Exception as e:
+      messages.error(request, f"Une erreur technique est survenue : {str(e)}")
+      return redirect('encaisser_examens', consultation_id=consultation.id)
+
+  # ------------------------------------------------
+  # 6. Rôle et affichage
+  # ------------------------------------------------
+  role = Fonction.objects.filter(userKey=request.user).first()
+  fonctionKey = role.fonctionKey.roleName if role else None
+
+  context = {
+    'consultation': consultation,
+    'reste_a_payer_usd': reste_a_payer_usd,
+    'reste_a_payer_cdf': reste_a_payer_cdf,
+    'taux': taux,
+    'fonctionKey': fonctionKey,
+    'examens': examens,
+    'total_prescrit': total_prescrit,
+
+    # CHANGEMENT : pour afficher campagne / hors campagne
+    'examens_affiches': examens_affiches,
+    'campagne_nom': (
+      campagne_patient.nom
+      if campagne_patient
+      else None
+    ),
+  }
+  return render(request, 'back-end/caisse/encaisser_examens.html', context)
 # 35
 # ==================================================================================================
 # RECEPTIONNISTE PAIEMENT DES EXAM
 # ==================================================================================================
 @login_required
 def liste_attente_caisse(request):
-    from django.db.models import Sum, F, Value, DecimalField, Q
-    from django.db.models.functions import Coalesce
-    from decimal import Decimal
+  from django.db.models import Sum, F, Value, DecimalField, Q
+  from django.db.models.functions import Coalesce
+  from decimal import Decimal
 
-    from .models import Consultation, Fonction, ConfigurationHopital
+  from .models import (
+    Consultation,
+    Fonction,
+    ConfigurationHopital,
+    CampagnePrestation
+  )
 
-    # 1. Récupération du taux de conversion
-    taux = ConfigurationHopital.get_taux()  # 1 USD = X CDF
+  # Paiements qui ne concernent PAS les examens
+  # (on ne les compte pas pour les patients de campagne)
+  SERVICES_NON_EXAMENS = ['CAMPAGNE', 'FICHE', 'CONSULTATION']
 
-    # 2. Récupère TOUTES les consultations
-    toutes_consultations = Consultation.objects.all().order_by('-date_creation')
+  # ------------------------------------------------
+  # 1. Récupération du taux de conversion
+  # ------------------------------------------------
+  taux = ConfigurationHopital.get_taux()  # 1 USD = X CDF
 
-    # 3. Filtrage manuel en Python
-    consultations_a_payer = []
+  # ------------------------------------------------
+  # 2. Récupère TOUTES les consultations
+  #    (les plus récentes en premier)
+  # ------------------------------------------------
+  toutes_consultations = (
+    Consultation.objects
+    .select_related(
+      'triage__patient',
+      'triage__patient__campagne'
+    )
+    .order_by('-date_creation', '-id')
+  )
 
-    for consultation in toutes_consultations:
-        # Calcule le total des examens non payés (prix en USD)
-        examens_non_payes = consultation.examens.filter(
-            statut__in=['EN_ATTENTE', 'TERMINE']
+  # ------------------------------------------------
+  # 3. Filtrage manuel en Python
+  # ------------------------------------------------
+  consultations_a_payer = []
+
+  for consultation in toutes_consultations:
+
+    campagne_patient = consultation.triage.patient.campagne
+
+    # ----------------------------------------------
+    # Prestations incluses dans la campagne du patient
+    # (elles ne se paient pas à la caisse)
+    # ----------------------------------------------
+    prestations_campagne_ids = set()
+
+    if campagne_patient:
+
+      prestations_campagne_ids = set(
+        CampagnePrestation.objects.filter(
+          campagne=campagne_patient,
+          actif=True
+        ).values_list('prestation_id', flat=True)
+      )
+
+    # ----------------------------------------------
+    # Liste des examens pour l'affichage
+    # + total à payer (examens hors campagne seulement)
+    # ----------------------------------------------
+    tous_les_examens = (
+      consultation.examens
+      .select_related('prestation')
+      .all()
+    )
+
+    examens_affiches = []
+    total_a_payer = Decimal('0.00')
+    nombre_examens_payants = 0
+
+    for examen in tous_les_examens:
+
+      # Cet examen est-il inclus dans la campagne ?
+      est_campagne = (
+        examen.prestation_id in prestations_campagne_ids
+      )
+
+      examens_affiches.append({
+        'libelle': examen.prestation.libelle,
+        'est_campagne': est_campagne,
+        'campagne_nom': (
+          campagne_patient.nom
+          if est_campagne
+          else None
+        ),
+      })
+
+      # Seuls les examens hors campagne sont à payer
+      if (
+        examen.statut in ['EN_ATTENTE', 'TERMINE']
+        and not est_campagne
+      ):
+
+        total_a_payer += (
+          (examen.prestation.prix or Decimal('0.00'))
+          * (examen.quantite or 1)
         )
 
-        if not examens_non_payes.exists():
-            continue
+        nombre_examens_payants += 1
 
-        # Total à payer en USD
-        total_a_payer = sum(
-            (examen.prestation.prix or Decimal('0.00')) * (examen.quantite or 1)
-            for examen in examens_non_payes
+    # Aucun examen à payer pour cette consultation
+    if nombre_examens_payants == 0:
+      continue
+
+    # ----------------------------------------------
+    # Total déjà payé RAMENÉ EN USD
+    # ----------------------------------------------
+    total_deja_paye_usd = Decimal('0.00')
+
+    for p in consultation.paiements.all():
+
+      # Patient de campagne : on ignore les paiements
+      # qui ne sont pas des paiements d'examens
+      if campagne_patient and p.service in SERVICES_NON_EXAMENS:
+        continue
+
+      if p.devise == 'CDF':
+        # Convertir CDF -> USD
+        total_deja_paye_usd += (
+          (p.montant_verse or Decimal('0.00')) / taux
+        )
+      else:
+        # Déjà en USD
+        total_deja_paye_usd += (
+          p.montant_verse or Decimal('0.00')
         )
 
-        # Tous les paiements liés à cette consultation
-        tous_paiements = consultation.paiements.all()
+      # Réductions toujours en USD
+      total_deja_paye_usd += (
+        p.montant_reduction or Decimal('0.00')
+      )
 
-        # Total déjà payé RAMENÉ EN USD
-        total_deja_paye_usd = Decimal('0.00')
-        for p in tous_paiements:
-            if p.devise == 'CDF':
-                # Convertir CDF → USD
-                total_deja_paye_usd += (p.montant_verse or Decimal('0.00')) / taux
-            else:
-                # Déjà en USD
-                total_deja_paye_usd += (p.montant_verse or Decimal('0.00'))
+    reste_a_payer_usd = total_a_payer - total_deja_paye_usd
 
-            # Réductions toujours en USD
-            total_deja_paye_usd += (p.montant_reduction or Decimal('0.00'))
+    if reste_a_payer_usd > Decimal('0.00'):
+      # Ajoute les attributs dynamiques
+      consultation.total_a_payer = total_a_payer
+      consultation.total_deja_paye = total_deja_paye_usd
+      consultation.reste_a_payer = reste_a_payer_usd
 
-        reste_a_payer_usd = total_a_payer - total_deja_paye_usd
+      # NOUVEAU : informations pour le HTML
+      consultation.examens_affiches = examens_affiches
+      consultation.campagne_nom = (
+        campagne_patient.nom
+        if campagne_patient
+        else None
+      )
 
-        if reste_a_payer_usd > Decimal('0.00'):
-            # Ajoute les attributs dynamiques
-            consultation.total_a_payer = total_a_payer
-            consultation.total_deja_paye = total_deja_paye_usd
-            consultation.reste_a_payer = reste_a_payer_usd
-            consultations_a_payer.append(consultation)
+      consultations_a_payer.append(consultation)
 
-    # 4. Tri : consultations les plus récentes en premier
-    consultations_a_payer.sort(key=lambda c: c.date_creation, reverse=True)
+  # ------------------------------------------------
+  # 4. Tri : date la plus récente en premier
+  # ------------------------------------------------
+  consultations_a_payer.sort(
+    key=lambda c: (c.date_creation, c.id),
+    reverse=True
+  )
 
-    # 5. Gestion de la recherche
-    query = request.GET.get('q', '')
-    if query:
-        consultations_a_payer = [
-            c for c in consultations_a_payer
-            if (query.lower() in (c.triage.patient.noms or '').lower() or
-                query.lower() in (c.triage.patient.code_patient or ''))
-        ]
+  # ------------------------------------------------
+  # 5. Gestion de la recherche
+  # ------------------------------------------------
+  query = request.GET.get('q', '')
 
-    # 6. Gestion des rôles
-    role = Fonction.objects.filter(userKey=request.user).first()
-    fonctionKey = role.fonctionKey.roleName if (role and role.fonctionKey) else None
+  if query:
+    consultations_a_payer = [
+      c for c in consultations_a_payer
+      if (
+        query.lower() in (c.triage.patient.noms or '').lower()
+        or query.lower() in (c.triage.patient.code_patient or '').lower()
+      )
+    ]
 
-    context = {
-        'consultations': consultations_a_payer,
-        'fonctionKey': fonctionKey,
-        'query': query,
-    }
+  # ------------------------------------------------
+  # 6. Gestion des rôles
+  # ------------------------------------------------
+  role = Fonction.objects.filter(userKey=request.user).first()
 
-    return render(request, 'back-end/caisse/liste_attente.html', context)
+  fonctionKey = (
+    role.fonctionKey.roleName
+    if (role and role.fonctionKey)
+    else None
+  )
+
+  context = {
+    'consultations': consultations_a_payer,
+    'fonctionKey': fonctionKey,
+    'query': query,
+  }
+
+  return render(
+    request,
+    'back-end/caisse/liste_attente.html',
+    context
+  )
 # 36
 # ==================================================================================================
 # LISTE DES EXAMENS A FAIRE 
+# 
+# - examen cote technicien simple ou
 # ==================================================================================================
+
 @login_required
 def liste_examens_techniques(request):
-    # 1. Vérification du rôle
-    role_user = Fonction.objects.filter(userKey=request.user).first()
-    if not role_user or not role_user.fonctionKey:
-        return redirect('dashboard')
 
-    nom_role = role_user.fonctionKey.roleName.lower()
-    fonctionKey = role_user.fonctionKey.roleName
+  # ==========================================================
+  # 1. VÉRIFICATION DU RÔLE
+  # ==========================================================
 
-    # 2. Récupération des consultations avec examens
-    consultations_payees = Consultation.objects.filter(
-        examens__isnull=False
-    ).distinct().select_related('triage__patient', 'medecin').prefetch_related('examens__prestation')
+  role_user = (
+    Fonction.objects
+    .select_related('fonctionKey')
+    .filter(userKey=request.user)
+    .first()
+  )
 
-    historique_technique = []
+  if not role_user or not role_user.fonctionKey:
+    return redirect('dashboard')
 
-    for cons in consultations_payees:
-        patient = cons.triage.patient
-        examens_query = cons.examens.all()
-        examens_filtrés = []
+  fonctionKey = role_user.fonctionKey.roleName
+  nom_role = fonctionKey.lower().strip()
 
-        for exam in examens_query:
-            cat = str(exam.prestation.categorie).upper()
+  # Catégorie correspondant au technicien connecté
+  categorie_technicien = None
 
-            # 🔒 Blocage pour patient SIMPLE : examen visible seulement si un paiement existe
-            if patient.type_patient == 'SIMPLE':
-                paiement_examen = Paiement.objects.filter(
-                    patient=patient,
-                    consultation=cons,
-                    service__in=['LABO', 'ECHO', 'RADIO', 'EXAMENS'],
-                    montant_verse__gt=0
-                ).exists()
-                if not paiement_examen:
-                    continue  # Aucun paiement → examen non affiché
+  if 'labo' in nom_role:
+    categorie_technicien = 'LABO'
 
-            # 🎯 Filtrage par rôle du technicien
-            if ('labo' in nom_role and cat == 'LABO') or \
-               (('echo' in nom_role or 'echographe' in nom_role) and cat == 'ECHO') or \
-               (('radio' in nom_role or 'radiologue' in nom_role) and cat == 'RADIO'):
+  elif 'echo' in nom_role or 'échograph' in nom_role:
+    categorie_technicien = 'ECHO'
 
-                examens_filtrés.append({
-                    'id_examen': exam.id,
-                    'libelle': exam.prestation.libelle,
-                    'est_deja_fait': (exam.statut == 'TERMINE'),
-                    'statut': exam.statut,  # ✅ Ajout du statut brut pour affichage
-                    'peut_modifier': True   # ✅ Toujours vrai : bouton "Modifier" toujours actif
-                })
+  elif 'radio' in nom_role:
+    categorie_technicien = 'RADIO'
 
-        # 4. Ajout du patient si examens filtrés
-        if examens_filtrés:
-            a_des_examens_en_attente = any(not ex['est_deja_fait'] for ex in examens_filtrés)
+  historique_technique = []
 
-            info_pat = {
-                'nom': patient.noms,
-                'code': patient.code_patient,
-                'type': patient.get_type_patient_display(),
-                'genre': patient.get_sexe_display(),
-                'age': patient.age,
-                'info_financiere': None
-            }
+  # ==========================================================
+  # 2. CONSULTATIONS AVEC EXAMENS (campagne ou médecin)
+  # ==========================================================
 
-            # 💵 Infos financières selon type de patient
-            if patient.type_patient == 'CONVENTIONNE' and patient.entreprise:
-                info_pat['info_financiere'] = f"Entreprise: {patient.entreprise.nom}"
-            elif patient.type_patient == 'FIDELE':
-                info_pat['info_financiere'] = "Patient Fidèle"
-            elif patient.type_patient == 'SIMPLE':
-                info_pat['info_financiere'] = "Examen affiché car paiement partiel effectué"
+  if categorie_technicien:
 
-            historique_technique.append({
-                'consultation_id': cons.id,
-                'patient': info_pat,
-                'examens': examens_filtrés,
-                'medecin': cons.medecin.username if cons.medecin else "Généraliste",
-                'tout_traite': not a_des_examens_en_attente
-            })
+    consultations = (
+      Consultation.objects
+      .filter(
+        examens__prestation__categorie=categorie_technicien
+      )
+      .select_related(
+        'triage__patient',
+        'triage__patient__campagne',
+        'triage__patient__entreprise',
+        'medecin'
+      )
+      .prefetch_related(
+        'examens__prestation',
+        'triage__patient__campagne__campagne_prestations'
+      )
+      .distinct()
+      .order_by('-date_creation', '-id')
+    )
 
-    # 5. Rendu de la page
-    context = {
-        'historique_technique': historique_technique,
-        'examens_presents': len(historique_technique) > 0,
-        'titre_page': "Examens à réaliser",
-        'fonctionKey': fonctionKey
-    }
+    for cons in consultations:
 
-    return render(request, 'back-end/technique/liste_examens_payes.html', context)
+      patient = cons.triage.patient
+      campagne_patient = patient.campagne
+
+      # ------------------------------------------------------
+      # 3. PRESTATIONS DE LA CAMPAGNE DU PATIENT
+      #    Ces examens sont inclus dans le forfait
+      #    de la campagne : pas de paiement à vérifier.
+      # ------------------------------------------------------
+
+      prestations_campagne_ids = set()
+
+      if campagne_patient:
+
+        prestations_campagne_ids = {
+          ligne.prestation_id
+          for ligne in (
+            campagne_patient.campagne_prestations.all()
+          )
+          if ligne.actif
+        }
+
+      # ------------------------------------------------------
+      # 4. PAIEMENT DU PATIENT
+      #    Utile seulement pour les examens HORS campagne
+      #    d'un patient SIMPLE.
+      #    Les autres types de patients ne sont pas vérifiés.
+      # ------------------------------------------------------
+
+      paiement_examen = True
+
+      if patient.type_patient == 'SIMPLE':
+
+        paiement_examen = Paiement.objects.filter(
+          patient=patient,
+          consultation=cons,
+          service__in=[
+            'LABO',
+            'ECHOGRAPHIE',
+            'RADIO',
+            'EXAMENS'
+          ],
+          montant_verse__gt=0
+        ).exists()
+
+      # ------------------------------------------------------
+      # 5. EXAMENS QUI CONCERNENT LE TECHNICIEN CONNECTÉ
+      # ------------------------------------------------------
+
+      examens_filtres = []
+
+      for exam in cons.examens.all():
+
+        categorie = str(
+          exam.prestation.categorie
+        ).upper()
+
+        if categorie != categorie_technicien:
+          continue
+
+        # Cet examen est-il inclus dans la campagne ?
+        est_examen_campagne = (
+          campagne_patient is not None
+          and exam.prestation_id in prestations_campagne_ids
+        )
+
+        # Examen hors campagne : le paiement est obligatoire
+        # Examen de campagne : aucune vérification
+        if not est_examen_campagne and not paiement_examen:
+          continue
+
+        examens_filtres.append({
+          # Clés existantes conservées
+          'id_examen': exam.id,
+          'libelle': exam.prestation.libelle,
+          'est_deja_fait': exam.statut == 'TERMINE',
+          'statut': exam.statut,
+          'peut_modifier': True,
+
+          # Informations complémentaires
+          'categorie': (
+            exam.prestation.get_categorie_display()
+          ),
+          'quantite': exam.quantite,
+          'indication': exam.indication,
+          'date_demande': exam.date_demande,
+
+          # Campagne uniquement si cet examen
+          # appartient à celle du patient
+          'est_examen_campagne': est_examen_campagne,
+          'campagne': (
+            campagne_patient
+            if est_examen_campagne
+            else None
+          ),
+          'campagne_nom': (
+            campagne_patient.nom
+            if est_examen_campagne
+            else None
+          ),
+        })
+
+      # Aucun examen visible pour ce technicien : on passe
+      if not examens_filtres:
+        continue
+
+      # ------------------------------------------------------
+      # 6. INFORMATIONS DU PATIENT
+      # ------------------------------------------------------
+
+      info_pat = {
+        'nom': patient.noms,
+        'code': patient.code_patient,
+        'type': patient.get_type_patient_display(),
+        'genre': patient.get_sexe_display(),
+        'age': patient.age,
+        'info_financiere': None,
+
+        # Campagne directement liée au patient
+        'campagne': campagne_patient,
+        'campagne_nom': (
+          campagne_patient.nom
+          if campagne_patient
+          else None
+        ),
+      }
+
+      # Tous les examens affichés sont-ils de la campagne ?
+      tous_examens_campagne = all(
+        examen['est_examen_campagne']
+        for examen in examens_filtres
+      )
+
+      if (
+        patient.type_patient == 'CONVENTIONNE'
+        and patient.entreprise
+      ):
+        info_pat['info_financiere'] = (
+          f"Entreprise: {patient.entreprise.nom}"
+        )
+
+      elif patient.type_patient == 'FIDELE':
+        info_pat['info_financiere'] = "Patient Fidèle"
+
+      elif patient.type_patient == 'SIMPLE':
+
+        if tous_examens_campagne:
+          info_pat['info_financiere'] = (
+            "Examens inclus dans la campagne"
+          )
+        else:
+          info_pat['info_financiere'] = (
+            "Examen affiché car paiement partiel effectué"
+          )
+
+      a_des_examens_en_attente = any(
+        not examen['est_deja_fait']
+        for examen in examens_filtres
+      )
+
+      # ------------------------------------------------------
+      # 7. CONSULTATION ENREGISTRÉE PAR LE MÉDECIN
+      # ------------------------------------------------------
+
+      historique_technique.append({
+        # Clés existantes conservées
+        'consultation_id': cons.id,
+        'patient': info_pat,
+        'examens': examens_filtres,
+        'medecin': (
+          cons.medecin.username
+          if cons.medecin
+          else "Généraliste"
+        ),
+        'tout_traite': not a_des_examens_en_attente,
+
+        # Informations de la consultation
+        'date_consultation': cons.date_creation,
+
+        # Campagne du patient pour cette ligne
+        'campagne': campagne_patient,
+        'campagne_nom': (
+          campagne_patient.nom
+          if campagne_patient
+          else None
+        ),
+      })
+
+  # ==========================================================
+  # 8. AFFICHAGE
+  # ==========================================================
+
+  context = {
+    'historique_technique': historique_technique,
+    'examens_presents': bool(historique_technique),
+    'titre_page': "Examens à réaliser",
+    'fonctionKey': fonctionKey,
+  }
+
+  return render(
+    request,
+    'back-end/technique/liste_examens_payes.html',
+    context
+  )
 
 
 # 37
@@ -11354,3 +11924,319 @@ def impression_paiement_dialyse_detail(request, pk):
     }
 
     return render(request, "back-end/dialyse/impression_paiement_dialyse_recu.html", context)
+
+
+
+#
+#
+# ------------------------------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------------------------------
+# le 20 mise en jour 
+# le 22/10/2025
+# ==========================================================
+# AIDE : LE ROLE PEUT-IL GERER LES RENDEZ-VOUS ?
+# ----------------------------------------------------------
+# Seuls les médecins et les administrateurs sont autorisés.
+# ==========================================================
+
+# ==========================================================
+# AIDE : LE ROLE PEUT-IL GERER LES RENDEZ-VOUS ?
+# ----------------------------------------------------------
+# Seuls les médecins et les administrateurs sont autorisés.
+# (Garde une seule copie de cette fonction dans views.py)
+# ==========================================================
+
+def _role_medecin(request):
+
+  role_obj = Fonction.objects.filter(
+    userKey=request.user
+  ).first()
+
+  fonctionKey = (
+    role_obj.fonctionKey.roleName
+    if role_obj and role_obj.fonctionKey
+    else None
+  )
+
+  nom_role = (fonctionKey or '').lower()
+
+  mots_autorises = ['medecin', 'médecin', 'docteur', 'admin','receptionniste','receptionniste']
+
+  autorise = any(
+    mot in nom_role
+    for mot in mots_autorises
+  )
+
+  return autorise, fonctionKey
+
+
+# ==========================================================
+# DONNER UN RENDEZ-VOUS A UN PATIENT
+# ==========================================================
+
+@login_required
+def donner_rendez_vous(request, patient_id):
+
+  # ------------------------------------------------
+  # 1. Vérification du rôle
+  # ------------------------------------------------
+  autorise, fonctionKey = _role_medecin(request)
+
+  if not autorise:
+
+    messages.error(
+      request,
+      "Seul un médecin peut donner un rendez-vous."
+    )
+
+    return redirect('dashboard')
+
+  # ------------------------------------------------
+  # 2. Patient et dernière consultation
+  # ------------------------------------------------
+  patient = get_object_or_404(
+    Patient,
+    id=patient_id
+  )
+
+  # La dernière consultation du patient (si elle existe)
+  consultation = (
+    Consultation.objects
+    .filter(triage__patient=patient)
+    .order_by('-date_creation')
+    .first()
+  )
+
+  # ------------------------------------------------
+  # 3. Rendez-vous déjà planifiés pour ce patient
+  #    CORRECTION : on compare avec la DATE du jour
+  # ------------------------------------------------
+  rdv_existants = (
+    RendezVousDocteur.objects
+    .filter(
+      patient=patient,
+      statut='PLANIFIE',
+      date_rdv__gte=date_du_jour()
+    )
+    .select_related('medecin')
+    .order_by('date_rdv', 'heure_rdv')
+  )
+
+  # ------------------------------------------------
+  # 4. Enregistrement du rendez-vous
+  # ------------------------------------------------
+  if request.method == 'POST':
+
+    form = RendezVousDocteurForm(
+      request.POST,
+      medecin=request.user,
+      patient=patient,
+      consultation=consultation
+    )
+
+    if form.is_valid():
+
+      form.save()
+
+      messages.success(
+        request,
+        f"Rendez-vous enregistré pour {patient.noms}."
+      )
+
+      return redirect('mes_rendez_vous')
+
+    else:
+
+      messages.error(
+        request,
+        "Veuillez vérifier les erreurs du formulaire."
+      )
+
+  else:
+
+    form = RendezVousDocteurForm(
+      medecin=request.user,
+      patient=patient,
+      consultation=consultation
+    )
+
+  # ------------------------------------------------
+  # 5. Affichage
+  # ------------------------------------------------
+  context = {
+    'form': form,
+    'patient': patient,
+    'consultation': consultation,
+    'rdv_existants': rdv_existants,
+    'fonctionKey': fonctionKey,
+  }
+
+  return render(
+    request,
+    'back-end/medecin/donner_rendez_vous.html',
+    context
+  )
+
+
+# ==========================================================
+# LISTE DES RENDEZ-VOUS DU MEDECIN
+# ==========================================================
+
+@login_required
+def mes_rendez_vous(request):
+
+  # ------------------------------------------------
+  # 1. Vérification du rôle
+  # ------------------------------------------------
+  autorise, fonctionKey = _role_medecin(request)
+
+  if not autorise:
+
+    messages.error(
+      request,
+      "Vous n'avez pas accès aux rendez-vous."
+    )
+
+    return redirect('dashboard')
+
+  # ------------------------------------------------
+  # 2. Rendez-vous : le médecin voit les siens,
+  #    l'administrateur voit tous les rendez-vous
+  # ------------------------------------------------
+  rendez_vous = RendezVousDocteur.objects.select_related(
+    'patient',
+    'medecin'
+  )
+
+  if 'admin' and 'receptionniste' not in (fonctionKey or '').lower():
+    rendez_vous = rendez_vous.filter(
+      medecin=request.user
+    ) 
+    
+    
+
+  # ------------------------------------------------
+  # 3. Filtre par statut (facultatif)
+  # ------------------------------------------------
+  statut_filtre = request.GET.get('statut', '')
+
+  statuts_valides = [
+    code for code, nom in RendezVousDocteur.STATUT_CHOICES
+  ]
+
+  if statut_filtre in statuts_valides:
+    rendez_vous = rendez_vous.filter(
+      statut=statut_filtre
+    )
+
+  # ------------------------------------------------
+  # 4. Recherche par nom ou code du patient
+  # ------------------------------------------------
+  query = request.GET.get('q', '').strip()
+
+  if query:
+    rendez_vous = rendez_vous.filter(
+      Q(patient__noms__icontains=query)
+      | Q(patient__code_patient__icontains=query)
+    )
+
+  # ------------------------------------------------
+  # 5. Les plus proches en premier
+  # ------------------------------------------------
+  rendez_vous = rendez_vous.order_by(
+    'date_rdv',
+    'heure_rdv'
+  )
+
+  # ------------------------------------------------
+  # 6. Affichage
+  #    CORRECTION : date du jour (et non localtime)
+  # ------------------------------------------------
+  context = {
+    'rendez_vous': rendez_vous,
+    'statut_filtre': statut_filtre,
+    'statuts': RendezVousDocteur.STATUT_CHOICES,
+    'query': query,
+    'aujourdhui': date_du_jour(),
+    'fonctionKey': fonctionKey,
+  }
+
+  return render(
+    request,
+    'back-end/medecin/mes_rendez_vous.html',
+    context
+  )
+
+
+# ==========================================================
+# CHANGER LE STATUT D'UN RENDEZ-VOUS
+# (honoré, manqué, annulé)
+# ==========================================================
+
+@login_required
+def changer_statut_rendez_vous(request, rdv_id):
+
+  # ------------------------------------------------
+  # 1. Vérification du rôle
+  # ------------------------------------------------
+  autorise, fonctionKey = _role_medecin(request)
+
+  if not autorise:
+
+    messages.error(
+      request,
+      "Vous n'avez pas accès aux rendez-vous."
+    )
+
+    return redirect('dashboard')
+
+  rdv = get_object_or_404(
+    RendezVousDocteur,
+    id=rdv_id
+  )
+
+  # ------------------------------------------------
+  # 2. Seul le médecin du rendez-vous (ou un admin)
+  #    peut changer son statut
+  # ------------------------------------------------
+  est_admin = 'admin' in (fonctionKey or '').lower()
+
+  if rdv.medecin_id != request.user.id and not est_admin:
+
+    messages.error(
+      request,
+      "Ce rendez-vous appartient à un autre médecin."
+    )
+
+    return redirect('mes_rendez_vous')
+
+  # ------------------------------------------------
+  # 3. Enregistrement du nouveau statut
+  # ------------------------------------------------
+  if request.method == 'POST':
+
+    form = RendezVousStatutForm(
+      request.POST,
+      instance=rdv
+    )
+
+    if form.is_valid():
+
+      form.save()
+
+      messages.success(
+        request,
+        "Le statut du rendez-vous a été mis à jour."
+      )
+
+    else:
+
+      messages.error(
+        request,
+        "Impossible de changer le statut."
+      )
+
+  return redirect('mes_rendez_vous')
+
+
+

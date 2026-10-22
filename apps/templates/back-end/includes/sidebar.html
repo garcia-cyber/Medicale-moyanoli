@@ -234,6 +234,14 @@
         <span>Nouvel Examen Externe</span>
     </a>
 </li>
+
+<li>
+    <a href="{% url 'mes_rendez_vous' %}">
+        <i class="fa fa-calendar-check-o"></i> 
+        <span>Nos rendez-vous</span>
+    </a>
+</li>
+
 <li class="{% if request.resolver_match.url_name == 'liste_demandes_externes' %}active{% endif %}">
     <a href="{% url 'liste_demandes_externes' %}">
         <i class="fa fa-list"></i> <span>Liste des demandes</span>
@@ -414,7 +422,7 @@
                               <li><a href="{% url 'liste_consultations' %}"><i class="la la-history"></i> <span>Historique Consultations</span></a></li>
                     <li><a href="{% url 'liste_hospitalisations' %}"><i class="la la-bed"></i> <span>Suivi Hospitalisations</span></a></li>
                     <li>
-    <a href="{% url 'liste_rendez_vous' %}">
+    <a href="{% url 'mes_rendez_vous' %}">
         <i class="fa fa-calendar-check"></i> <span>Planning RDV</span>
     </a>
 </li>
@@ -427,9 +435,9 @@
 </li>
 {% if fonctionKey == 'medecin' or fonctionKey == 'receptionniste' or fonctionKey == 'admin' or fonctionKey == 'Administrateur' %}
 
-    <li class="menu-title">
+    {% comment %} <li class="menu-title">
         <span>Campagnes médicales</span>
-    </li>
+    </li> {% endcomment %}
 
     <li class="
         {% if request.resolver_match.url_name == 'medecin_resultats_campagne' %}
@@ -442,7 +450,7 @@
             <i class="fa fa-file-medical"></i>
 
             <span>
-                Résultats campagnes
+                {% comment %} Résultats campagnes {% endcomment %}
             </span>
 
         </a>
@@ -603,13 +611,13 @@
         <i class="fa fa-stethoscope"></i> 
         <span>Examens à externe</span>
     </a>
-</li>
+<!-- </li>
 
                 <li>
    <a href="{% url 'historique_examen_externe_technicien' %}">
     <i class="fa fa-history"></i> <span>Historique Externe</span>
 </a>
-</li>
+</li> -->
 
 <li class="menu-title">
         <span>Laboratoire</span>
@@ -621,7 +629,7 @@
         {% endif %}
     ">
 
-        <a href="{% url 'technicien_liste_campagnes' %}">
+        {% comment %} <a href="{% url 'technicien_liste_campagnes' %}">
 
             <i class="fa fa-flask"></i>
 
@@ -629,7 +637,7 @@
                 Campagnes
             </span>
 
-        </a>
+        </a> {% endcomment %}
 
     </li>
 

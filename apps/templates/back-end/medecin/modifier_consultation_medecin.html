@@ -859,6 +859,10 @@
                                                                     category-gyneco
                                                                 {% elif examen.prestation.categorie == 'DIALYSE' %}
                                                                     category-dialyse
+                                                                {% elif examen.prestation.categorie == 'MED' %}
+                                                                    category-med
+                                                                {% elif examen.prestation.categorie == 'CHIR' %}
+                                                                    category-chir
                                                                 {% else %}
                                                                     category-default
                                                                 {% endif %}">
