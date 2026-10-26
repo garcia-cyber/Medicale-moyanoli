@@ -81,6 +81,7 @@ urlpatterns =[
 
      # ====================================
      # INFIRMIER
+     #
      
     path('infirmerie/attente/', views.liste_attente_triage, name='liste_attente_triage'),
     path('infirmerie/saisir/<int:patient_id>/', views.saisir_signes, name='saisir_signes'),

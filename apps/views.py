@@ -3287,186 +3287,183 @@ def imprimer_recu_direct(request, paiement_id):
 @login_required
 def liste_attente_triage(request):
 
-    # ==========================================================
-    # TAUX ET PRIX DE LA FICHE
-    # ==========================================================
+  # ----------------------------------------------------------
+  # TAUX ET PRIX DE LA FICHE
+  # ----------------------------------------------------------
 
-    taux = ConfigurationHopital.get_taux()
+  taux = ConfigurationHopital.get_taux()
 
-    prestation_fiche = (
-        Prestation.objects
+  prestation_fiche = (
+    Prestation.objects
+    .filter(
+      categorie='ADM',
+      libelle__icontains='Fiche'
+    )
+    .first()
+  )
+
+  prix_fiche_usd = (
+    prestation_fiche.prix
+    if prestation_fiche
+    else Decimal('6.00')
+  )
+
+  # ----------------------------------------------------------
+  # PATIENTS
+  # ----------------------------------------------------------
+
+  # CHANGEMENT 1 : on a ajouté 'couple__campagne'
+
+  patients_liste = (
+    Patient.objects
+    .select_related(
+      'campagne',
+      'couple',
+      'couple__campagne',
+    )
+    .all()
+    .order_by(
+      '-date_creation'
+    )
+  )
+
+  for patient in patients_liste:
+
+    # --------------------------------------------------------
+    # TROUVER LA CAMPAGNE DU PATIENT
+    # --------------------------------------------------------
+
+    # CHANGEMENT 2 : on regarde aussi dans le couple
+
+    campagne = None
+
+    if patient.campagne_id:
+      # patient inscrit seul à la campagne
+      campagne = patient.campagne
+
+    elif patient.couple_id:
+      # patient inscrit en couple
+      campagne = patient.couple.campagne
+
+    # --------------------------------------------------------
+    # VÉRIFICATION CAMPAGNE
+    # --------------------------------------------------------
+
+    patient.est_inscrit_campagne = (
+      campagne is not None
+    )
+
+    if campagne:
+      patient.nom_campagne = campagne.nom
+      patient.campagne_active = campagne.active
+    else:
+      patient.nom_campagne = ''
+      patient.campagne_active = False
+
+    # --------------------------------------------------------
+    # RÈGLE FICHE
+    # --------------------------------------------------------
+
+    # Un patient de campagne ne doit pas être bloqué
+    # par le paiement de la fiche.
+
+    if patient.est_inscrit_campagne:
+
+      patient.a_solde_fiche = True
+      patient.total_fiche_usd = Decimal('0.00')
+      patient.doit_payer_fiche = False
+
+    elif patient.type_patient != 'SIMPLE':
+
+      patient.a_solde_fiche = True
+      patient.total_fiche_usd = Decimal('0.00')
+      patient.doit_payer_fiche = False
+
+    else:
+
+      patient.doit_payer_fiche = True
+
+      paiements_fiche = (
+        Paiement.objects
         .filter(
-            categorie='ADM',
-            libelle__icontains='Fiche'
+          patient=patient,
+          service='FICHE'
         )
-        .first()
-    )
+      )
 
-    prix_fiche_usd = (
-        prestation_fiche.prix
-        if prestation_fiche
-        else Decimal('6.00')
-    )
+      total_paye_usd = Decimal('0.00')
 
-    # ==========================================================
-    # PATIENTS
-    # ==========================================================
+      for paiement in paiements_fiche:
 
-    patients_liste = (
-        Patient.objects
-        .select_related(
-            'campagne',
-            'couple',
-        )
-        .all()
-        .order_by(
-            '-date_creation'
-        )
-    )
-
-    for patient in patients_liste:
-
-        # ======================================================
-        # VÉRIFICATION CAMPAGNE
-        # ======================================================
-
-        patient.est_inscrit_campagne = (
-            patient.campagne_id is not None
-        )
-
-        if patient.est_inscrit_campagne:
-
-            patient.nom_campagne = (
-                patient.campagne.nom
-            )
-
-            patient.campagne_active = (
-                patient.campagne.active
-            )
-
+        if paiement.devise == 'USD':
+          montant_usd = paiement.montant_verse
         else:
+          montant_usd = paiement.montant_verse / taux
 
-            patient.nom_campagne = ''
+        total_paye_usd += montant_usd
 
-            patient.campagne_active = False
+      patient.total_fiche_usd = total_paye_usd
 
-        # ======================================================
-        # RÈGLE FICHE
-        # ======================================================
+      patient.a_solde_fiche = (
+        total_paye_usd >= prix_fiche_usd
+      )
 
-        # Un patient de campagne ne doit pas être bloqué
-        # par le paiement de la fiche.
+    # --------------------------------------------------------
+    # SIGNES VITAUX
+    # --------------------------------------------------------
 
-        if patient.est_inscrit_campagne:
-
-            patient.a_solde_fiche = True
-            patient.total_fiche_usd = Decimal('0.00')
-            patient.doit_payer_fiche = False
-
-        elif patient.type_patient != 'SIMPLE':
-
-            patient.a_solde_fiche = True
-            patient.total_fiche_usd = Decimal('0.00')
-            patient.doit_payer_fiche = False
-
-        else:
-
-            patient.doit_payer_fiche = True
-
-            paiements_fiche = (
-                Paiement.objects
-                .filter(
-                    patient=patient,
-                    service='FICHE'
-                )
-            )
-
-            total_paye_usd = Decimal('0.00')
-
-            for paiement in paiements_fiche:
-
-                if paiement.devise == 'USD':
-
-                    montant_usd = (
-                        paiement.montant_verse
-                    )
-
-                else:
-
-                    montant_usd = (
-                        paiement.montant_verse
-                        / taux
-                    )
-
-                total_paye_usd += montant_usd
-
-            patient.total_fiche_usd = (
-                total_paye_usd
-            )
-
-            patient.a_solde_fiche = (
-                total_paye_usd
-                >= prix_fiche_usd
-            )
-
-        # ======================================================
-        # SIGNES VITAUX
-        # ======================================================
-
-        patient.a_signes_vitaux_deja_pris = (
-            SigneVital.objects
-            .filter(
-                patient=patient
-            )
-            .exists()
-        )
-
-        # ======================================================
-        # AUTORISATION DE PRÉLÈVEMENT
-        # ======================================================
-
-        if patient.est_inscrit_campagne:
-
-            patient.peut_faire_prelevement = True
-
-        else:
-
-            patient.peut_faire_prelevement = (
-                patient.a_solde_fiche
-            )
-
-    # ==========================================================
-    # RÔLE
-    # ==========================================================
-
-    role = (
-        Fonction.objects
-        .filter(
-            userKey=request.user
-        )
-        .first()
+    patient.a_signes_vitaux_deja_pris = (
+      SigneVital.objects
+      .filter(
+        patient=patient
+      )
+      .exists()
     )
 
-    fonctionKey = (
-        role.fonctionKey.roleName
-        if role and role.fonctionKey
-        else None
-    )
+    # --------------------------------------------------------
+    # AUTORISATION DE PRÉLÈVEMENT
+    # --------------------------------------------------------
 
-    # ==========================================================
-    # AFFICHAGE
-    # ==========================================================
+    if patient.est_inscrit_campagne:
+      patient.peut_faire_prelevement = True
+    else:
+      patient.peut_faire_prelevement = (
+        patient.a_solde_fiche
+      )
 
-    return render(
-        request,
-        'back-end/infirmerie/liste_attente.html',
-        {
-            'patients': patients_liste,
-            'taux': taux,
-            'prix_fiche': prix_fiche_usd,
-            'fonctionKey': fonctionKey,
-        }
+  # ----------------------------------------------------------
+  # RÔLE
+  # ----------------------------------------------------------
+
+  role = (
+    Fonction.objects
+    .filter(
+      userKey=request.user
     )
+    .first()
+  )
+
+  fonctionKey = (
+    role.fonctionKey.roleName
+    if role and role.fonctionKey
+    else None
+  )
+
+  # ----------------------------------------------------------
+  # AFFICHAGE
+  # ----------------------------------------------------------
+
+  return render(
+    request,
+    'back-end/infirmerie/liste_attente.html',
+    {
+      'patients': patients_liste,
+      'taux': taux,
+      'prix_fiche': prix_fiche_usd,
+      'fonctionKey': fonctionKey,
+    }
+  )
+
 
 
 # 24
