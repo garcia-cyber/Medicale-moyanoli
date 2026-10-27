@@ -10,7 +10,7 @@ from django.db.models import Q , Sum ,Prefetch , Count , ExpressionWrapper ,  Ma
 from decimal import Decimal , ROUND_HALF_UP , InvalidOperation
 import pytz
 from datetime import timedelta , date  , datetime
-from django.db import transaction
+from django.db import transaction 
 from django.conf import settings
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models.functions import Coalesce , Length ,TruncDay, TruncWeek, TruncMonth
@@ -5004,17 +5004,22 @@ def liste_examens_techniques(request):
   fonctionKey = role_user.fonctionKey.roleName
   nom_role = fonctionKey.lower().strip()
 
-  # Catégorie correspondant au technicien connecté
-  categorie_technicien = None
+  # ----------------------------------------------------------
+  # Catégories que le technicien connecté peut voir
+  # ----------------------------------------------------------
+  categories_autorisees = []
 
   if 'labo' in nom_role:
-    categorie_technicien = 'LABO'
+    # Le laborantin voit le labo ET l'échographie
+    categories_autorisees = ['LABO', 'ECHO']
 
   elif 'echo' in nom_role or 'échograph' in nom_role:
-    categorie_technicien = 'ECHO'
+    # L'échographe voit seulement l'échographie
+    categories_autorisees = ['ECHO']
 
   elif 'radio' in nom_role:
-    categorie_technicien = 'RADIO'
+    # Le radiologue voit seulement la radio
+    categories_autorisees = ['RADIO']
 
   historique_technique = []
 
@@ -5022,12 +5027,12 @@ def liste_examens_techniques(request):
   # 2. CONSULTATIONS AVEC EXAMENS (campagne ou médecin)
   # ==========================================================
 
-  if categorie_technicien:
+  if categories_autorisees:
 
     consultations = (
       Consultation.objects
       .filter(
-        examens__prestation__categorie=categorie_technicien
+        examens__prestation__categorie__in=categories_autorisees
       )
       .select_related(
         'triage__patient',
@@ -5101,7 +5106,8 @@ def liste_examens_techniques(request):
           exam.prestation.categorie
         ).upper()
 
-        if categorie != categorie_technicien:
+        # On saute l'examen si sa catégorie n'est pas autorisée
+        if categorie not in categories_autorisees:
           continue
 
         # Cet examen est-il inclus dans la campagne ?
@@ -5256,143 +5262,223 @@ def liste_examens_techniques(request):
 # ==================================================================================================
 @login_required
 def saisir_resultats_examens(request, consultation_id):
-    # 1. Vérification du rôle du technicien
-    role_user = Fonction.objects.filter(userKey=request.user).first()
-    if not role_user or not role_user.fonctionKey:
-        messages.error(request, "Accès refusé.")
-        return redirect('dashboard')
 
-    nom_role = role_user.fonctionKey.roleName.lower()
-    fonctionKey = role_user.fonctionKey.roleName
+  # ==========================================================
+  # 1. VÉRIFICATION DU RÔLE DU TECHNICIEN
+  # ==========================================================
 
-    # 2. Récupération de la consultation
-    consultation = get_object_or_404(Consultation, id=consultation_id)
-    
-    # 3. Extraction et filtrage des examens 'EN_ATTENTE' pour ce rôle précis
-    examens_en_attente = consultation.examens.filter(statut='EN_ATTENTE').select_related('prestation')
-    
-    examens_a_saisir = []
-    for exam in examens_en_attente:
-        cat = exam.prestation.categorie
-        # Logique de spécialisation retrouvée
-        if ('labo' in nom_role or 'laborantin' in nom_role) and cat == 'LABO':
-            examens_a_saisir.append(exam)
-        elif ('echo' in nom_role or 'echographe' in nom_role) and cat == 'ECHO':
-            examens_a_saisir.append(exam)
-        elif ('radio' in nom_role or 'radiologue' in nom_role) and cat == 'RADIO':
-            examens_a_saisir.append(exam)
+  role_user = Fonction.objects.filter(userKey=request.user).first()
 
-    # Sécurité : Si accès forcé alors que rien n'est à saisir pour ce rôle
-    if not examens_a_saisir:
-        messages.error(request, "Aucun examen en attente de saisie pour votre spécialité.")
-        return redirect('liste_examens_techniques')
+  if not role_user or not role_user.fonctionKey:
+    messages.error(request, "Accès refusé.")
+    return redirect('dashboard')
 
-    # 4. Traitement de la soumission du formulaire (POST)
-    if request.method == 'POST':
-        examens_traites_count = 0
-        
-        for exam in examens_a_saisir:
-            cle_resultat = f"resultat_{exam.id}"
-            texte_resultat = request.POST.get(cle_resultat, "").strip()
-            
-            if texte_resultat:
-                exam.resultat = texte_resultat
-                exam.statut = 'TERMINE'
-                exam.technicien = request.user
-                exam.date_realisation = timezone.now()
-                exam.save()
-                examens_traites_count += 1
-                
-        if examens_traites_count > 0:
-            messages.success(request, f"Les résultats de ({examens_traites_count}) examen(s) pour {consultation.triage.patient.noms} ont été enregistrés.")
-        else:
-            messages.warning(request, "Aucun résultat n'a été saisi.")
-            
-        return redirect('liste_examens_techniques')
+  nom_role = role_user.fonctionKey.roleName.lower()
+  fonctionKey = role_user.fonctionKey.roleName
 
-    context = {
-        'consultation': consultation,
-        'patient': consultation.triage.patient,
-        'examens_a_saisir': examens_a_saisir,
-        'fonctionKey': fonctionKey
-    }
-    return render(request, 'back-end/technique/saisir_resultats.html', context)
+  # ----------------------------------------------------------
+  # Catégories que ce technicien peut saisir
+  # ----------------------------------------------------------
+  categories_autorisees = []
+
+  if 'labo' in nom_role or 'laborantin' in nom_role:
+    # Le laborantin saisit le labo ET l'échographie
+    categories_autorisees = ['LABO', 'ECHO']
+
+  elif 'echo' in nom_role or 'echographe' in nom_role:
+    # L'échographe saisit seulement l'échographie
+    categories_autorisees = ['ECHO']
+
+  elif 'radio' in nom_role or 'radiologue' in nom_role:
+    # Le radiologue saisit seulement la radio
+    categories_autorisees = ['RADIO']
+
+  # ==========================================================
+  # 2. RÉCUPÉRATION DE LA CONSULTATION
+  # ==========================================================
+
+  consultation = get_object_or_404(Consultation, id=consultation_id)
+
+  # ==========================================================
+  # 3. EXAMENS 'EN_ATTENTE' POUR CE RÔLE
+  # ==========================================================
+
+  examens_en_attente = (
+    consultation.examens
+    .filter(statut='EN_ATTENTE')
+    .select_related('prestation')
+  )
+
+  examens_a_saisir = []
+
+  for exam in examens_en_attente:
+    cat = exam.prestation.categorie
+
+    # On garde l'examen si sa catégorie est autorisée
+    if cat in categories_autorisees:
+      examens_a_saisir.append(exam)
+
+  # Sécurité : si accès forcé alors que rien n'est à saisir
+  if not examens_a_saisir:
+    messages.error(request, "Aucun examen en attente de saisie pour votre spécialité.")
+    return redirect('liste_examens_techniques')
+
+  # ==========================================================
+  # 4. TRAITEMENT DU FORMULAIRE (POST)
+  # ==========================================================
+
+  if request.method == 'POST':
+    examens_traites_count = 0
+
+    for exam in examens_a_saisir:
+      cle_resultat = f"resultat_{exam.id}"
+      texte_resultat = request.POST.get(cle_resultat, "").strip()
+
+      if texte_resultat:
+        exam.resultat = texte_resultat
+        exam.statut = 'TERMINE'
+        exam.technicien = request.user
+        exam.date_realisation = timezone.now()
+        exam.save()
+        examens_traites_count += 1
+
+    if examens_traites_count > 0:
+      messages.success(
+        request,
+        f"Les résultats de ({examens_traites_count}) examen(s) pour {consultation.triage.patient.noms} ont été enregistrés."
+      )
+    else:
+      messages.warning(request, "Aucun résultat n'a été saisi.")
+
+    return redirect('liste_examens_techniques')
+
+  # ==========================================================
+  # 5. AFFICHAGE
+  # ==========================================================
+
+  context = {
+    'consultation': consultation,
+    'patient': consultation.triage.patient,
+    'examens_a_saisir': examens_a_saisir,
+    'fonctionKey': fonctionKey
+  }
+
+  return render(request, 'back-end/technique/saisir_resultats.html', context)
 
 #
 # ==============================================================================================================
-# MODIFICATION DES EXAMENS PAR TECHNICIEN 
+# MODIFICATION DES EXAMENS PAR TECHNICIEN (resultat )
 # ==============================================================================================================
+
 @login_required
 def modifier_resultats_examens(request, consultation_id):
-    # 1. Vérification du rôle du technicien
-    role_user = Fonction.objects.filter(userKey=request.user).first()
-    if not role_user or not role_user.fonctionKey:
-        messages.error(request, "Accès refusé.")
-        return redirect('dashboard')
 
-    nom_role = role_user.fonctionKey.roleName.lower()
-    fonctionKey = role_user.fonctionKey.roleName
+  # ==========================================================
+  # 1. VÉRIFICATION DU RÔLE DU TECHNICIEN
+  # ==========================================================
 
-    # 2. Récupération de la consultation
-    consultation = get_object_or_404(Consultation, id=consultation_id)
-    
-    # 3. ✅ Extraction de TOUS les examens (pas seulement EN_ATTENTE)
-    tous_les_examens = consultation.examens.all().select_related('prestation')
-    
-    examens_a_modifier = []
-    for exam in tous_les_examens:
-        cat = exam.prestation.categorie
-        # Logique de spécialisation retrouvée
-        if ('labo' in nom_role or 'laborantin' in nom_role) and cat == 'LABO':
-            examens_a_modifier.append(exam)
-        elif ('echo' in nom_role or 'echographe' in nom_role) and cat == 'ECHO':
-            examens_a_modifier.append(exam)
-        elif ('radio' in nom_role or 'radiologue' in nom_role) and cat == 'RADIO':
-            examens_a_modifier.append(exam)
+  role_user = Fonction.objects.filter(userKey=request.user).first()
 
-    # Sécurité : Si aucun examen pour ce rôle
-    if not examens_a_modifier:
-        messages.error(request, "Aucun examen à modifier pour votre spécialité.")
-        return redirect('liste_examens_techniques')
+  if not role_user or not role_user.fonctionKey:
+    messages.error(request, "Accès refusé.")
+    return redirect('dashboard')
 
-    # 4. Traitement de la soumission du formulaire (POST)
-    if request.method == 'POST':
-        examens_modifies_count = 0
-        
-        for exam in examens_a_modifier:
-            cle_resultat = f"resultat_{exam.id}"
-            texte_resultat = request.POST.get(cle_resultat, "").strip()
-            
-            # ✅ Mise à jour même si déjà TERMINE
-            if texte_resultat:
-                exam.resultat = texte_resultat
-                exam.statut = 'TERMINE'
-                exam.technicien = request.user
-                exam.date_modification = timezone.now()  # ✅ Trace la modification
-                
-                # ✅ Vérifie si le champ 'conclusion' existe avant de l'utiliser
-                texte_conclusion = request.POST.get(f"conclusion_{exam.id}", "").strip()
-                if texte_conclusion and hasattr(exam, 'conclusion'):
-                    exam.conclusion = texte_conclusion
-                    
-                exam.save()
-                examens_modifies_count += 1
-                
-        if examens_modifies_count > 0:
-            messages.success(request, f"Les résultats de ({examens_modifies_count}) examen(s) pour {consultation.triage.patient.noms} ont été modifiés.")
-        else:
-            messages.warning(request, "Aucune modification n'a été enregistrée.")
-            
-        return redirect('liste_examens_techniques')
+  nom_role = role_user.fonctionKey.roleName.lower()
+  fonctionKey = role_user.fonctionKey.roleName
 
-    context = {
-        'consultation': consultation,
-        'patient': consultation.triage.patient,
-        'examens_a_modifier': examens_a_modifier,
-        'fonctionKey': fonctionKey,
-        'titre_page': "Modifier les résultats"
-    }
-    return render(request, 'back-end/technique/modifier_resultats.html', context)
+  # ----------------------------------------------------------
+  # Catégories que ce technicien peut modifier
+  # ----------------------------------------------------------
+  categories_autorisees = []
+
+  if 'labo' in nom_role or 'laborantin' in nom_role:
+    # Le laborantin modifie le labo ET l'échographie
+    categories_autorisees = ['LABO', 'ECHO']
+
+  elif 'echo' in nom_role or 'echographe' in nom_role:
+    # L'échographe modifie seulement l'échographie
+    categories_autorisees = ['ECHO']
+
+  elif 'radio' in nom_role or 'radiologue' in nom_role:
+    # Le radiologue modifie seulement la radio
+    categories_autorisees = ['RADIO']
+
+  # ==========================================================
+  # 2. RÉCUPÉRATION DE LA CONSULTATION
+  # ==========================================================
+
+  consultation = get_object_or_404(Consultation, id=consultation_id)
+
+  # ==========================================================
+  # 3. TOUS LES EXAMENS (pas seulement EN_ATTENTE) POUR CE RÔLE
+  # ==========================================================
+
+  tous_les_examens = consultation.examens.all().select_related('prestation')
+
+  examens_a_modifier = []
+
+  for exam in tous_les_examens:
+    cat = exam.prestation.categorie
+
+    # On garde l'examen si sa catégorie est autorisée
+    if cat in categories_autorisees:
+      examens_a_modifier.append(exam)
+
+  # Sécurité : si aucun examen pour ce rôle
+  if not examens_a_modifier:
+    messages.error(request, "Aucun examen à modifier pour votre spécialité.")
+    return redirect('liste_examens_techniques')
+
+  # ==========================================================
+  # 4. TRAITEMENT DU FORMULAIRE (POST)
+  # ==========================================================
+
+  if request.method == 'POST':
+    examens_modifies_count = 0
+
+    for exam in examens_a_modifier:
+      cle_resultat = f"resultat_{exam.id}"
+      texte_resultat = request.POST.get(cle_resultat, "").strip()
+
+      # Mise à jour même si déjà TERMINE
+      if texte_resultat:
+        exam.resultat = texte_resultat
+        exam.statut = 'TERMINE'
+        exam.technicien = request.user
+        exam.date_modification = timezone.now()
+
+        # Vérifie si le champ 'conclusion' existe avant de l'utiliser
+        texte_conclusion = request.POST.get(f"conclusion_{exam.id}", "").strip()
+        if texte_conclusion and hasattr(exam, 'conclusion'):
+          exam.conclusion = texte_conclusion
+
+        exam.save()
+        examens_modifies_count += 1
+
+    if examens_modifies_count > 0:
+      messages.success(
+        request,
+        f"Les résultats de ({examens_modifies_count}) examen(s) pour {consultation.triage.patient.noms} ont été modifiés."
+      )
+    else:
+      messages.warning(request, "Aucune modification n'a été enregistrée.")
+
+    return redirect('liste_examens_techniques')
+
+  # ==========================================================
+  # 5. AFFICHAGE
+  # ==========================================================
+
+  context = {
+    'consultation': consultation,
+    'patient': consultation.triage.patient,
+    'examens_a_modifier': examens_a_modifier,
+    'fonctionKey': fonctionKey,
+    'titre_page': "Modifier les résultats"
+  }
+
+  return render(request, 'back-end/technique/modifier_resultats.html', context)
+
 
 # 38
 # ==================================================================================================
@@ -5917,99 +6003,114 @@ def dashboard_finance_depense(request):
 # ==================================================================================================
 @login_required
 def liste_attente_ordonnance_view(request):
-    # 1. Traitement du formulaire (POST)
-    if request.method == 'POST' and request.POST.get('action') == 'enregistrer_ordonnance':
-        consultation_id = request.POST.get('consultation_id')
-        diagnostic = request.POST.get('diagnostic_final')
-        type_ord = request.POST.get('type_ordonnance')
-        
-        # Données orientation
-        destination = request.POST.get('destination')
-        observation_orient = request.POST.get('observation_orientation')
-        
-        # Données médicaments
-        noms = request.POST.getlist('nom_medicament[]')
-        posologies = request.POST.getlist('posologie[]')
-        durees = request.POST.getlist('duree[]')
-        
-        # Récupération de la consultation
-        consultation = Consultation.objects.filter(id=consultation_id).first()
-        
-        if consultation:
-            try:
-                with transaction.atomic():
-                    # A. Mise à jour diagnostic
-                    consultation.diagnostic_final = diagnostic
-                    consultation.save()
-                    
-                    # B. Création ordonnance
-                    ordonnance = Ordonnance.objects.create(
-                        consultation=consultation,
-                        type_ordonnance=type_ord
-                    )
-                    
-                    # C. Création médicaments
-                    for nom, pos, dur in zip(noms, posologies, durees):
-                        if nom.strip():
-                            Medicament.objects.create(
-                                ordonnance=ordonnance,
-                                nom=nom,
-                                posologie=pos,
-                                duree=dur
-                            )
-                    
-                    # D. Logique d'orientation et Hospitalisation
-                    if destination:
-                        # Gestion spécifique si hospitalisation
-                        if destination == 'Hospitalisation':
-                            lit_id = request.POST.get('lit_id')
-                            date_entree = request.POST.get('date_entree')
-                            motif_admission = request.POST.get('motif_admission')
-                            
-                            if lit_id:
-                                Hospitalisation.objects.create(
-                                    patient=consultation.patient,
-                                    lit_id=lit_id,
-                                    date_entree=date_entree if date_entree else timezone.now(),
-                                    motif_admission=motif_admission if motif_admission else diagnostic,
-                                    statut='EN_COURS'
-                                )
-                        
-                        # Enregistrement de l'objet Orientation pour l'historique
-                        Orientation.objects.create(
-                            consultation=consultation,
-                            medecin_orientateur=request.user,
-                            destination=destination,
-                            observation=observation_orient,
-                            est_admis=False
-                        )
-                        
-                    messages.success(request, "Traitement complet effectué avec succès.")
-            except Exception as e:
-                messages.error(request, f"Erreur critique : {str(e)}")
-        
-        return redirect('liste_attente_medecin')
 
-    # 2. Affichage de la liste (GET)
-    # Filtre sur examens terminés et optimisation des requêtes
-    consultations_en_attente = Consultation.objects.filter(
-        examens__statut='TERMINE'
-    ).prefetch_related('examens', 'ordonnance_set').distinct()
+  # ==========================================================
+  # 1. TRAITEMENT DU FORMULAIRE (POST)
+  # ==========================================================
 
-    # Récupération des lits disponibles
-    lits_disponibles = Lit.objects.filter(est_occupe=False)
+  if request.method == 'POST' and request.POST.get('action') == 'enregistrer_ordonnance':
+    consultation_id = request.POST.get('consultation_id')
+    diagnostic = request.POST.get('diagnostic_final')
+    type_ord = request.POST.get('type_ordonnance')
 
-    # Récupération de la fonctionKey pour le contrôle d'accès/menu
-    role = Fonction.objects.filter(userKey=request.user).first()
-    fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None 
-    
-    # Rendu final avec tout le contexte nécessaire
-    return render(request, 'back-end/medecin/liste_attente.html', {
-        'consultations_en_attente': consultations_en_attente, 
-        'lits_disponibles': lits_disponibles,
-        'fonctionKey': fonctionKey,
-        'now': timezone.now()
-    })
+    # Données orientation
+    destination = request.POST.get('destination')
+    observation_orient = request.POST.get('observation_orientation')
+
+    # Données médicaments
+    noms = request.POST.getlist('nom_medicament[]')
+    posologies = request.POST.getlist('posologie[]')
+    durees = request.POST.getlist('duree[]')
+
+    # Récupération de la consultation
+    consultation = Consultation.objects.filter(id=consultation_id).first()
+
+    if consultation:
+      try:
+        with transaction.atomic():
+
+          # A. Mise à jour diagnostic
+          consultation.diagnostic_final = diagnostic
+          consultation.save()
+
+          # B. Création ordonnance
+          ordonnance = Ordonnance.objects.create(
+            consultation=consultation,
+            type_ordonnance=type_ord
+          )
+
+          # C. Création médicaments
+          for nom, pos, dur in zip(noms, posologies, durees):
+            if nom.strip():
+              Medicament.objects.create(
+                ordonnance=ordonnance,
+                nom=nom,
+                posologie=pos,
+                duree=dur
+              )
+
+          # D. Logique d'orientation et Hospitalisation
+          if destination:
+
+            # Gestion spécifique si hospitalisation
+            if destination == 'Hospitalisation':
+              lit_id = request.POST.get('lit_id')
+              date_entree = request.POST.get('date_entree')
+              motif_admission = request.POST.get('motif_admission')
+
+              if lit_id:
+                Hospitalisation.objects.create(
+                  patient=consultation.patient,
+                  lit_id=lit_id,
+                  date_entree=date_entree if date_entree else timezone.now(),
+                  motif_admission=motif_admission if motif_admission else diagnostic,
+                  statut='EN_COURS'
+                )
+
+            # Enregistrement de l'objet Orientation pour l'historique
+            Orientation.objects.create(
+              consultation=consultation,
+              medecin_orientateur=request.user,
+              destination=destination,
+              observation=observation_orient,
+              est_admis=False
+            )
+
+          messages.success(request, "Traitement complet effectué avec succès.")
+
+      except Exception as e:
+        messages.error(request, f"Erreur critique : {str(e)}")
+
+    return redirect('liste_attente_medecin')
+
+  # ==========================================================
+  # 2. AFFICHAGE DE LA LISTE (GET)
+  # ==========================================================
+
+  # Filtre sur examens terminés et optimisation des requêtes
+  # Tri : les plus récents en premier (04/08 avant 01/08)
+  consultations_en_attente = (
+    Consultation.objects
+    .filter(examens__statut='TERMINE')
+    .prefetch_related('examens', 'ordonnance_set')
+    .distinct()
+    .order_by('-triage__date_prelevement', '-id')
+  )
+
+  # Récupération des lits disponibles
+  lits_disponibles = Lit.objects.filter(est_occupe=False)
+
+  # Récupération de la fonctionKey pour le contrôle d'accès/menu
+  role = Fonction.objects.filter(userKey=request.user).first()
+  fonctionKey = role.fonctionKey.roleName if role and role.fonctionKey else None
+
+  # Rendu final avec tout le contexte nécessaire
+  return render(request, 'back-end/medecin/liste_attente.html', {
+    'consultations_en_attente': consultations_en_attente,
+    'lits_disponibles': lits_disponibles,
+    'fonctionKey': fonctionKey,
+    'now': timezone.now()
+  })
 
  
 # ==================================================================================================

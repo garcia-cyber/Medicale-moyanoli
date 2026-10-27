@@ -10,18 +10,18 @@
         .badge-labo { background-color: #e6f7ed; color: #1f7a42; border: 1px solid #c2eed4; }
         .badge-echo { background-color: #fff9db; color: #926c00; border: 1px solid #ffe8cc; }
         .badge-radio { background-color: #fff0f1; color: #b82c39; border: 1px solid #ffccd1; }
-        .exam-card { border-left: 4px solid #3498db; background: #f8f9fa; padding: 8px; margin-bottom: 8px; border-radius: 4px; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center; }
-        .btn-exam { padding: 2px 8px; font-size: 0.75rem; }
+        .exam-card { border-left: 4px solid #3498db; background: #f8f9fa; padding: 8px; margin-bottom: 8px; border-radius: 4px; font-size: 0.85rem; }
+        .exam-titre { margin-bottom: 6px; }
         .status-locked { color: #7f8c8d; font-size: 0.9rem; font-weight: bold; }
-        .resultat-preview {
-            max-height: 80px;
-            overflow-y: auto;
+        .resultat-bloc {
             font-size: 0.85rem;
             background: #fff;
             border: 1px solid #e2e8f0;
             border-radius: 6px;
             padding: 6px 8px;
+            margin-top: 4px;
         }
+        .resultat-label { font-weight: bold; font-size: 0.8rem; margin-top: 6px; margin-bottom: 0; }
     </style>
 </head>
 <body>
@@ -55,66 +55,44 @@
                                         <td class="align-middle">{{ c.triage.date_prelevement|date:"d/m/Y H:i" }}</td>
                                         <td class="align-middle"><strong>{{ c.triage.patient.noms }}</strong></td>
                                         <td class="align-middle">
-                                            {% for exam in c.examens.all %}
-                                                {% if exam.statut == 'TERMINE' %}
-                                                <div class="exam-card mb-2">
-                                                    <div>
-                                                        <span class="badge {% if exam.prestation.categorie == 'LABO' %}badge-labo{% elif exam.prestation.categorie == 'RADIO' %}badge-radio{% else %}badge-echo{% endif %}">
-                                                            {{ exam.prestation.categorie }}
-                                                        </span>
-                                                        <strong>{{ exam.prestation.libelle }}</strong>
-                                                    </div>
-                                                    <div>
-                                                        <button type="button" class="btn btn-outline-info btn-exam" 
-                                                                data-toggle="modal" data-target="#modal-resultat-{{ exam.id }}">
-                                                            <i class="fa fa-eye"></i> Voir
-                                                        </button>
-                                                        <a href="{% url 'imprimer_resultat' exam.id %}" target="_blank" class="btn btn-outline-success btn-exam">
-                                                            <i class="fa fa-print"></i>
-                                                        </a>
-                                                    </div>
-                                                </div>
 
-                                                <!-- Modal résultat de l'examen -->
-                                                <div class="modal fade" id="modal-resultat-{{ exam.id }}" tabindex="-1" role="dialog">
-                                                    <div class="modal-dialog" role="document">
-                                                        <div class="modal-content">
-                                                            <div class="modal-header">
-                                                                <h5 class="modal-title">
-                                                                    Résultat : {{ exam.prestation.libelle }} - {{ c.triage.patient.noms }}
-                                                                </h5>
-                                                                <button type="button" class="close" data-dismiss="modal">&times;</button>
-                                                            </div>
-                                                            <div class="modal-body">
-                                                                <p><strong>Examen :</strong> {{ exam.prestation.libelle }}</p>
-                                                                <p><strong>Catégorie :</strong> {{ exam.prestation.categorie }}</p>
-                                                                <p><strong>Date :</strong> {{ exam.date_demande|date:"d/m/Y H:i" }}</p>
-                                                                <hr>
-                                                                <p><strong>Résultat :</strong></p>
-                                                                <div class="resultat-preview">
-                                                                    {{ exam.resultat|default:"Aucun résultat renseigné."|linebreaksbr }}
-                                                                </div>
-                                                                {% if exam.interpretation %}
-                                                                <hr>
-                                                                <p><strong>Interprétation :</strong></p>
-                                                                <div class="resultat-preview">
-                                                                    {{ exam.interpretation|linebreaksbr }}
-                                                                </div>
-                                                                {% endif %}
-                                                            </div>
-                                                            <div class="modal-footer">
-                                                                <a href="{% url 'imprimer_resultat' exam.id %}" target="_blank" class="btn btn-success btn-sm">
-                                                                    <i class="fa fa-print"></i> Imprimer
-                                                                </a>
-                                                                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Fermer</button>
-                                                            </div>
+                                            <!-- Zone qui sera imprimée (tous les résultats du patient) -->
+                                            <div id="zone-resultats-{{ c.id }}">
+                                                {% for exam in c.examens.all %}
+                                                    {% if exam.statut == 'TERMINE' %}
+                                                    <div class="exam-card mb-2">
+                                                        <div class="exam-titre">
+                                                            <span class="badge {% if exam.prestation.categorie == 'LABO' %}badge-labo{% elif exam.prestation.categorie == 'RADIO' %}badge-radio{% else %}badge-echo{% endif %}">
+                                                                {{ exam.prestation.categorie }}
+                                                            </span>
+                                                            <strong>{{ exam.prestation.libelle }}</strong>
+                                                            <small class="text-muted">({{ exam.date_demande|date:"d/m/Y H:i" }})</small>
                                                         </div>
+
+                                                        <p class="resultat-label">Résultat :</p>
+                                                        <div class="resultat-bloc">
+                                                            {{ exam.resultat|default:"Aucun résultat renseigné."|linebreaksbr }}
+                                                        </div>
+
+                                                        {% if exam.interpretation %}
+                                                        <p class="resultat-label">Interprétation :</p>
+                                                        <div class="resultat-bloc">
+                                                            {{ exam.interpretation|linebreaksbr }}
+                                                        </div>
+                                                        {% endif %}
                                                     </div>
-                                                </div>
-                                                {% endif %}
-                                            {% empty %}
-                                            <span class="text-muted">Aucun examen terminé.</span>
-                                            {% endfor %}
+                                                    {% endif %}
+                                                {% empty %}
+                                                <span class="text-muted">Aucun examen terminé.</span>
+                                                {% endfor %}
+                                            </div>
+
+                                            <!-- Un seul bouton imprimer pour tous les résultats -->
+                                            <button type="button" class="btn btn-outline-success btn-sm"
+                                                    data-nom="{{ c.triage.patient.noms }}"
+                                                    onclick="imprimerResultats('{{ c.id }}', this)">
+                                                <i class="fa fa-print"></i> Imprimer tous les résultats
+                                            </button>
                                         </td>
                                         <td class="text-center align-middle">
                                             {% if c.ordonnance_set.exists %}
@@ -260,6 +238,31 @@
                 <div class="col-auto"><button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.parentElement.remove()">✕</button></div>
             `;
             zone.appendChild(div);
+        }
+
+
+        // Imprimer tous les résultats d'un patient en une seule fois
+        function imprimerResultats(id, bouton) {
+            const nom = bouton.dataset.nom;
+            const contenu = document.getElementById('zone-resultats-' + id).innerHTML;
+            const fenetre = window.open('', '_blank');
+            fenetre.document.write(
+                '<html><head><title>Résultats - ' + nom + '</title>' +
+                '<style>' +
+                'body { font-family: Arial, sans-serif; padding: 20px; }' +
+                '.exam-card { border-left: 4px solid #3498db; background: #f8f9fa; padding: 8px; margin-bottom: 12px; }' +
+                '.resultat-bloc { border: 1px solid #ccc; padding: 6px 8px; margin-top: 4px; }' +
+                '.resultat-label { font-weight: bold; margin-bottom: 0; }' +
+                '.badge { border: 1px solid #999; padding: 2px 6px; font-size: 12px; }' +
+                '</style></head><body>' +
+                '<h2>Résultats des examens</h2>' +
+                '<h3>Patient : ' + nom + '</h3>' +
+                contenu +
+                '</body></html>'
+            );
+            fenetre.document.close();
+            fenetre.focus();
+            fenetre.print();
         }
     </script>
     {% include 'back-end/includes/js.html' %}

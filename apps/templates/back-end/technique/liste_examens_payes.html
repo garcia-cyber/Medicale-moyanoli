@@ -73,6 +73,19 @@
         .statut-indicator.done { background: #28a745; }
         .statut-indicator.pending { background: #ffc107; }
 
+        /* ---- Étiquette de la catégorie de l'examen (Labo, Échographie, Radio) ---- */
+        .tag-categorie {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-right: 6px;
+            display: inline-block;
+            background: #e0e7ff;
+            color: #3730a3;
+            text-transform: uppercase;
+        }
+
         /* ---- Étiquettes campagne / hors campagne ---- */
         .tag-campagne,
         .tag-hors-campagne,
@@ -179,6 +192,10 @@
                                                     {% for ex in item.examens %}
                                                         <div class="examen-item">
                                                             <span class="statut-indicator {% if ex.est_deja_fait %}done{% else %}pending{% endif %}"></span>
+
+                                                            {# ---- Catégorie de l'examen (Labo, Échographie, Radio) ---- #}
+                                                            <span class="tag-categorie">{{ ex.categorie }}</span>
+
                                                             {{ ex.libelle }}
 
                                                             {# ---- Examen de la campagne ou ajouté par le médecin ---- #}
