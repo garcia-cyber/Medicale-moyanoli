@@ -2092,7 +2092,7 @@ class Consultation(models.Model):
     triage = models.OneToOneField(SigneVital, db_index=True, on_delete=models.CASCADE)
     medecin = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
     motif_consultation = models.TextField(verbose_name="Motif")
-    antecedent = models.CharField(max_length  = 30 , null = True , blank = True)
+    antecedent = models.TextField(null = True , blank = True,verbose_name='antecedent de la malade') 
     histoire_maladie = models.TextField(verbose_name="Histoire de la maladie")
     examen_physique = models.TextField(verbose_name="Examen physique")
     complement_d_anamnese = models.CharField(max_length=200, null=True)
