@@ -2143,6 +2143,11 @@ class DemandeExamen(models.Model):
         null=True, 
         blank=True
     ) 
+
+      # ----------------------------------------------
+  # Fichier PDF ou Word avec les résultats
+  # ----------------------------------------------
+    fichier_resultat = models.FileField(upload_to='resultats_examens/', blank=True, null=True)
     statut = models.CharField(max_length=20, choices=STATUT, default='EN_ATTENTE')
     date_demande = models.DateTimeField(default=timezone.now)
     date_realisation = models.DateTimeField(null=True, blank=True)

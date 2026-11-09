@@ -5258,8 +5258,10 @@ def liste_examens_techniques(request):
 
 # 37
 # ==================================================================================================
-# 
+# LES TECHNICIENS SAISISSE LE RESULTAT
 # ==================================================================================================
+import os
+
 @login_required
 def saisir_resultats_examens(request, consultation_id):
 
@@ -5299,6 +5301,11 @@ def saisir_resultats_examens(request, consultation_id):
 
   consultation = get_object_or_404(Consultation, id=consultation_id)
 
+  # ----------------------------------------------------------
+  # Le patient vient-il d'une campagne ?
+  # ----------------------------------------------------------
+  est_campagne = getattr(consultation, 'campagne_id', None) is not None
+
   # ==========================================================
   # 3. EXAMENS 'EN_ATTENTE' POUR CE RÔLE
   # ==========================================================
@@ -5328,14 +5335,44 @@ def saisir_resultats_examens(request, consultation_id):
   # ==========================================================
 
   if request.method == 'POST':
+
+    # ------------------------------------------------------
+    # Le fichier unique (PDF ou Word) avec tous les résultats
+    # ------------------------------------------------------
+    fichier_global = request.FILES.get('fichier_global')
+
+    # ------------------------------------------------------
+    # On vérifie que c'est bien un PDF ou un Word
+    # ------------------------------------------------------
+    if fichier_global:
+      extension = os.path.splitext(fichier_global.name)[1].lower()
+
+      if extension not in ['.pdf', '.doc', '.docx']:
+        messages.error(request, "Le fichier doit être un PDF ou un Word (.pdf, .doc, .docx).")
+        return redirect('saisir_resultats_examens', consultation_id=consultation.id)
+
     examens_traites_count = 0
 
     for exam in examens_a_saisir:
       cle_resultat = f"resultat_{exam.id}"
       texte_resultat = request.POST.get(cle_resultat, "").strip()
 
+      # ----------------------------------------------------
+      # Si le technicien a écrit un texte, on le garde
+      # ----------------------------------------------------
       if texte_resultat:
         exam.resultat = texte_resultat
+
+      # ----------------------------------------------------
+      # Si le technicien a mis un fichier, on le garde
+      # ----------------------------------------------------
+      if fichier_global:
+        exam.fichier_resultat = fichier_global
+
+      # ----------------------------------------------------
+      # Si on a un texte OU un fichier, l'examen est terminé
+      # ----------------------------------------------------
+      if texte_resultat or fichier_global:
         exam.statut = 'TERMINE'
         exam.technicien = request.user
         exam.date_realisation = timezone.now()
@@ -5360,7 +5397,8 @@ def saisir_resultats_examens(request, consultation_id):
     'consultation': consultation,
     'patient': consultation.triage.patient,
     'examens_a_saisir': examens_a_saisir,
-    'fonctionKey': fonctionKey
+    'fonctionKey': fonctionKey,
+    'est_campagne': est_campagne
   }
 
   return render(request, 'back-end/technique/saisir_resultats.html', context)
@@ -5409,6 +5447,11 @@ def modifier_resultats_examens(request, consultation_id):
 
   consultation = get_object_or_404(Consultation, id=consultation_id)
 
+  # ----------------------------------------------------------
+  # Le patient vient-il d'une campagne ?
+  # ----------------------------------------------------------
+  est_campagne = getattr(consultation, 'campagne_id', None) is not None
+
   # ==========================================================
   # 3. TOUS LES EXAMENS (pas seulement EN_ATTENTE) POUR CE RÔLE
   # ==========================================================
@@ -5434,15 +5477,44 @@ def modifier_resultats_examens(request, consultation_id):
   # ==========================================================
 
   if request.method == 'POST':
+
+    # ------------------------------------------------------
+    # Le fichier unique (PDF ou Word) avec tous les résultats
+    # ------------------------------------------------------
+    fichier_global = request.FILES.get('fichier_global')
+
+    # ------------------------------------------------------
+    # On vérifie que c'est bien un PDF ou un Word
+    # ------------------------------------------------------
+    if fichier_global:
+      extension = os.path.splitext(fichier_global.name)[1].lower()
+
+      if extension not in ['.pdf', '.doc', '.docx']:
+        messages.error(request, "Le fichier doit être un PDF ou un Word (.pdf, .doc, .docx).")
+        return redirect('modifier_resultats_examens', consultation_id=consultation.id)
+
     examens_modifies_count = 0
 
     for exam in examens_a_modifier:
       cle_resultat = f"resultat_{exam.id}"
       texte_resultat = request.POST.get(cle_resultat, "").strip()
 
-      # Mise à jour même si déjà TERMINE
+      # ----------------------------------------------------
+      # Si le technicien a écrit un texte, on le garde
+      # ----------------------------------------------------
       if texte_resultat:
         exam.resultat = texte_resultat
+
+      # ----------------------------------------------------
+      # Si le technicien a mis un nouveau fichier, il remplace l'ancien
+      # ----------------------------------------------------
+      if fichier_global:
+        exam.fichier_resultat = fichier_global
+
+      # ----------------------------------------------------
+      # Si on a un texte OU un fichier, on enregistre
+      # ----------------------------------------------------
+      if texte_resultat or fichier_global:
         exam.statut = 'TERMINE'
         exam.technicien = request.user
         exam.date_modification = timezone.now()
@@ -5474,6 +5546,7 @@ def modifier_resultats_examens(request, consultation_id):
     'patient': consultation.triage.patient,
     'examens_a_modifier': examens_a_modifier,
     'fonctionKey': fonctionKey,
+    'est_campagne': est_campagne,
     'titre_page': "Modifier les résultats"
   }
 
@@ -6088,11 +6161,13 @@ def liste_attente_ordonnance_view(request):
   # ==========================================================
 
   # Filtre sur examens terminés et optimisation des requêtes
+  # 'examens__prestation' charge aussi le nom de chaque examen
+  # Les champs resultat et fichier_resultat sont déjà inclus
   # Tri : les plus récents en premier (04/08 avant 01/08)
   consultations_en_attente = (
     Consultation.objects
     .filter(examens__statut='TERMINE')
-    .prefetch_related('examens', 'ordonnance_set')
+    .prefetch_related('examens__prestation', 'ordonnance_set')
     .distinct()
     .order_by('-triage__date_prelevement', '-id')
   )
