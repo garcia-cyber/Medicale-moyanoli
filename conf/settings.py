@@ -91,12 +91,37 @@ WSGI_APPLICATION = 'conf.wsgi.application'
 # }
 
 
-DATABASES = {
-  'default': {
-    'ENGINE': 'django.db.backends.sqlite3',
-    'NAME': BASE_DIR / 'db.sqlite3',
+# DATABASES = {
+#   'default': {
+#     'ENGINE': 'django.db.backends.sqlite3',
+#     'NAME': BASE_DIR / 'db.sqlite3',
+#   }
+# }
+
+# --- BASE DE DONNÉES ---
+# Sur la machine serveur : USE_POSTGRES = True
+USE_POSTGRES = os.environ.get('USE_POSTGRES', 'False') == 'True'
+
+if USE_POSTGRES:
+  # Machine serveur : PostgreSQL
+  DATABASES = {
+    'default': {
+      'ENGINE': 'django.db.backends.postgresql',
+      'NAME': 'moyanoli_db',
+      'USER': 'postgres',
+      'PASSWORD': 'moyanoli',
+      'HOST': 'localhost',
+      'PORT': '5432',
+    }
   }
-}
+else:
+  # Chez toi : SQLite
+  DATABASES = {
+    'default': {
+      'ENGINE': 'django.db.backends.sqlite3',
+      'NAME': BASE_DIR / 'db.sqlite3',
+    }
+  }
 
 
 # --- VALIDATION DES MOTS DE PASSE ---
